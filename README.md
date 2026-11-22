@@ -1,292 +1,308 @@
 <p align="center">
-  <img src="docs/readme/hero.svg" alt="DTX Web Editor — 原曲を聴きながら、ブラウザでドラム譜面を作る。DTXMania 向けの、無料のドラム譜面エディタ">
+  <b>English</b> · <a href="README.ja.md">日本語</a>
 </p>
 
 <p align="center">
-  <a href="https://check5004.github.io/dtx-mania-web-editor/"><img src="docs/readme/open.svg" alt="ブラウザで開く（無料）" width="300"></a>
+  <img src="docs/readme/hero.svg" alt="DTX Web Editor — write drum charts by ear, right in your browser. A free drum chart editor for DTXMania">
 </p>
 
 <p align="center">
-  <b>インストールも登録もいりません。</b>曲のデータはあなたの端末の中だけで扱い、どこにもアップロードしません。<br>
-  PC（Chrome・Edge がおすすめ）・iPad・iPhone で使えます。画面は日本語と English。
+  <a href="https://check5004.github.io/dtx-mania-web-editor/"><img src="docs/readme/open.svg" alt="Open the app (free)" width="300"></a>
 </p>
 
 <p align="center">
-  <img src="docs/readme/shots/editor.png" alt="エディタの画面。真ん中に 10 レーンの譜面、その右に原曲の打点とスペクトル、下に楽器ごとのトラック">
+  <b>Nothing to install, no sign-up.</b> Your song data stays on your device and is never uploaded anywhere.<br>
+  Works on PC (Chrome or Edge recommended), iPad and iPhone. The app speaks English and Japanese.
+</p>
+
+<p align="center">
+  <img src="docs/readme/shots/editor.png" alt="The editor. A 10-lane chart in the middle, the hits and spectrum of the original song to its right, and a track for each instrument below">
   <br>
-  <sub>デモ曲「Neon Skyline」のサビを A–B ループで聴いているところ（この README のために作ったオリジナル曲です）</sub>
+  <sub>Looping the chorus of the demo song “Neon Skyline” from A to B (an original song made for this README)</sub>
 </p>
 
-## できること
+## What it does
 
 <table>
 <tr>
 <td width="33%" valign="top">
-<b>🎧 耳コピを助ける</b><br>
-ループ・スロー・帯域をしぼって聴けます。ブラウザの中の採譜 AI が、原曲のドラムの打点を譜面の横に並べます。
+<b>🎧 Helps you transcribe by ear</b><br>
+Loop, slow down, and listen to just one frequency band. A transcription AI running in your browser lines up the drum hits of the original song beside the chart.
 </td>
 <td width="33%" valign="top">
-<b>⌨️ 先回りして書く</b><br>
-TAB補完が、書いた小節から続きを予想します。✨ を押せば 1 小節まるごとの案も。
+<b>⌨️ Writes ahead of you</b><br>
+Tab completion predicts what comes next from the measures you've written. Press ✨ for an idea for a whole measure.
 </td>
 <td width="33%" valign="top">
-<b>🎚️ 楽器ごとに分ける</b><br>
-原曲をドラム・ベース・ボーカル・その他に分けて、ドラムだけを聴いたり、ドラム抜きを BGM にしたり。
+<b>🎚️ Splits the instruments</b><br>
+Split the song into drums, bass, vocals and other. Listen to only the drums, or use the mix without drums as the BGM.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<b>🥁 DTXMania と同じ 10 レーン</b><br>
-左右のシンバル・ハイハット・ライドの 4 シンバルと左ペダルまで。ドラムキットは 28 種類。
+<b>🥁 The same 10 lanes as DTXMania</b><br>
+All four cymbals (left and right cymbals, hi-hat and ride) and the left pedal. 28 drum kits.
 </td>
 <td valign="top">
-<b>🤖 AI で難易度を作る</b><br>
-MASTER から EXTREME・ADVANCED・BASIC をまとめて作り、並べて聴き比べて直せます。
+<b>🤖 Makes difficulties with AI</b><br>
+Makes EXTREME, ADVANCED and BASIC from MASTER in one go. Compare them side by side by ear and fix them.
 </td>
 <td valign="top">
-<b>💾 DTXMania でそのまま遊べる</b><br>
-DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania にそのまま置けます。
+<b>💾 Plays in DTXMania as is</b><br>
+The DTX files (Shift_JIS), set.def and the sounds you used go into the song folder, ready to drop into DTXMania.
 </td>
 </tr>
 </table>
 
-## はじめかた
+## Getting started
 
-<p align="center"><img src="docs/readme/steps.svg" alt="1. ブラウザで開く 2. 曲を入れる 3. 書いて保存"></p>
+<p align="center"><img src="docs/readme/steps.svg" alt="1. Open it in your browser 2. Add a song 3. Write and save"></p>
 
-1. **[ブラウザで開く](https://check5004.github.io/dtx-mania-web-editor/)**　初めて開いたときは英語の画面です。ホームの右上の「日本語」で切り替えます（メニューの「表示」や設定の「言語」からも）。
-2. **曲を入れる**　原曲の音声ファイル（WAV・OGG・MP3。MP4 などの動画なら音を取り出します）をホームにドロップして「おまかせで準備する」を押すと、曲名・テンポと曲の頭・試聴（サビ）・ドラム抜きの BGM・原曲の打点までそろえて、打ち込める譜面が開きます。Moises などで分けたステム（キック・スネア・ボーカル 2 などの細かい分け方も）をまとめて落とせば、ステム分解を飛ばして 30 秒ほどで準備できます。今ある曲は「曲フォルダを開く」で、DTX と音をまとめて読み込みます。
-3. **書いて保存**　<kbd>Ctrl</kbd>+<kbd>S</kbd> で曲フォルダに保存します。DTXMania の曲のフォルダ（DTXFiles など）に置けば、そのまま遊べます。
+1. **[Open it in your browser](https://check5004.github.io/dtx-mania-web-editor/)**  The app starts in English. To switch to Japanese, use “日本語” at the top right of the home screen (or View in the menu, or Language in Settings).
+2. **Add a song**  Drop the audio of the original song (WAV, OGG or MP3; for a video such as an MP4, its audio is used) onto the home screen and press “Set it up”. The title, tempo and start of the song, the song select preview (chorus), a BGM without drums and the hits of the original are all prepared, and a chart opens ready for you to place notes. If you drop stems split with an app like Moises all together (finer splits such as kick, snare or two vocal stems work too), stem separation is skipped and it's ready in about 30 seconds. For a song you already have, “Open a song folder” loads the DTX together with its sounds.
+3. **Write and save**  <kbd>Ctrl</kbd>+<kbd>S</kbd> saves to the song folder. Put it in DTXMania's song folder (such as DTXFiles) and play.
 
 <details>
-<summary><b>おまかせで準備</b></summary>
-<p align="center"><img src="docs/readme/shots/setup.png" alt="おまかせで準備の画面。原曲のファイルと、やること（曲名・アーティスト・画像、テンポと曲の頭、試聴（サビ）、ステム分解、ドラムの打点）、最初に作る難易度、「自分で入れる」と「おまかせで準備する」のボタン"></p>
-<p align="center"><img src="docs/readme/shots/setup-ready.png" alt="準備が終わって開いたエディタ。上に「準備ができました」の帯があり、できた物と、テンポをクリックと一緒に聴いて ×2・÷2・1 拍ずらして直すボタンが並ぶ"></p>
+<summary><b>Set up for me</b></summary>
+<p align="center"><img src="docs/readme/shots/setup.png" alt="The Set up for me screen. The original song file, what to do (title, artist and images; tempo and where the song starts; preview (chorus); stem separation; drum hits), the first difficulty, and the Enter it myself and Set it up buttons"></p>
+<p align="center"><img src="docs/readme/shots/setup-ready.png" alt="The editor that opened when setup finished. An All set banner at the top lists what was made, with buttons to listen to the tempo with clicks and fix it with ×2, ÷2 or one beat earlier or later"></p>
 
-やることは全部入った状態で出るので、外したい物だけ外します。待つ間とエディタが開いたあとに、決まったテンポをクリックと一緒に聴いて、倍・半分・1 拍ずらしで直せます。iPad・iPhone でも使えます。
+Everything starts checked, so just uncheck what you want to skip. While you wait, and after the editor opens, you can listen to the detected tempo with a click and fix it by doubling, halving or shifting it by one beat. Works on iPad and iPhone too.
 </details>
 
 <details>
-<summary><b>ホームの画面</b></summary>
-<p align="center"><img src="docs/readme/shots/home.png" alt="ホームの画面。原曲の音声ファイルから・曲フォルダを開く・空の譜面からの 3 つの始め方と、DTXMania の曲をまとめて扱う入口、最近の曲"></p>
+<summary><b>The home screen</b></summary>
+<p align="center"><img src="docs/readme/shots/home.png" alt="The home screen. Recent songs, three ways to start (from the song audio file, open a song folder, from an empty chart), and a way to work with all your DTXMania songs"></p>
 </details>
 
 <details>
-<summary><b>操作のきほん（PC）</b></summary>
+<summary><b>Basic controls (PC)</b></summary>
 
-| したいこと | 操作 |
+| To do this | Do this |
 | --- | --- |
-| 置く・消す | レーンをクリックで置く、ダブルクリックで消す。<kbd>Shift</kbd> を押しながらで HH オープン・左バスドラム |
-| キーで置く | <kbd>A</kbd> <kbd>S</kbd> <kbd>Z</kbd> <kbd>D</kbd> <kbd>G</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> が LC HH LP SD HT BD LT FT CY RD（カーソルの位置に置く） |
-| 右クリック | チップの上なら強さ・HH の開閉・レーン・削除。何もない所ならグリッドの切り替え |
-| 選ぶ・動かす | 空いた所をドラッグで範囲選択。チップはドラッグか矢印キーで動かす。<kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> でコピー |
-| 聴く | <kbd>Space</kbd> で再生と停止（止めると青い ▶ に戻る）。<kbd>Shift</kbd>+<kbd>Space</kbd> はその場で止める |
-| くり返し聴く | 上のバーの「ループ」（<kbd>/</kbd>）で ▶ の小節を。A・B（<kbd>I</kbd>・<kbd>O</kbd>）で好きな範囲を |
-| 元に戻す | <kbd>Ctrl</kbd>+<kbd>Z</kbd>（何回でも。時計のボタンで履歴から好きな所へ） |
-| 保存 | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| Place / delete | Click a lane to place, double-click to delete. Hold <kbd>Shift</kbd> for an open hi-hat or the left bass drum |
+| Place with keys | <kbd>A</kbd> <kbd>S</kbd> <kbd>Z</kbd> <kbd>D</kbd> <kbd>G</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> are LC HH LP SD HT BD LT FT CY RD (placed at the cursor) |
+| Right-click | On a chip: velocity, hi-hat open or closed, lane, delete. On an empty spot: switch the grid |
+| Select / move | Drag over an empty area to select. Move chips by dragging them or with the arrow keys. <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> to copy |
+| Listen | <kbd>Space</kbd> plays and stops (stopping goes back to the blue ▶). <kbd>Shift</kbd>+<kbd>Space</kbd> stops right where you are |
+| Listen over and over | “Loop” in the top bar (<kbd>/</kbd>) loops the measure at ▶. A and B (<kbd>I</kbd>, <kbd>O</kbd>) loop any range |
+| Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> (as many times as you like; the clock button jumps anywhere in the history) |
+| Save | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
 
 </details>
 
-## 耳コピする
+## Transcribe by ear
 
-<p align="center"><img src="docs/readme/ear-copy.svg" alt="再生すると、原曲の波形と採譜 AI が聞き取った打点が譜面の横に並び、打点に合わせてチップを置いていく"></p>
+<p align="center"><img src="docs/readme/ear-copy.svg" alt="When you play, the waveform of the original song and the hits the transcription AI picked out line up beside the chart, and you place chips on the hits"></p>
 
-- **ゆっくり、くり返し**　A–B ループ、スロー再生（25・50・75%。音の高さは変わりません）、低域（キック）・中域（スネア・タム）・高域（ハイハット・シンバル）だけを聴く。レーンごとのミュート・ソロも。
-- **原曲の打点**　ブラウザの中で動く採譜モデルが、原曲からバスドラム・スネア・タム・ハイハット・シンバルの打点を聞き取り、譜面の右に並べます。音はブラウザの外に出しません。
-- **波形とスペクトル**　譜面と同じ時間の物差しで、原曲の波形かスペクトルを並べます。
-- **ずれを見張る**　置いたチップと原曲の打点がずれていると知らせ、開始位置のずれか BPM の違いかを教えます。
-- **テンポ合わせ**　BPM の推定、タップでの計測、1 小節目の頭の位置合わせ。途中でテンポが変わる曲も、小節線をドラッグして合わせられます。
-- **YouTube の映像を並べる**　演奏動画を譜面の再生に合わせて動かせます（Chrome・Edge なら原曲とのずれも自動で合わせます）。
+- **Slowly, over and over**  A–B loop, slow playback (25, 50 or 75%, without changing the pitch), and listening to only the low (kick), mid (snare, toms) or high (hi-hat, cymbals) band. Mute and solo for each lane, too.
+- **Hits in the original**  A transcription model running in your browser picks out the bass drum, snare, tom, hi-hat and cymbal hits from the original and lines them up to the right of the chart. The audio never leaves your browser.
+- **Waveform and spectrum**  Shows the waveform or the spectrum of the original on the same time ruler as the chart.
+- **Watches the timing**  Tells you when the chips you placed are off from the hits in the original, and whether it's the start position or a different BPM.
+- **Tempo matching**  BPM estimation, tap tempo, and lining up the start of measure 1. For songs whose tempo changes along the way, drag the bar lines to match.
+- **A YouTube video alongside**  Plays a performance video in sync with the chart (in Chrome or Edge, it also lines it up with the original automatically).
 
 <details>
-<summary><b>テンポと開始位置の画面</b></summary>
-<p align="center"><img src="docs/readme/shots/tempo.png" alt="テンポと開始位置の画面。曲全体のテンポマップと、1 小節目の頭を決める拡大波形、BPM の推定"></p>
+<summary><b>The Tempo & start position screen</b></summary>
+<p align="center"><img src="docs/readme/shots/tempo.png" alt="The Tempo and start position screen. A tempo map of the whole song, a zoomed waveform to set the start of measure 1, and BPM estimates"></p>
 </details>
 
-## 書く
+## Write
 
-### TAB補完
+### Tab completion
 
-<p align="center"><img src="docs/readme/tab-complete.svg" alt="書いた 2 小節の続きが点線で出て、Tab キーでまとめて入る"></p>
+<p align="center"><img src="docs/readme/tab-complete.svg" alt="What comes after the 2 measures you wrote appears dotted, and the Tab key inserts it all"></p>
 
-チップを置くと、その先の空いた小節に続きを点線で出します。コードエディタの補完と同じで、<kbd>Tab</kbd> でまとめて入れ、<kbd>Shift</kbd>+<kbd>Tab</kbd> で 1 小節だけ、<kbd>Esc</kbd> で消します。続きは、この曲でもう書いた小節から写して作ります（直前と同じ並びの所や、原曲で同じに聞こえる所。1 番のサビ → 2 番のサビ など）。原曲で聞こえない所はオレンジの枠で「要確認」と知らせます。
+As you place chips, what comes next appears dotted in the empty measures ahead. Just like completion in a code editor, <kbd>Tab</kbd> inserts it all, <kbd>Shift</kbd>+<kbd>Tab</kbd> inserts one measure, and <kbd>Esc</kbd> dismisses it. The ideas are copied from measures you've already written in this song (a part that follows the same flow as what came just before, or a part that sounds the same in the original, such as the first chorus → the second chorus). Where an idea can't be heard in the original, an orange frame marks it as “Check”.
 
-<p align="center"><img src="docs/readme/shots/tab.png" alt="エディタの TAB補完。小節 022〜024 に点線の案と「Tab 小節 022〜024 を入れる」の札" width="720"></p>
+<p align="center"><img src="docs/readme/shots/tab.png" alt="Tab completion in the editor. Dotted ideas in measures 022–024 and the Tab Insert measure 022–024 badge" width="720"></p>
 
-### ✨ 小節の生成
+### ✨ Measure generation
 
-小節線の ✨ を押すと、その小節の案を出します。「写す」（この曲の似た小節）、「採譜」（原曲の打点から）、「AI」（キーが要ります）の 3 種類を <kbd>Tab</kbd> で切り替え、<kbd>Enter</kbd> で入れます。案を入れたまま再生して、音で確かめられます。
+Press ✨ on a bar line for ideas for that measure. Switch between “Copy” (a similar measure in this song), “Detected” (from the hits in the original) and “Make with AI” (needs a key) with <kbd>Tab</kbd>, and press <kbd>Enter</kbd> to insert one. You can play with the idea in place and check it by ear.
 
-<p align="center"><img src="docs/readme/shots/gen.png" alt="小節の生成。小節 022 に「写す 030」の案が点線で出ている" width="720"></p>
+<p align="center"><img src="docs/readme/shots/gen.png" alt="Measure generation. A Copy 030 idea shown dotted in measure 022" width="720"></p>
 
-### 10 レーン・4 シンバル
+### 10 lanes, 4 cymbals
 
-<p align="center"><img src="docs/readme/lanes.svg" alt="DTXMania と同じ 10 レーンの譜面と、上から見たドラムセット。叩いた所が光る"></p>
+<p align="center"><img src="docs/readme/lanes.svg" alt="A chart with the same 10 lanes as DTXMania, and a drum kit seen from above whose pieces light up when hit"></p>
 
-DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。HH オープン、左バスドラム、スネアのリム（クロススティック）も書けます。レーンの並びは DTXMania の表示に合わせて入れ替えられます。
+The same 10 lanes as DTXMania (LC HH LP SD HT BD LT FT CY RD). You can also write open hi-hats, the left bass drum and snare rim shots (cross-stick). The lane order can be rearranged to match how your DTXMania shows them.
 
-### 強さ・フラム・電子ドラム
+### Velocity, flams and e-drums
 
-- **強さ（ベロシティ）**　DTX には 1 打ごとの強さが無いので、音量違いの音（WAV）を自動で作って使い分けます。<kbd>V</kbd> で強さの編集。鉛筆や直線（クレッシェンド）でまとめて変えられます。
-- **フラム**　装飾音をつけたチップを、1 打として扱えます。
-- **電子ドラム・キーボードで録る**　再生しながら叩くと、グリッドに合わせて置きます。ループ中は周回ごとに重ねて録れます（電子ドラムは Web MIDI。PC の Chrome・Edge）。
+- **Velocity**  DTX has no per-hit velocity, so the editor makes sounds (WAV) at different volumes automatically and uses the right one for each hit. <kbd>V</kbd> edits velocity, and the pencil or a straight line (crescendo) changes many at once.
+- **Flams**  A chip with a grace note can be treated as a single hit.
+- **Record with e-drums or the keyboard**  Play along while it plays back, and your hits snap to the grid. While looping, each pass layers on top of the last (e-drums use Web MIDI, in Chrome or Edge on a PC).
 
 <details>
-<summary><b>強さの編集の画面</b></summary>
-<p align="center"><img src="docs/readme/shots/velocity.png" alt="強さの編集。譜面の右に強さの列が出て、右のパネルで選んだチップの強さを変える"></p>
+<summary><b>The velocity editing screen</b></summary>
+<p align="center"><img src="docs/readme/shots/velocity.png" alt="Velocity editing. A velocity column appears to the right of the chart, and the right panel changes the velocity of the selected chips"></p>
 </details>
 
-## 音を整える
+## Shape the sound
 
-### ステム分解
+### Stem separation
 
-<p align="center"><img src="docs/readme/stems.svg" alt="原曲をドラム・ベース・ボーカル・その他に分け、ドラムだけ、ドラム抜きで聴く"></p>
+<p align="center"><img src="docs/readme/stems.svg" alt="Split the original song into drums, bass, vocals and other, and hear only the drums or everything without the drums"></p>
 
-原曲をブラウザの中で、ドラム・ベース・ボーカル・その他（モデルによってはギター・ピアノも）に分けます。GPU（WebGPU。Chrome・Edge）で動き、GPU が無くても軽いモデルなら動きます。分けた音はトラックごとにミュート・ソロ・音量を変えられ、ドラム抜きの音はそのまま BGM にできます。ステム分離ソフトで分けたファイルを入れることもできます。
+Splits the original song into drums, bass, vocals and other (some models add guitar and piano) inside your browser. It runs on the GPU (WebGPU, in Chrome or Edge), and the lighter models run without one. Each stem gets its own track with mute, solo and volume, and the mix without drums can become the BGM as is. You can also add files split with stem separation software.
 
-<p align="center"><img src="docs/readme/shots/stems.png" alt="ステムとミックスの画面。ドラム・ベース・ボーカル・その他の波形と書き出し"></p>
+<p align="center"><img src="docs/readme/shots/stems.png" alt="The Stems and mix screen. Waveforms of the drums, bass, vocals and other, and export"></p>
 
-### ドラムキットと音源ライブラリ
+### Drum kits and the sound library
 
-- **28 種類の標準キット**　スタンダード・ロック・メタル・ジャズ・ファンク・エレクトロ・8 ビット・FM 音源など。GeneralUser GS と CC0 の音なので、作った譜面に入れて配れます。保存するときは、使った音だけを曲フォルダに書き出します。
-- **音源ライブラリ**　手元の DTX の曲フォルダから音を取り込んで、自分のライブラリにできます。楽器の自動判定、似た音さがし、曲の音を集めた「曲名キット」も。
-- **特殊ノーツと音の切り出し**　クラップなどの音を種類ごとに分けて書けます。ステムや原曲から音を切り出して、レーンの音にもできます。
+- **28 built-in kits**  Standard, rock, metal, jazz, funk, electro, 8-bit, FM synth and more. They use GeneralUser GS and CC0 sounds, so you can include them in charts you share. When saving, only the sounds you used are written to the song folder.
+- **Sound library**  Import sounds from the DTX song folders you have and build your own library, with automatic instrument detection, a search for similar sounds, and “song kits” that gather the sounds of a song.
+- **Special notes and cutting out sounds**  Write sounds such as claps as their own kinds of notes. Cut sounds out of a stem or the original and use them as lane sounds.
 
 <details>
-<summary><b>音源ライブラリの画面</b></summary>
-<p align="center"><img src="docs/readme/shots/library.png" alt="音源ライブラリ。楽器ごとに絞り込んで試聴できる音の一覧"></p>
+<summary><b>The sound library screen</b></summary>
+<p align="center"><img src="docs/readme/shots/library.png" alt="The sound library. A list of sounds you can filter by instrument and audition"></p>
 </details>
 
-### チップのエフェクト
+### Chip effects
 
-ハイカット・ローカット・ピッチのカーブを曲に引くと、かかる所のチップの音を作って差し替えます（B メロはこもらせて、サビで開く、など）。保存すると加工した音も曲フォルダに書き出すので、DTXMania でも同じ音で鳴ります。
+Draw high-cut, low-cut and pitch curves across the song, and the chips under them get sounds made with that effect (muffled in the pre-chorus and opening up in the chorus, for example). When you save, the processed sounds are written to the song folder too, so DTXMania plays the very same sounds.
 
-<p align="center"><img src="docs/readme/shots/fx.png" alt="エフェクトの編集。スペクトルの上にハイカットのカーブを引き、チップに周波数が出ている"></p>
+<p align="center"><img src="docs/readme/shots/fx.png" alt="Effect editing. A high-cut curve drawn over the spectrum, with the frequency shown on each chip"></p>
 
-## 確かめる
+## Check
 
-- **DTXMania風プレビュー**　<kbd>P</kbd> で右のパネルに、<kbd>Shift</kbd>+<kbd>P</kbd> で全画面に。再生に合わせてチップが判定ラインへ落ちてきます。
-- **無理な配置の警告**　手が 3 本いる同時打ち、足りない足、ハイハットの開閉の同時、速すぎる連打を知らせます。
-- **レベルの目安**　打数・密度・同時打ち・手の動きから、機械的にレベルの目安を出します（AI の判定も）。
+- **DTXMania-style preview**  <kbd>P</kbd> opens it in the right panel, <kbd>Shift</kbd>+<kbd>P</kbd> full screen. Chips fall to the judgment line as the song plays.
+- **Unplayable spots**  Warns about hits that would need three hands, feet that can't keep up, the hi-hat open and closed at once, and rolls that are too fast.
+- **Level estimate**  Computes a guide level from the number of notes, density, simultaneous hits and hand movement (an AI rating is available too).
 
-<p align="center"><img src="docs/readme/shots/preview.png" alt="DTXMania風プレビュー。右のパネルでチップが判定ラインへ落ちてくる"></p>
+<p align="center"><img src="docs/readme/shots/preview.png" alt="DTXMania-style preview. Chips fall to the judgment line in the right panel"></p>
 
-## AI で作る
+## Make with AI
 
-<p align="center"><img src="docs/readme/ai-difficulty.svg" alt="MASTER（Lv 7.45）から EXTREME 6.19・ADVANCED 5.70・BASIC 5.17 を作る。2・4 拍のスネアなどは残し、段ごとに間引く"></p>
+<p align="center"><img src="docs/readme/ai-difficulty.svg" alt="Makes EXTREME 6.19, ADVANCED 5.70 and BASIC 5.17 from MASTER (Lv 7.45). The snare on 2 and 4 and other key notes stay, and each step thins out the rest"></p>
 
-- **AI難易度生成**　開いている譜面を MASTER にして、EXTREME・ADVANCED・BASIC をまとめて作ります。チップは、音の役割と拍の強さで決めた「省く順番」を曲全体に同じに当てて置くので、同じ形の所はどこでも同じに易しくなります。AI は方針の説明とレベルの判定を受け持ちます。並べて聴き比べ、手で直してからエディタに反映できます。キーが無くても、ルールだけで作れます。
-- **曲情報を調べる**　原曲のファイル名やタグから、曲名・アーティスト・BPM・ジャケットなどを調べて埋めます。
-- **フレーズ候補・小節の AI 案・レベル判定**　フィルやリズムの候補、手元の似た譜面を物差しにしたレベルの判定も。
+- **AI difficulty generator**  Takes the open chart as MASTER and makes EXTREME, ADVANCED and BASIC in one go. Chips are dropped in an “order to leave out” decided by each note's musical role and how strong its beat is, applied the same way across the whole song, so the same patterns get easier the same way everywhere. The AI explains the plan and rates the levels. Compare the difficulties side by side by ear, fix them by hand, then add them to the editor. Without a key, the rules alone can make them.
+- **Look up song info**  Looks up the title, artist, BPM, jacket and more from the file name and tags of the original song, and fills them in.
+- **Phrase ideas, AI measure ideas and level rating**  Ideas for fills and grooves, and a level rating measured against similar charts you have.
 
-AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定 › AI」で入れ、このブラウザにだけ保存します。AI に送るのは譜面の特徴やチップの並び、打点の数値などで、音そのものは送りません。OpenRouter がはじめての人は、ホームの「AI（OpenRouter）」の札の「AI を使う準備（約 5 分）」で、アカウントを作ってからキーを貼るまでを、動く画面のイメージで案内します。
+The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Settings › AI; it's saved only in this browser. What goes to the AI is information such as the features of the chart, the order of the chips and the hits as numbers, never the audio itself. If you're new to OpenRouter, “Set up AI (about 5 min)” on the “AI (OpenRouter)” card on the home screen walks you from making an account to pasting the key, with animated screens.
 
-<p align="center"><img src="docs/readme/shots/ai.png" alt="AI難易度生成の画面。4 つの難易度の譜面を並べ、右に方針と確かめた結果"></p>
+<p align="center"><img src="docs/readme/shots/ai.png" alt="The AI difficulty generator. Charts for the 4 difficulties side by side, with the plan and the check results on the right"></p>
 
 <details>
-<summary><b>曲情報の画面</b></summary>
-<p align="center"><img src="docs/readme/shots/songinfo.png" alt="曲情報の画面。曲名・アーティスト・レベル・試聴・ジャケットなど"></p>
+<summary><b>The Song info screen</b></summary>
+<p align="center"><img src="docs/readme/shots/songinfo.png" alt="The Song info screen. Title, artist, level, preview, jacket and more"></p>
 </details>
 
-## DTXMania へ保存
+## Save for DTXMania
 
-<p align="center"><img src="docs/readme/save-nx.svg" alt="Ctrl+S で曲フォルダに set.def・4 難易度の DTX・原曲・試聴・ジャケット・使った音が並び、DTXMania の曲になる"></p>
+<p align="center"><img src="docs/readme/save-nx.svg" alt="Ctrl+S puts set.def, the DTX files of 4 difficulties, the song, the preview, the jacket and the sounds used into the song folder, and it becomes a DTXMania song"></p>
 
-- DTX は Shift_JIS・CRLF で書きます（DTXMania がそのまま読める形）。難易度の一覧（set.def）も作ります。
-- 使った音だけを曲フォルダに書き出します。DTXMania で読めない文字のファイル名は読める名前に直し、選曲画面の試聴が空なら原曲を入れます。
-- 選曲画面の試聴は、曲情報の「サビから作る…」で、曲のサビを探して切り出した試聴にもできます（候補を試し聴きして選べます。AI もキーも使いません）。
-- Chrome・Edge は曲フォルダへじかに保存します。ほかのブラウザ・iPad・iPhone は ZIP やダウンロードで。
-- エディタが使わない行（#RANDOM・BGA・ギターやベースのチップなど）も、そのまま残します。DTXCreator で作った譜面も開けます。
-- 曲は音ごとブラウザの中にも自動で保存されるので、リロードしても「最近の曲」から続きを開けます。Google Drive にも保存して、ほかの端末で続きを開けます。
-- PC の Chrome・Edge では、DTXMania のフォルダ（.exe のある所か DTXFiles）を覚えると、ゲームに入っている曲を、画像・難易度・レベルの一覧から開いて直せます。曲名のフォルダが二重になった曲も読み、set.def が無い・ファイルが足りないなど DTXMania で困る所も点検します。新しい曲は BOX を選んでその中に保存できます。Google Drive には、保存した曲のフォルダだけを送ります（くわしくは[説明書](docs/manual.md#dtxmania-の曲pc)）。
-- DTXMania を何台かの PC で使うなら、Google Drive で PC どうしを同期できます。PC は何台でもよく、どの PC でも作れて遊べます。どの PC で直した譜面も、どの PC で遊んだ成績も、ほかの PC の DTXMania へ届き、同時に進めても自動でまとめます（同じ譜面を 2 か所で直していたら新しい方を残し、もう一方は控えに）。始める前に、何が起きるかと Drive の空きを確かめられます（くわしくは[説明書](docs/manual.md#pc-どうしの同期google-drive)）。
+- DTX files are written in Shift_JIS with CRLF line endings (a form DTXMania reads as is). The difficulty list (set.def) is made too.
+- Only the sounds you used are written to the song folder. File names with characters DTXMania can't read are renamed, and if the song select preview is empty, the original song is used.
+- The song select preview can also be cut from the chorus with “Make from the chorus…” in Song info (it finds the chorus; audition the candidates and pick one, no AI or key needed).
+- Chrome and Edge save straight into the song folder. Other browsers, iPad and iPhone save as a ZIP or a download.
+- Lines the editor doesn't use (#RANDOM, BGA, guitar and bass chips and so on) are kept as they are. Charts made with DTXCreator open too.
+- Songs are saved in the browser automatically, audio included, so after a reload you can carry on from “Recent songs”. You can also save to Google Drive and continue on another device.
+- In Chrome or Edge on a PC, let it remember your DTXMania folder (where the .exe is, or DTXFiles) and you can open and fix the songs in your game from a list with images, difficulties and levels. It also reads songs whose title folder is doubled, and checks for things that trouble DTXMania, such as a missing set.def or missing files. New songs can be saved into a BOX you choose. Only the folders of songs you save go to Google Drive (details in the [manual (Japanese)](docs/manual.md#dtxmania-の曲pc)).
+- If you play DTXMania on more than one PC, Google Drive can sync them. Any number of PCs works, and every PC can both make charts and play them. Charts fixed on any PC and records from any PC reach DTXMania on your other PCs, and work done at the same time is merged automatically (if the same chart was fixed in two places, the newer one is kept and the other is saved as a backup). Before you start, you can see what will happen and check your Drive space (details in the [manual (Japanese)](docs/manual.md#pc-どうしの同期google-drive)).
 
-## iPad・iPhone でも
+## DTXmaniaNXT: play your charts
 
-<p align="center"><img src="docs/readme/shots/devices.png" alt="iPad の横の画面（入力パッドを開いた所）と、iPhone の縦の画面 2 枚（譜面と、パッド）"></p>
+[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) is a drum game and practice app that plays DTX charts. The author of this editor forked DTXMania and is rewriting it from scratch in Rust, adding the features they want. It's still in development.
 
-指で使う端末では、自動でタブレット用・スマホ用の画面になります（設定の「タッチ操作」で切り替えも）。縦でも横でも使えます。
+- **A native app**  Windows first, with macOS and Linux from the same code.
+- **E-drums in detail**  Handles the fine input of Roland V-Drums: how far the hi-hat is open, chokes, rims and velocity.
+- **Practice**  Loop a section and step the speed up each time you clear it, and get records of every hit and an analysis of your timing habits. AI practice support is planned too.
+- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts).
 
-| したいこと | PC | iPad | iPhone |
+The Windows installer and the macOS and Linux builds are on its [releases page](https://github.com/check5004/DTXmaniaNXT/releases/latest). There's also a link to DTXmaniaNXT at the very bottom of the app's home screen.
+
+## iPad and iPhone too
+
+<p align="center"><img src="docs/readme/shots/devices.png" alt="The iPad in landscape with the pads open, and two iPhone screens in portrait (the chart and the pads)"></p>
+
+On touch devices, the tablet or phone layout opens automatically (you can switch it with Touch in Settings). Portrait and landscape both work.
+
+| To do this | PC | iPad | iPhone |
 | --- | --- | --- | --- |
-| 置く | クリック | タップ | 指の上の吹き出しで確かめて離す |
-| 消す | ダブルクリック | ダブルタップ | ダブルタップ |
-| メニュー | 右クリック | 長押し | 長押し（下から出る） |
-| スクロール・拡大 | ホイール・<kbd>Ctrl</kbd>+ホイール | なぞる（はじくと慣性）・ピンチ | なぞる・ピンチ |
-| 元に戻す・やり直す | <kbd>Ctrl</kbd>+<kbd>Z</kbd>・<kbd>Ctrl</kbd>+<kbd>Y</kbd> | 2 本指タップ・3 本指タップ | 2 本指タップ・3 本指タップ |
-| 叩いて入れる | キーボード・電子ドラム | 入力パッド（試し打ち・ステップ・録音） | パッドのタブ |
+| Place | Click | Tap | Check it in the bubble above your finger, then lift |
+| Delete | Double-click | Double-tap | Double-tap |
+| Menu | Right-click | Long press | Long press (opens from the bottom) |
+| Scroll / zoom | Wheel / <kbd>Ctrl</kbd>+wheel | Swipe (flick for momentum) / pinch | Swipe / pinch |
+| Undo / redo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Two-finger tap / three-finger tap | Two-finger tap / three-finger tap |
+| Play notes in | Keyboard, e-drums | Pads (audition, step, record) | The Pads tab |
 
-iPad・iPhone では、フォルダを選ぶこと・電子ドラム（Web MIDI）・YouTube の自動合わせは使えません。曲は ZIP で開いて ZIP で持ち出します（ブラウザの中にも自動で保存されます）。iPhone ではステム分解も使わないので、PC や iPad で分けた曲を持ってきてください。
+On iPad and iPhone, choosing folders, e-drums (Web MIDI) and automatic YouTube syncing aren't available. Open songs as a ZIP and take them out as a ZIP (they're also saved in the browser automatically). The iPhone doesn't do stem separation either, so bring songs you split on a PC or iPad.
 
 <details>
-<summary><b>指の操作の決まり（タブレット版・スマホ版を作ったときの設計図）</b></summary>
-<p align="center"><img src="docs/readme/design/tablet-touch.png" alt="タブレット版のタッチ操作の決まり。押せる大きさ、指の操作の対応表、パネルの出し方、iPad でできないことと代わり、入力パッド"></p>
-<p align="center"><img src="docs/readme/design/phone-touch.png" alt="スマホ版の触り方の決まり。幅と高さの内訳、吹き出しでの置き方、PC・タブレット・スマホの指の操作の対応表、スマホで外すもの"></p>
+<summary><b>Touch gesture rules (design boards made when building the tablet and phone versions, in Japanese)</b></summary>
+<p align="center"><img src="docs/readme/design/tablet-touch.png" alt="Touch rules for the tablet version: tap target sizes, a table of finger gestures, how panels open, what the iPad can't do and the alternatives, and the input pads"></p>
+<p align="center"><img src="docs/readme/design/phone-touch.png" alt="Touch rules for the phone version: how the width and height are divided, placing notes with the bubble, a table of finger gestures for PC, tablet and phone, and what the phone leaves out"></p>
 </details>
 
-## アプリとして使う
+## Use it as an app
 
-- **iPad・iPhone**　Safari の共有ボタン › 「ホーム画面に追加」。バーの無い全画面のアプリになります。
-- **PC**　Chrome・Edge のアドレスバーの「インストール」で、専用の窓のアプリに。
-- 一度開けば、ネットが無くても開けます（AI・曲情報の検索・YouTube はネットが要ります）。新しい版は、開いたときに自動で入ります。
+- **iPad and iPhone**  In Safari, tap Share › “Add to Home Screen”. It becomes a full-screen app without the browser bars.
+- **PC**  “Install” in the address bar of Chrome or Edge makes it an app with its own window.
+- Once you've opened it, it opens without a network connection too (AI, song info lookup and YouTube need the network). New versions install automatically when you open it.
 
-## よくある質問
-
-<details>
-<summary><b>無料ですか？ 曲のデータはどこに送られますか？</b></summary>
-
-無料です。曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（と Google Drive）だけで扱います。このサイトのサーバーには何も送りません。AI を使ったときだけ、譜面の特徴や打点の数値を OpenRouter に送ります（音は送りません）。
-
-</details>
+## FAQ
 
 <details>
-<summary><b>どのブラウザで使えばいいですか？</b></summary>
+<summary><b>Is it free? Where does my song data go?</b></summary>
 
-PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保存、電子ドラム、GPU でのステム分解、YouTube の自動合わせは Chrome・Edge だけです。iPad・iPhone は Safari で使えます。
+It's free. Songs, charts and sounds are handled only in your browser and in the folders you choose (and Google Drive). Nothing is sent to this site's server. Only when you use the AI are the features of the chart and the hits as numbers sent to OpenRouter (never the audio).
 
 </details>
 
 <details>
-<summary><b>AI のキーがないと使えませんか？</b></summary>
+<summary><b>Which browser should I use?</b></summary>
 
-使えます。耳コピのアシスト、TAB補完、小節の生成（写す・採譜）、AI難易度生成（ルールだけで作る）はキーなしで動きます。キーを入れると、AI の案、曲情報の検索、レベルの判定が増えます。キーが要るボタンには鍵の印が付き、押すとキーで増えることと、準備の案内への入口が出ます。
+On a PC, Chrome or Edge is best. Saving straight into the song folder, e-drums, stem separation on the GPU and automatic YouTube syncing work only in Chrome and Edge. On iPad and iPhone, use Safari.
 
 </details>
 
 <details>
-<summary><b>作った譜面が DTXMania で読めない・音が鳴らない</b></summary>
+<summary><b>Do I need an AI key?</b></summary>
 
-保存した曲フォルダを、そのまま DTXMania の曲のフォルダ（DTXFiles など）に置いてください。保存は Shift_JIS で、Shift_JIS で書けない文字（♡・絵文字など）のファイル名は保存のときに直します。それでも読めないときは、譜面と曲フォルダを添えて Issue で教えてください。
+No. Transcription assist, Tab completion, measure generation (Copy and Detected) and the AI difficulty generator (with the rules only) all work without a key. A key adds AI ideas, song info lookup and level ratings. Buttons that need a key show a key icon; press one to see what the key adds and a link to the setup guide.
 
 </details>
 
-## もっと詳しく
+<details>
+<summary><b>DTXMania can't read my chart, or no sound plays</b></summary>
 
-- [説明書（すべての機能）](docs/manual.md) … 置き方・耳コピ・強さ・ステム・キット・AI・iPad・iPhone の細かい説明
-- [耳コピの精度の測り方と結果](docs/bench.md)
-- [Safari・iPad のメモ](docs/safari.md)
-- [Google Drive への保存のしくみ](docs/drive.md)
-- [プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)・[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)
+Put the saved song folder as it is into DTXMania's song folder (such as DTXFiles). Charts are saved in Shift_JIS, and file names with characters Shift_JIS can't hold (♡, emoji and so on) are fixed when saving. If it still can't be read, please open an Issue with the chart and the song folder.
 
-## クレジット
+</details>
 
-- **ドラムの採譜**　[ADTOF](https://github.com/MZehren/ADTOF)（M. Zehren, M. Alunno, P. Bientinesi）を ONNX にしたモデル（[thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx)、CC BY-NC-SA 4.0）。非商用に限るライセンスなので、商用で使うときは採譜を切ってください。
-- **ステム分解**　[unblend](https://github.com/Ryan5453/unblend)（R. Fahey）がブラウザ用にしたモデル。重みに利用条件の明示が無いので、非商用の個人利用で使ってください。
-- **標準キットの音**　GeneralUser GS（S. Christian Collins）と、CC0 の音源（Karoryfer Samples・FreePats・Sonic Pi など）。出どころは [public/kits/CREDITS.txt](public/kits/CREDITS.txt)。
-- **デモ曲**　README の画面に出てくる「Neon Skyline」とそのジャケットは、この README のために作ったものです（実在の曲ではありません）。
+## More
 
-## 開発者向け
+- [Manual (every feature, in Japanese)](docs/manual.md) … details on placing notes, transcription, velocity, stems, kits, AI, iPad and iPhone
+- [How transcription accuracy is measured, and the results (Japanese)](docs/bench.md)
+- [Notes on Safari and iPad (Japanese)](docs/safari.md)
+- [How saving to Google Drive works (Japanese)](docs/drive.md)
+- [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en) · [Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en)
+- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … the drum game for DTX charts that the author is building (in development)
 
-React・TypeScript・Vite で作っています。
+## Credits
+
+- **Drum transcription**  A model that converts [ADTOF](https://github.com/MZehren/ADTOF) (M. Zehren, M. Alunno, P. Bientinesi) to ONNX ([thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx), CC BY-NC-SA 4.0). Its license is non-commercial only, so turn transcription off for commercial use.
+- **Stem separation**  Models prepared for the browser by [unblend](https://github.com/Ryan5453/unblend) (R. Fahey). The weights have no stated terms of use, so use them only for non-commercial personal use.
+- **Built-in kit sounds**  GeneralUser GS (S. Christian Collins) and CC0 sound sources (Karoryfer Samples, FreePats, Sonic Pi and others). Where each sound comes from is listed in [public/kits/CREDITS.txt](public/kits/CREDITS.txt).
+- **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
+
+## For developers
+
+Built with React, TypeScript and Vite.
 
 ```sh
 npm install
-npm run dev      # 開発サーバー（http://localhost:5173/dtx-mania-web-editor/）
-npm test         # テスト（Safari で動かなくなる書き方の見張りも）
-npm run build    # 型チェックとビルド
-npm run deploy   # テストとビルドを通して gh-pages に公開
+npm run dev      # dev server (http://localhost:5173/dtx-mania-web-editor/)
+npm test         # tests (including checks for code that breaks on Safari)
+npm run build    # type check and build
+npm run deploy   # run the tests and the build, then publish to gh-pages
 ```
 
-フォルダの構成と作りのメモは [説明書の「開発」](docs/manual.md#開発)、作業の決まりは [CLAUDE.md](CLAUDE.md) にあります。README の図と画面写真は `scripts/readme/`、アプリのアイコンは `scripts/icon-art.mjs` と `scripts/make-pwa-images.mjs` で作り直せます。
+The folder layout and design notes are in [the “開発” (development) section of the manual](docs/manual.md#開発) (Japanese), and the working rules are in [CLAUDE.md](CLAUDE.md). The README comes in English (README.md) and Japanese (README.ja.md); its diagrams and screenshots are rebuilt in both languages with `scripts/readme/`. The app icon is rebuilt with `scripts/icon-art.mjs` and `scripts/make-pwa-images.mjs`.
 
-ライセンスは [MIT](LICENSE) です（標準キットの音とモデルは、それぞれのライセンスに従います）。
+Licensed under [MIT](LICENSE) (the built-in kit sounds and the models follow their own licenses).

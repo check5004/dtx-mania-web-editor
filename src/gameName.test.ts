@@ -5,13 +5,20 @@ import { parseAst } from 'rolldown/parseAst';
 import { describe, expect, it } from 'vitest';
 
 // ゲームの名前は「DTXMania」と書く（2026-11-13 楯さん「NX って呼んでるとこ、DTXMania って呼んで欲しい」）。
-// 画面に出る文（src の文字列・テンプレート・JSX の文字。AI へのプロンプトも）と、README・説明書・README の図・ページの説明に
+// 画面に出る文（src の文字列・テンプレート・JSX の文字。AI へのプロンプトも）と、README（英語・日本語）・説明書・README の図・ページの説明に
 // 「NX」「DTXManiaNX」が無いかを npm test のたびに調べる。コードの名前（nxlib・NxPreview など）とコメントは見ない。
+// 楯さんのゲーム DTXmaniaNXT（https://github.com/check5004/DTXmaniaNXT）は、名前とリンクだけその綴りのまま書いてよい（2026-11-22 楯さん）。
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** 「NX」とだけ書いた所（ONNX・NX_FILTERS・save-nx は除く）と「DTXManiaNX」 */
-const callsItNx = (s: string) => /(?<![A-Za-z0-9_])NX(?![A-Za-z0-9_])/.test(s) || /DTX\s*Mania\s*NX/i.test(s);
+/** 楯さんのゲームの名前（リポジトリの名前と同じ綴りだけ。DTXManiaNXT・dtxmanianxt などは見逃さない） */
+const GAME_NXT = /DTXmaniaNXT/g;
+
+/** 「NX」とだけ書いた所（ONNX・NX_FILTERS・save-nx は除く）と「DTXManiaNX」。DTXmaniaNXT の名前とリンクは除く */
+const callsItNx = (text: string) => {
+  const s = text.replace(GAME_NXT, '');
+  return /(?<![A-Za-z0-9_])NX(?![A-Za-z0-9_])/.test(s) || /DTX\s*Mania\s*NX/i.test(s);
+};
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -49,10 +56,10 @@ function nxInSources(): string[] {
   return found;
 }
 
-/** README・説明書（docs/*.md）・README の図・ページの説明の、NX と呼んでいる行 */
+/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図・ページの説明の、NX と呼んでいる行 */
 function nxInDocs(): string[] {
   const files = [
-    'README.md',
+    ...readdirSync(root).filter((f) => /^README(\.[a-z]{2})?\.md$/.test(f)),
     'index.html',
     'package.json',
     'public/manifest.webmanifest',
@@ -82,5 +89,10 @@ describe('ゲームの名前は DTXMania（NX と書かない）', () => {
   it('見つけ方：NX だけの所と DTXManiaNX は見つけ、ONNX やコードの名前は見ない', () => {
     expect(['NX風プレビュー', 'NX で遊ぶ', 'NX-style preview', 'Shift_JIS (NX)', 'DTXManiaNX.exe', 'DTXmania NX'].map(callsItNx)).toEqual([true, true, true, true, true, true]);
     expect(['DTXMania風プレビュー', 'ONNX Runtime', 'NX_FILTERS', 'NxPreview', 'save-nx.svg', 'src/nxlib/'].map(callsItNx)).toEqual([false, false, false, false, false, false]);
+  });
+
+  it('見つけ方：楯さんのゲーム DTXmaniaNXT の名前とリンクは通し、ほかの NX は見つける', () => {
+    expect(['DTXmaniaNXT', '[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)', 'DTXmaniaNXT は DTXMania のフォーク'].map(callsItNx)).toEqual([false, false, false]);
+    expect(['DTXmaniaNXT は DTXManiaNX のフォーク', 'DTXmaniaNXT（NX の作り直し）', 'DTXManiaNXT', 'github.com/check5004/dtxmanianxt'].map(callsItNx)).toEqual([true, true, true, true]);
   });
 });

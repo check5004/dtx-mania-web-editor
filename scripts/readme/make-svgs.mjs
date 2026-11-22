@@ -1,4 +1,6 @@
 // README の図（アニメーションつきの SVG）を作る。node scripts/readme/make-svgs.mjs → docs/readme/*.svg
+// 英語（README.md 用、名前.svg）と日本語（README.ja.md 用、名前.ja.svg）の 2 つずつ。文は t('日本語', 'English') で書く。
+// 日本語の図は、このファイルを ?lang=ja を付けてもう一度読み込んで作る（別のモジュールになるので、乱数も同じ所から始まる）。
 // GitHub の README は <img> で SVG を出すので、スクリプトと外のファイル（フォントも）は使えない。動きは CSS のアニメーションだけ。
 // 文字は利用者の手元のフォント（ヒラギノ・游ゴシック・メイリオ・Noto）。動きを減らす設定の人には止めた絵（できあがりの形）を出す。
 // 確かめ方: node scripts/readme/frames.mjs <出力先>（いくつかの時刻で止めて PNG にする）
@@ -17,7 +19,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(root, 'docs/readme');
 mkdirSync(OUT, { recursive: true });
 
-const FONT = `'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu Gothic','Meiryo','Noto Sans JP','Noto Sans CJK JP',system-ui,sans-serif`;
+/** 図の言語（'en' か 'ja'） */
+const LANG = new URL(import.meta.url).searchParams.get('lang') ?? 'en';
+/** 図の文（日本語, 英語） */
+const t = (ja, en) => (LANG === 'ja' ? ja : en);
+
+const FONT =
+  LANG === 'ja'
+    ? `'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu Gothic','Meiryo','Noto Sans JP','Noto Sans CJK JP',system-ui,sans-serif`
+    : `system-ui,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto Sans',sans-serif`;
 const MONO = `'JetBrains Mono','SF Mono','Cascadia Mono',Consolas,Menlo,monospace`;
 const C = {
   text: '#E8EEF6',
@@ -229,17 +239,19 @@ ${chips.map((c) => c.css).join('\n')}
 <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.035"/></pattern>
 <clipPath id="clipCard"><rect width="${W}" height="${H}" rx="20"/></clipPath>`;
   const pills = [
-    ['耳コピのアシスト', LANE.HH],
-    ['TAB補完', LANE.SD],
-    ['AI難易度生成', C.amber],
-    ['DTXMania で遊べる', LANE.BD],
+    [t('耳コピのアシスト', 'Transcribe by ear'), LANE.HH],
+    [t('TAB補完', 'Tab completion'), LANE.SD],
+    [t('AI難易度生成', 'AI difficulties'), C.amber],
+    [t('DTXMania で遊べる', 'Plays in DTXMania'), LANE.BD],
   ];
   let px = 48;
+  // 英語は語が長いので、少し小さい字で詰める（右のスネアの絵にかからないように）
+  const pillSize = t(14, 13);
   const pillEls = pills
     .map(([l, c]) => {
-      const w = Math.round(tw(l, 14) + 40);
-      const el = pill(px, 266, l, { color: c, w });
-      px += w + 10;
+      const w = Math.round(LANG === 'ja' ? tw(l, 14) + 40 : tw(l, pillSize) + 34);
+      const el = pill(px, 266, l, { color: c, w, size: pillSize });
+      px += w + t(10, 8);
       return el;
     })
     .join('');
@@ -256,13 +268,13 @@ ${chips.map((c) => c.css).join('\n')}
   </g>
 </g>
 ${text(48, 122, 'DTX Web Editor', { size: 50, weight: 700, ls: '0.5' })}
-${text(50, 172, '原曲を聴きながら、ブラウザでドラム譜面を作る。', { size: 22, fill: '#CFE3F5' })}
-${text(50, 213, ['DTXMania 向けの、無料のドラム譜面エディタ。', 'インストールなしで、PC・iPad・iPhone から。'], { size: 15.5, fill: C.sub, lh: 1.6 })}
+${text(50, 172, t('原曲を聴きながら、ブラウザでドラム譜面を作る。', 'Write drum charts by ear, right in your browser.'), { size: 22, fill: '#CFE3F5' })}
+${text(50, 213, t(['DTXMania 向けの、無料のドラム譜面エディタ。', 'インストールなしで、PC・iPad・iPhone から。'], ['A free drum chart editor for DTXMania.', 'Nothing to install. On PC, iPad and iPhone.']), { size: 15.5, fill: C.sub, lh: 1.6 })}
 ${pillEls}
 <g transform="translate(50 330)">${LANES10.map((k, i) => `<rect x="${i * 26}" y="0" width="22" height="7" rx="3.5" fill="${LANE[k]}"/>`).join('')}</g>
-${text(50 + 10 * 26 + 10, 337, '10 レーン・4 シンバル対応', { size: 13, fill: C.sub })}
+${text(50 + 10 * 26 + 10, 337, t('10 レーン・4 シンバル対応', '10 lanes, 4 cymbals'), { size: 13, fill: C.sub })}
 `;
-  files['hero.svg'] = doc({ w: W, h: H, title: 'DTX Web Editor', desc: '原曲を聴きながら、ブラウザでドラム譜面を作る DTXMania 向けのエディタ。スネアのヘッドへ、レーンを降りてくるチップのアニメーション。', css, defs, body });
+  files['hero.svg'] = doc({ w: W, h: H, title: 'DTX Web Editor', desc: t('原曲を聴きながら、ブラウザでドラム譜面を作る DTXMania 向けのエディタ。スネアのヘッドへ、レーンを降りてくるチップのアニメーション。', 'A drum chart editor for DTXMania that you use in the browser while listening to the song. Chips come down the lanes onto a snare head.'), css, defs, body });
 }
 
 // =====================================================================================
@@ -278,10 +290,10 @@ ${text(50 + 10 * 26 + 10, 337, '10 レーン・4 シンバル対応', { size: 13
   const body = `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="${(H - 4) / 2}" fill="url(#bt)"/>
 <g clip-path="url(#bc)"><rect class="shine" x="0" y="0" width="90" height="${H}" fill="url(#sh)" transform="skewX(-20)"/></g>
 <circle cx="40" cy="${H / 2}" r="15" fill="#07131D" fill-opacity="0.85"/><path d="M35.5 ${H / 2 - 7} L47 ${H / 2} L35.5 ${H / 2 + 7} Z" fill="#7FD6FF"/>
-${text(66, H / 2 + 7.5, 'ブラウザで開く', { size: 21, weight: 700, fill: '#06121B' })}
+${text(66, H / 2 + 7.5, t('ブラウザで開く', 'Open the app'), { size: 21, weight: 700, fill: '#06121B' })}
 <rect x="228" y="${H / 2 - 12}" width="48" height="24" rx="12" fill="#06121B" fill-opacity="0.82"/>
-${text(252, H / 2 + 4.6, '無料', { size: 13, weight: 700, fill: '#8FDCFF', anchor: 'middle' })}`;
-  files['open.svg'] = doc({ w: W, h: H, title: 'ブラウザで開く（無料）', desc: 'DTX Web Editor を開くボタン', css, defs, body });
+${text(252, H / 2 + 4.6, t('無料', 'Free'), { size: 13, weight: 700, fill: '#8FDCFF', anchor: 'middle' })}`;
+  files['open.svg'] = doc({ w: W, h: H, title: t('ブラウザで開く（無料）', 'Open the app (free)'), desc: t('DTX Web Editor を開くボタン', 'Button that opens DTX Web Editor'), css, defs, body });
 }
 
 // =====================================================================================
@@ -340,7 +352,7 @@ ${text(252, H / 2 + 4.6, '無料', { size: 13, weight: 700, fill: '#8FDCFF', anc
 <circle cx="38" cy="31" r="2.6" fill="#FF5F57"/><circle cx="47" cy="31" r="2.6" fill="#FEBC2E"/><circle cx="56" cy="31" r="2.6" fill="#28C840"/>
 <rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/>${text(73, 33.6, 'check5004.github.io/dtx-mania-web-editor', { size: 7.4, cls: 'mono', fill: C.sub })}
 <g transform="translate(37 46) scale(0.22)">${markInner.replace(/mk-/g, 's1-')}</g>${text(55, 57, 'DTX Web Editor', { size: 9, weight: 700 })}
-${tile(37, '原曲から', noteIcon)}${tile(109, '曲フォルダ', folderIcon)}${tile(181, '空の譜面', fileIcon)}
+${tile(37, t('原曲から', 'From audio'), noteIcon)}${tile(109, t('曲フォルダ', 'Song folder'), folderIcon)}${tile(181, t('空の譜面', 'Empty chart'), fileIcon)}
 <rect class="tsel" x="37" y="70" width="66" height="44" rx="6" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="1.6"/>
 <g transform="translate(92 100)"><circle class="rip fb" r="12" fill="none" stroke="${C.accent}" stroke-width="2"/></g>
 <g transform="translate(92 100)"><g class="ptr"><path d="M0 0 L0 15 L4 11.4 L6.8 17.6 L9.3 16.5 L6.6 10.4 L11.6 10.4 Z" fill="#fff" stroke="#0B0F15" stroke-width="1.2" stroke-linejoin="round"/></g></g>`;
@@ -377,9 +389,9 @@ ${tile(37, '原曲から', noteIcon)}${tile(109, '曲フォルダ', folderIcon)}
   const wv2 = wavePath(44, 50, 208, 58, envelope(Array.from({ length: 28 }, (_, i) => [i / 28, i % 4 === 0 ? 0.95 : i % 2 ? 0.45 : 0.75, 0.012]), 0.22, 0.12), 220);
   const ill2 = `<rect x="30" y="22" width="236" height="104" rx="10" fill="#0D141E" stroke="#3A4A61" stroke-dasharray="5 4"/>
 <rect class="dhov" x="30" y="22" width="236" height="104" rx="10" fill="${C.accent}" fill-opacity="0.06" stroke="${C.accent}" stroke-width="1.6"/>
-<g class="dlab">${text(148, 82, 'ここにドロップ', { size: 12, anchor: 'middle', fill: C.dim })}<path d="M148 50 v14 m-6 -6 l6 6 l6 -6" fill="none" stroke="${C.dim}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="dlab">${text(148, 82, t('ここにドロップ', 'Drop here'), { size: 12, anchor: 'middle', fill: C.dim })}<path d="M148 50 v14 m-6 -6 l6 6 l6 -6" fill="none" stroke="${C.dim}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g class="wv fl"><path d="${wv2}" fill="url(#s2w)"/></g>
-<g class="wcap">${text(44, 40, 'BGM: song.mp3 → 新しい譜面', { size: 9.5, fill: C.sub })}</g>
+<g class="wcap">${text(44, 40, t('BGM: song.mp3 → 新しい譜面', 'BGM: song.mp3 → new chart'), { size: 9.5, fill: C.sub })}</g>
 <g transform="translate(98 62)"><g class="file fb"><rect width="100" height="30" rx="6" fill="#1C2738" stroke="#4A5E7E"/>${text(16, 21, '♪', { size: 15, fill: C.accent, anchor: 'middle' })}${text(28, 19.5, 'song.mp3', { size: 11, cls: 'mono', fill: C.text })}</g></g>`;
 
   // ---- 3. 書いて保存 ----
@@ -421,14 +433,14 @@ ${tile(37, '原曲から', noteIcon)}${tile(109, '曲フォルダ', folderIcon)}
 <line x1="34" x2="144" y1="120" y2="120" stroke="#3A4A61"/><line x1="34" x2="144" y1="30.4" y2="30.4" stroke="#3A4A61"/>
 ${[1, 2, 3].map((b) => `<line x1="34" x2="144" y1="${p2(120 - b * 22.4)}" y2="${p2(120 - b * 22.4)}" stroke="#1C2736"/>`).join('')}</g>
 ${chips3}
-${text(198, 22, '保存', { size: 0.1, fill: 'none' })}
+${text(198, 22, t('保存', 'Save'), { size: 0.1, fill: 'none' })}
 ${kCtrl.svg}${text(226, 47.5, '+', { size: 13, anchor: 'middle', fill: C.sub })}${kS.svg}
-<g transform="translate(188 74)"><g class="fold fb"><path d="M0 6 a4 4 0 0 1 4 -4 h14 l5 5 h25 a4 4 0 0 1 4 4 v23 a4 4 0 0 1 -4 4 h-44 a4 4 0 0 1 -4 -4 z" fill="${C.amber}" fill-opacity="0.9"/><circle cx="50" cy="31" r="9" fill="${C.green}"/><path d="M45.5 31 l3 3 l6 -6.5" fill="none" stroke="#06121B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${text(25, 54, '曲フォルダ', { size: 9.5, anchor: 'middle', fill: C.sub })}</g></g>`;
+<g transform="translate(188 74)"><g class="fold fb"><path d="M0 6 a4 4 0 0 1 4 -4 h14 l5 5 h25 a4 4 0 0 1 4 4 v23 a4 4 0 0 1 -4 4 h-44 a4 4 0 0 1 -4 -4 z" fill="${C.amber}" fill-opacity="0.9"/><circle cx="50" cy="31" r="9" fill="${C.green}"/><path d="M45.5 31 l3 3 l6 -6.5" fill="none" stroke="#06121B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${text(25, 54, t('曲フォルダ', 'Song folder'), { size: 9.5, anchor: 'middle', fill: C.sub })}</g></g>`;
 
   const cards = [
-    { ill: ill1, title: 'ブラウザで開く', desc: ['インストールも登録もいりません。', 'PC は Chrome か Edge がおすすめ。'] },
-    { ill: ill2, title: '曲を入れる', desc: ['原曲の MP3・WAV・動画をドロップ。', 'DTX の曲フォルダも開けます。'] },
-    { ill: ill3, title: '書いて保存', desc: ['Ctrl+S で曲フォルダへ。', 'DTXMania でそのまま遊べます。'] },
+    { ill: ill1, title: t('ブラウザで開く', 'Open in browser'), desc: t(['インストールも登録もいりません。', 'PC は Chrome か Edge がおすすめ。'], ['No install, no sign-up.', 'On a PC, Chrome or Edge is best.']) },
+    { ill: ill2, title: t('曲を入れる', 'Add a song'), desc: t(['原曲の MP3・WAV・動画をドロップ。', 'DTX の曲フォルダも開けます。'], ['Drop the MP3, WAV or video.', 'Or open a DTX song folder.']) },
+    { ill: ill3, title: t('書いて保存', 'Write and save'), desc: t(['Ctrl+S で曲フォルダへ。', 'DTXMania でそのまま遊べます。'], ['Ctrl+S saves to the song folder.', 'Play it in DTXMania as is.']) },
   ];
   const body = cards
     .map(
@@ -444,7 +456,7 @@ ${text(18, 200, c.desc, { size: 13, fill: C.sub, lh: 1.62 })}
     )
     .join('\n');
   const defs = `${cardDefs()}<linearGradient id="s2w" x1="0" x2="1"><stop offset="0" stop-color="#4CC2FF"/><stop offset="1" stop-color="#9C84E0"/></linearGradient>`;
-  files['steps.svg'] = doc({ w: W, h: H, title: 'はじめかた', desc: '1. ブラウザで開く 2. 曲（原曲の音声か DTX の曲フォルダ）を入れる 3. 書いて保存すると DTXMania でそのまま遊べる。', css: css.join('\n'), defs, body });
+  files['steps.svg'] = doc({ w: W, h: H, title: t('はじめかた', 'Getting started'), desc: t('1. ブラウザで開く 2. 曲（原曲の音声か DTX の曲フォルダ）を入れる 3. 書いて保存すると DTXMania でそのまま遊べる。', '1. Open it in your browser 2. Add a song (the audio, or a DTX song folder) 3. Write and save, and play it in DTXMania as is.'), css: css.join('\n'), defs, body });
 }
 
 // =====================================================================================
@@ -546,7 +558,7 @@ ${text(18, 200, c.desc, { size: 13, fill: C.sub, lh: 1.62 })}
   const right = 560;
   const step = (n, y, title, lines) => `${badge(right + 14, y - 6, n)}${text(right + 38, y, title, { size: 17, weight: 700 })}${text(right + 38, y + 25, lines, { size: 13.5, fill: C.sub, lh: 1.6 })}`;
   const body = `${card(W, H)}
-${text(LX, 36, '譜面', { size: 13.5, weight: 700 })}${text(OX, 36, '原曲の打点', { size: 13.5, weight: 700 })}${text(WX, 36, '原曲の波形', { size: 13.5, weight: 700 })}
+${text(LX, 36, t('譜面', 'Chart'), { size: 13.5, weight: 700 })}${text(OX, 36, t('原曲の打点', 'Original hits'), { size: 13.5, weight: 700 })}${text(WX, 36, t('原曲の波形', 'Original wave'), { size: 13.5, weight: 700 })}
 ${LANES10.map((k, i) => text(LX + i * LW + LW / 2, 60, k, { size: 10, anchor: 'middle', fill: LANE[k], weight: 700, cls: 'mono' })).join('')}
 ${OCLS.map((k, i) => text(OX + i * OW + OW / 2, 60, k, { size: 9.5, anchor: 'middle', fill: HIT[k], weight: 700, cls: 'mono' })).join('')}
 ${laneBg}${onBg}<rect x="${WX}" y="${top}" width="${WW}" height="${span}" fill="#0B1018"/>
@@ -558,17 +570,17 @@ ${flashEls}
 ${chipEls}
 <g class="ph"><line x1="${LX - 8}" x2="${WX + WW}" y1="${bot}" y2="${bot}" stroke="${C.accent}" stroke-width="2"/><path d="M${LX - 14} ${bot - 6} L${LX - 6} ${bot} L${LX - 14} ${bot + 6} Z" fill="${C.accent}"/><rect x="${LX}" y="${bot - 9}" width="${WX + WW - LX}" height="18" fill="${C.accent}" opacity="0.08"/></g>
 <line x1="${right - 18}" x2="${right - 18}" y1="40" y2="${H - 40}" stroke="#1E2A3B"/>
-${step(1, 80, 'ゆっくり・くり返し聴く', ['A–B ループ、スロー（25〜75%）、', '低・中・高の帯域だけを聴く'])}
-${step(2, 186, '原曲の打点を見る', ['ブラウザの中の採譜 AI が、BD・SD・', 'タム・HH・シンバルを聞き取る'])}
-${step(3, 292, '打点に合わせて置く', ['キーボード・マウス・電子ドラム（MIDI）。', '原曲とずれていれば教えてくれる'])}
-${text(right + 38, 392, '波形はスペクトルにも切り替えられます', { size: 12, fill: C.dim })}
+${step(1, 80, t('ゆっくり・くり返し聴く', 'Listen slowly, over and over'), t(['A–B ループ、スロー（25〜75%）、', '低・中・高の帯域だけを聴く'], ['A–B loop, slow-down (25–75%),', 'or just the low, mid or high band']))}
+${step(2, 186, t('原曲の打点を見る', 'See the hits in the song'), t(['ブラウザの中の採譜 AI が、BD・SD・', 'タム・HH・シンバルを聞き取る'], ['A transcription AI in your browser', 'picks out BD, SD, toms, HH, cymbals']))}
+${step(3, 292, t('打点に合わせて置く', 'Place notes on the hits'), t(['キーボード・マウス・電子ドラム（MIDI）。', '原曲とずれていれば教えてくれる'], ['Keyboard, mouse or e-drums (MIDI).', 'It tells you if you drift off the song']))}
+${text(right + 38, 392, t('波形はスペクトルにも切り替えられます', 'The waveform can switch to a spectrum'), { size: 12, fill: C.dim })}
 `;
   const defs = `${cardDefs()}<filter id="ef-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>`;
   files['ear-copy.svg'] = doc({
     w: W,
     h: H,
-    title: '耳コピのアシスト',
-    desc: '再生すると、原曲の波形と、採譜 AI が聞き取った打点（BD・SD・タム・HH・シンバル）が譜面の横に並ぶ。打点に合わせてチップを置いていく。',
+    title: t('耳コピのアシスト', 'Transcription assist'),
+    desc: t('再生すると、原曲の波形と、採譜 AI が聞き取った打点（BD・SD・タム・HH・シンバル）が譜面の横に並ぶ。打点に合わせてチップを置いていく。', 'When you play, the waveform of the song and the hits the transcription AI picked out (BD, SD, toms, HH, cymbals) line up beside the chart. You place chips on the hits.'),
     css: css.join('\n'),
     defs,
     body,
@@ -658,9 +670,9 @@ ${text(right + 38, 392, '波形はスペクトルにも切り替えられます'
 <path d="M${LX + 10 * LW} ${by + 30} L${bx} ${by + 30}" stroke="${C.accent}" stroke-opacity="0.5" stroke-dasharray="3 3"/>
 <g transform="translate(${bx} ${by})"><rect width="258" height="62" rx="9" fill="#0C1724" stroke="${C.accent}" stroke-opacity="0.55"/>
 <rect x="10" y="9" width="34" height="20" rx="4" fill="${C.accent}" fill-opacity="0.18" stroke="${C.accent}" stroke-opacity="0.6"/>${text(27, 23, 'Tab', { size: 11, anchor: 'middle', cls: 'mono', weight: 700, fill: C.accent })}
-${text(52, 24, '小節 011〜012 を入れる', { size: 12.5, weight: 700 })}
-${text(12, 49, '小節 009 から写す · 見込み 79%', { size: 11.5, fill: C.sub })}</g></g>`;
-  const done = `<g class="done" transform="translate(${bx} ${by + 14})"><rect width="196" height="32" rx="16" fill="${C.green}" fill-opacity="0.14" stroke="${C.green}" stroke-opacity="0.6"/><path d="M14 16 l4 4 l8 -8.5" fill="none" stroke="${C.green}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${text(34, 20.5, '2 小節を入れました', { size: 12.5, fill: C.text })}</g>`;
+${text(52, 24, t('小節 011〜012 を入れる', 'Insert measures 011–012'), { size: 12.5, weight: 700 })}
+${text(12, 49, t('小節 009 から写す · 見込み 79%', 'From measure 009 · Likely 79%'), { size: 11.5, fill: C.sub })}</g></g>`;
+  const done = `<g class="done" transform="translate(${bx} ${by + 14})"><rect width="196" height="32" rx="16" fill="${C.green}" fill-opacity="0.14" stroke="${C.green}" stroke-opacity="0.6"/><path d="M14 16 l4 4 l8 -8.5" fill="none" stroke="${C.green}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${text(34, 20.5, t('2 小節を入れました', 'Inserted 2 measures'), { size: 12.5, fill: C.text })}</g>`;
   const curY = bot - 2 * barH;
   const cursor = `<g class="cur"><line x1="${LX - 4}" x2="${LX + 10 * LW}" y1="${curY}" y2="${curY}" stroke="${C.accent}" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M${LX - 12} ${curY - 6} L${LX - 4} ${curY} L${LX - 12} ${curY + 6} Z" fill="${C.accent}"/></g>`;
   // 右の説明とキー
@@ -677,16 +689,16 @@ ${drawBar(0, 0, 'solid')}${drawBar(1, 1, 'solid')}
 <g class="sol">${drawBar(0, 2, 'solid')}${drawBar(1, 3, 'solid')}</g>
 ${cursor}
 ${banner}${done}
-${text(RX, 74, 'TAB補完', { size: 24, weight: 700 })}
-${text(RX, 106, ['書いた小節から続きを予想して、', '先の小節に点線で出します。'], { size: 14, fill: C.sub, lh: 1.6 })}
+${text(RX, 74, t('TAB補完', 'Tab completion'), { size: 24, weight: 700 })}
+${text(RX, 106, t(['書いた小節から続きを予想して、', '先の小節に点線で出します。'], ['Predicts what comes next from', 'what you wrote, shown dotted ahead.']), { size: 14, fill: C.sub, lh: 1.6 })}
 <rect class="kglow" x="${RX - 4}" y="164" width="72" height="46" rx="10" fill="${C.accent}" fill-opacity="0.25" filter="url(#tb-blur)"/>
-${kTab.svg}${text(RX + 82, 191, 'まとめて入れる', { size: 14 })}
-${kShift.svg}${text(RX + 75, 243, '+', { size: 14, anchor: 'middle', fill: C.sub })}${kTab2.svg}${text(RX + 152, 243, '1 小節だけ', { size: 14 })}
-${kEsc.svg}${text(RX + 82, 295, '消す', { size: 14 })}
-${text(RX, 344, ['原曲で同じに聞こえる所（2 番のサビなど）も探します。', '写す元が無い所は AI に頼めます（キーが要ります）。'], { size: 12, fill: C.dim, lh: 1.6 })}
+${kTab.svg}${text(RX + 82, 191, t('まとめて入れる', 'Insert all'), { size: 14 })}
+${kShift.svg}${text(RX + 75, 243, '+', { size: 14, anchor: 'middle', fill: C.sub })}${kTab2.svg}${text(RX + 152, 243, t('1 小節だけ', 'Just 1 measure'), { size: 14 })}
+${kEsc.svg}${text(RX + 82, 295, t('消す', 'Dismiss'), { size: 14 })}
+${text(RX, 344, t(['原曲で同じに聞こえる所（2 番のサビなど）も探します。', '写す元が無い所は AI に頼めます（キーが要ります）。'], ['It also finds parts that sound alike (a 2nd chorus…).', 'Nothing to copy from? Ask the AI (needs a key).']), { size: 12, fill: C.dim, lh: 1.6 })}
 `;
   const defs = `${cardDefs()}<filter id="tb-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>`;
-  files['tab-complete.svg'] = doc({ w: W, h: H, title: 'TAB補完', desc: '書いた 2 小節の続きが点線で出て、Tab キーでまとめて入る。Shift+Tab で 1 小節だけ、Esc で消す。', css: css.join('\n'), defs, body });
+  files['tab-complete.svg'] = doc({ w: W, h: H, title: t('TAB補完', 'Tab completion'), desc: t('書いた 2 小節の続きが点線で出て、Tab キーでまとめて入る。Shift+Tab で 1 小節だけ、Esc で消す。', 'What comes after the 2 measures you wrote appears dotted, and the Tab key inserts it all. Shift+Tab inserts one measure, Esc dismisses it.'), css: css.join('\n'), defs, body });
 }
 
 // =====================================================================================
@@ -741,14 +753,14 @@ ${text(RX, 344, ['原曲で同じに聞こえる所（2 番のサビなど）も
   const labels = LANES10.map((k, i) => text(LX + i * LW + LW / 2, judge + 36, k, { size: 12, anchor: 'middle', fill: LANE[k], weight: 700, cls: 'mono' })).join('');
   // ドラムセット（上から見た所。下が叩く人の側）
   const kit = {
-    LC: { x: 528, y: 92, r: 44, cym: true, name: '左シンバル', lx: 528, ly: 156 },
-    CY: { x: 806, y: 80, r: 46, cym: true, name: '右シンバル', lx: 806, ly: 146 },
-    RD: { x: 884, y: 210, r: 46, cym: true, name: 'ライド', lx: 884, ly: 275 },
-    HH: { x: 506, y: 222, r: 36, cym: true, name: 'ハイハット', lx: 506, ly: 278 },
-    HT: { x: 640, y: 128, r: 28, name: 'ハイタム', lx: 640, ly: 82 },
-    LT: { x: 722, y: 128, r: 30, name: 'ロータム', lx: 722, ly: 82 },
-    SD: { x: 594, y: 262, r: 34, name: 'スネア', lx: 594, ly: 316 },
-    FT: { x: 790, y: 270, r: 40, name: 'フロアタム', lx: 790, ly: 330 },
+    LC: { x: 528, y: 92, r: 44, cym: true, name: t('左シンバル', 'Left cymbal'), lx: 528, ly: 156 },
+    CY: { x: 806, y: 80, r: 46, cym: true, name: t('右シンバル', 'Right cymbal'), lx: 806, ly: 146 },
+    RD: { x: 884, y: 210, r: 46, cym: true, name: t('ライド', 'Ride'), lx: 884, ly: 275 },
+    HH: { x: 506, y: 222, r: 36, cym: true, name: t('ハイハット', 'Hi-hat'), lx: 506, ly: 278 },
+    HT: { x: 640, y: 128, r: 28, name: t('ハイタム', 'High tom'), lx: 640, ly: 82 },
+    LT: { x: 722, y: 128, r: 30, name: t('ロータム', 'Low tom'), lx: 722, ly: 82 },
+    SD: { x: 594, y: 262, r: 34, name: t('スネア', 'Snare'), lx: 594, ly: 316 },
+    FT: { x: 790, y: 270, r: 40, name: t('フロアタム', 'Floor tom'), lx: 790, ly: 330 },
   };
   const bdBox = { x: 640, y: 176, w: 100, h: 118 };
   const lpBox = { x: 470, y: 300, w: 40, h: 24 };
@@ -779,13 +791,13 @@ ${flashes}
 <g>${chips}</g>
 <rect x="${LX}" y="${top - 8}" width="${10 * LW}" height="56" fill="url(#lt-fade)"/>
 ${labels}
-${text(LX, judge + 62, 'DTXMania と同じ 10 レーン（左右のシンバル・HH・ライドの 4 シンバル）', { size: 12, fill: C.sub })}
+${text(LX, judge + 62, t('DTXMania と同じ 10 レーン（左右のシンバル・HH・ライドの 4 シンバル）', 'The 10 lanes of DTXMania, with 4 cymbals (left, right, HH, ride)'), { size: 12, fill: C.sub })}
 <line x1="430" x2="430" y1="36" y2="${H - 36}" stroke="#1E2A3B"/>
 <rect x="${bdBox.x}" y="${bdBox.y}" width="${bdBox.w}" height="${bdBox.h}" rx="14" fill="${LANE.BD}" fill-opacity="0.12" stroke="${LANE.BD}" stroke-opacity="0.75" stroke-width="2"/>
-${text(bdBox.x + bdBox.w / 2, bdBox.y + 74, 'BD', { size: 13, anchor: 'middle', weight: 700, fill: LANE.BD, cls: 'mono' })}${text(bdBox.x + bdBox.w / 2, bdBox.y + 92, 'バスドラム', { size: 11, anchor: 'middle', fill: C.sub })}
+${text(bdBox.x + bdBox.w / 2, bdBox.y + 74, 'BD', { size: 13, anchor: 'middle', weight: 700, fill: LANE.BD, cls: 'mono' })}${text(bdBox.x + bdBox.w / 2, bdBox.y + 92, t('バスドラム', 'Bass drum'), { size: 11, anchor: 'middle', fill: C.sub })}
 <rect x="${bdPedal.x}" y="${bdPedal.y}" width="${bdPedal.w}" height="${bdPedal.h}" rx="5" fill="#1C2738" stroke="#41536E"/>
 <rect x="${lpBox.x}" y="${lpBox.y}" width="${lpBox.w}" height="${lpBox.h}" rx="5" fill="${LANE.LP}" fill-opacity="0.14" stroke="${LANE.LP}" stroke-opacity="0.75" stroke-width="2"/>
-${text(lpBox.x + lpBox.w / 2, lpBox.y + 16.5, 'LP', { size: 11.5, anchor: 'middle', weight: 700, fill: LANE.LP, cls: 'mono' })}${text(lpBox.x + lpBox.w / 2, lpBox.y + 42, '左ペダル', { size: 11, anchor: 'middle', fill: C.sub })}
+${text(lpBox.x + lpBox.w / 2, lpBox.y + 16.5, 'LP', { size: 11.5, anchor: 'middle', weight: 700, fill: LANE.LP, cls: 'mono' })}${text(lpBox.x + lpBox.w / 2, lpBox.y + 42, t('左ペダル', 'Left pedal'), { size: 11, anchor: 'middle', fill: C.sub })}
 ${kitHits}
 ${Object.entries(kit)
   .map(([k, p]) => piece(k, p))
@@ -793,7 +805,7 @@ ${Object.entries(kit)
 ${kitLabels}
 `;
   const defs = `${cardDefs()}${laneDefs}<linearGradient id="lt-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1018"/><stop offset="1" stop-color="#0B1018" stop-opacity="0"/></linearGradient>`;
-  files['lanes.svg'] = doc({ w: W, h: H, title: '10 レーン・4 シンバル', desc: 'DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。落ちてくるチップと、上から見たドラムセットの叩いた所が光る。', css: css.join('\n'), defs, body });
+  files['lanes.svg'] = doc({ w: W, h: H, title: t('10 レーン・4 シンバル', '10 lanes, 4 cymbals'), desc: t('DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。落ちてくるチップと、上から見たドラムセットの叩いた所が光る。', 'The same 10 lanes as DTXMania (LC HH LP SD HT BD LT FT CY RD). Chips fall, and the pieces of a drum kit seen from above light up when hit.'), css: css.join('\n'), defs, body });
 }
 
 // =====================================================================================
@@ -805,10 +817,10 @@ ${kitLabels}
   const L = 9;
   const css = [];
   const stems = [
-    { name: 'ドラム', color: '#F2955B', amp: envelope(Array.from({ length: 48 }, (_, i) => [i / 48, i % 4 === 0 ? 0.95 : i % 2 ? 0.4 : 0.8, 0.008]), 0.05, 0.08) },
-    { name: 'ベース', color: '#9C84E0', amp: (t) => 0.42 + 0.25 * Math.abs(Math.sin(t * Math.PI * 12)) * (0.7 + 0.3 * Math.sin(t * 7)) + rnd() * 0.06 },
-    { name: 'ボーカル', color: '#5BD69A', amp: (t) => ((t > 0.08 && t < 0.42) || (t > 0.52 && t < 0.9) ? 0.35 + 0.35 * Math.abs(Math.sin(t * 31)) + rnd() * 0.08 : 0.03) },
-    { name: 'その他', color: '#D6C85A', amp: (t) => 0.3 + 0.12 * Math.sin(t * 9) + rnd() * 0.05 },
+    { name: t('ドラム', 'Drums'), color: '#F2955B', amp: envelope(Array.from({ length: 48 }, (_, i) => [i / 48, i % 4 === 0 ? 0.95 : i % 2 ? 0.4 : 0.8, 0.008]), 0.05, 0.08) },
+    { name: t('ベース', 'Bass'), color: '#9C84E0', amp: (t) => 0.42 + 0.25 * Math.abs(Math.sin(t * Math.PI * 12)) * (0.7 + 0.3 * Math.sin(t * 7)) + rnd() * 0.06 },
+    { name: t('ボーカル', 'Vocals'), color: '#5BD69A', amp: (t) => ((t > 0.08 && t < 0.42) || (t > 0.52 && t < 0.9) ? 0.35 + 0.35 * Math.abs(Math.sin(t * 31)) + rnd() * 0.08 : 0.03) },
+    { name: t('その他', 'Other'), color: '#D6C85A', amp: (t) => 0.3 + 0.12 * Math.sin(t * 9) + rnd() * 0.05 },
   ];
   const MX = 36;
   const MY = 108;
@@ -876,18 +888,18 @@ ${i === 0 ? `<g class="sOn" transform="translate(${SX + 41} ${y + 31})"><rect wi
   const caption = (cls, title, sub, color) =>
     `<g class="${cls}"><rect x="${MX}" y="250" width="${MW}" height="56" rx="12" fill="${color}" fill-opacity="0.1" stroke="${color}" stroke-opacity="0.5"/>${text(MX + 16, 274, title, { size: 15, weight: 700 })}${text(MX + 16, 294, sub, { size: 12, fill: C.sub })}</g>`;
   const body = `${card(W, H)}
-${text(MX, 70, '原曲', { size: 15, weight: 700 })}${text(MX + 40, 70, 'bgm.ogg', { size: 12, fill: C.dim, cls: 'mono' })}
+${text(MX, 70, t('原曲', 'Song'), { size: 15, weight: 700 })}${text(MX + 40, 70, 'bgm.ogg', { size: 12, fill: C.dim, cls: 'mono' })}
 <rect x="${MX - 8}" y="${MY - 10}" width="${MW + 16}" height="${MH + 20}" rx="12" fill="#0F1622" stroke="#1E2A3B"/>
 <path d="${mixWave}" fill="#8796AD" fill-opacity="0.9"/>
 <g class="playm"><line x1="${MX}" x2="${MX}" y1="${MY - 6}" y2="${MY + MH + 6}" stroke="${C.accent}" stroke-width="1.6"/></g>
-<g transform="translate(${MX + MW + 18} ${MY + MH / 2})"><path d="M0 0 H64" stroke="${C.accent}" stroke-width="2.4"/><path d="M58 -7 L70 0 L58 7 Z" fill="${C.accent}"/>${text(34, -14, '分ける', { size: 13, anchor: 'middle', weight: 700, fill: C.accent })}${text(34, 24, 'ブラウザ内', { size: 10.5, anchor: 'middle', fill: C.dim })}</g>
+<g transform="translate(${MX + MW + 18} ${MY + MH / 2})"><path d="M0 0 H64" stroke="${C.accent}" stroke-width="2.4"/><path d="M58 -7 L70 0 L58 7 Z" fill="${C.accent}"/>${text(34, -14, t('分ける', 'Split'), { size: 13, anchor: 'middle', weight: 700, fill: C.accent })}${text(34, 24, t('ブラウザ内', 'in browser'), { size: 10.5, anchor: 'middle', fill: C.dim })}</g>
 ${rows}
 <g class="playo"><g class="play"><line x1="${SX + 120}" x2="${SX + 120}" y1="${rowY(0) + 4}" y2="${rowY(3) + RH - 4}" stroke="${C.accent}" stroke-width="1.6"/></g></g>
-${caption('m0', '楽器ごとに分ける', 'ドラム・ベース・ボーカル・その他（4〜6 本）', C.accent)}
-${caption('m1', 'ドラムだけを聴く', '耳コピしたい音だけ、くっきり', C.amber)}
-${caption('m2', 'ドラム抜きで聴く', 'そのまま BGM（ドラム抜き）にもできる', C.red)}
+${caption('m0', t('楽器ごとに分ける', 'Split by instrument'), t('ドラム・ベース・ボーカル・その他（4〜6 本）', 'Drums, bass, vocals, other (4–6 stems)'), C.accent)}
+${caption('m1', t('ドラムだけを聴く', 'Hear only the drums'), t('耳コピしたい音だけ、くっきり', 'Just what you transcribe, clearly'), C.amber)}
+${caption('m2', t('ドラム抜きで聴く', 'Hear it without drums'), t('そのまま BGM（ドラム抜き）にもできる', 'It can be the no-drums BGM as is'), C.red)}
 `;
-  files['stems.svg'] = doc({ w: W, h: H, title: 'ステム分解', desc: '原曲をブラウザの中でドラム・ベース・ボーカル・その他に分ける。ドラムだけを聴いたり、ドラム抜きを BGM にしたりできる。', css: css.join('\n'), defs: cardDefs(), body });
+  files['stems.svg'] = doc({ w: W, h: H, title: t('ステム分解', 'Stem separation'), desc: t('原曲をブラウザの中でドラム・ベース・ボーカル・その他に分ける。ドラムだけを聴いたり、ドラム抜きを BGM にしたりできる。', 'Splits the song into drums, bass, vocals and other in your browser. Hear only the drums, or use the no-drums mix as the BGM.'), css: css.join('\n'), defs: cardDefs(), body });
 }
 
 // =====================================================================================
@@ -981,7 +993,7 @@ ${caption('m2', 'ドラム抜きで聴く', 'そのまま BGM（ドラム抜き�
       const pct = Math.round((count / M.length) * 100);
       const check = `<g transform="translate(${x0 + 82} 63)"><circle r="7" fill="${C.green}" fill-opacity="0.2"/><path d="M-3.2 0 l2.2 2.2 l4.4 -4.8" fill="none" stroke="${C.green}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
       const head = `${text(x0 + 14, 42, c.name, { size: 13, weight: 700, fill: c.color, ls: '0.4' })}
-<g${i ? ` class="lv${i}"` : ''}>${text(x0 + 14, 71, c.level, { size: 23, weight: 700, cls: 'mono' })}${i ? check : ''}${text(x0 + CWID - 14, 60, `${count} ノーツ`, { size: 11, anchor: 'end', fill: C.sub })}${i ? text(x0 + CWID - 14, 75, `${pct}%`, { size: 11, anchor: 'end', fill: C.dim, cls: 'mono' }) : ''}</g>`;
+<g${i ? ` class="lv${i}"` : ''}>${text(x0 + 14, 71, c.level, { size: 23, weight: 700, cls: 'mono' })}${i ? check : ''}${text(x0 + CWID - 14, 60, t(`${count} ノーツ`, `${count} notes`), { size: 11, anchor: 'end', fill: C.sub })}${i ? text(x0 + CWID - 14, 75, `${pct}%`, { size: 11, anchor: 'end', fill: C.dim, cls: 'mono' }) : ''}</g>`;
       return `<g>
 <rect x="${x0}" y="18" width="${CWID}" height="${H - 36}" rx="14" fill="#0F1622" stroke="${i ? '#1E2A3B' : '#3A2F55'}"/>
 <rect x="${x0 + 14}" y="84" width="${CWID - 28}" height="3" rx="1.5" fill="${c.color}" opacity="0.8"/>
@@ -998,26 +1010,26 @@ ${i ? `<g class="do${i}">${dashed.join('')}</g><g class="so${i}">${solid.join(''
   const arrows = [1, 2, 3].map((i) => `<path d="M${colX(i) - 14} 60 h8" stroke="${C.dim}" stroke-width="2"/><path d="M${colX(i) - 7} 55.5 l5 4.5 l-5 4.5" fill="none" stroke="${C.dim}" stroke-width="2"/>`).join('');
   const RX = 718;
   const legendKeep = [
-    ['2・4 拍のスネア', LANE.SD],
-    ['1 拍目のキック', LANE.BD],
-    ['フィルの着地のシンバル', LANE.CY],
+    [t('2・4 拍のスネア', 'Snare on 2 and 4'), LANE.SD],
+    [t('1 拍目のキック', 'Kick on beat 1'), LANE.BD],
+    [t('フィルの着地のシンバル', 'Cymbal after a fill'), LANE.CY],
   ];
   const body = `${card(W, H)}
 ${colEls}
 ${arrows}
-${text(RX, 52, 'AI難易度生成', { size: 20, weight: 700 })}
-${text(RX, 80, ['MASTER から 3 つの難易度を', 'まとめて作ります。'], { size: 13.5, fill: C.sub, lh: 1.6 })}
-<g class="lgk">${text(RX, 146, '必ず残すもの', { size: 14, weight: 700 })}
+${text(RX, 52, t('AI難易度生成', 'AI difficulties'), { size: 20, weight: 700 })}
+${text(RX, 80, t(['MASTER から 3 つの難易度を', 'まとめて作ります。'], ['Makes 3 difficulties from', 'MASTER in one go.']), { size: 13.5, fill: C.sub, lh: 1.6 })}
+<g class="lgk">${text(RX, 146, t('必ず残すもの', 'Always kept'), { size: 14, weight: 700 })}
 ${legendKeep.map(([l, c], i) => `<rect x="${RX}" y="${161 + i * 26}" width="16" height="7" rx="2.5" fill="${c}"/><rect x="${RX - 2.5}" y="${158.5 + i * 26}" width="21" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.4"/>${text(RX + 28, 169 + i * 26, l, { size: 13 })}`).join('')}</g>
-${chip(RX, 260, 16, 7, LANE.HH)}${text(RX + 28, 268, '残した', { size: 13, fill: C.sub })}
-${ghost(RX + 90, 260, 16, 7, '#7E8CA0', '', 0.05)}${text(RX + 118, 268, '削った', { size: 13, fill: C.sub })}
-${text(RX, 312, ['AI が「どこをどう削るか」を決め、', 'チップはルールで置きます。', 'キーが無くても、ルールだけで', '作れます。'], { size: 12.5, fill: C.dim, lh: 1.6 })}
+${chip(RX, 260, 16, 7, LANE.HH)}${text(RX + 28, 268, t('残した', 'Kept'), { size: 13, fill: C.sub })}
+${ghost(RX + 90, 260, 16, 7, '#7E8CA0', '', 0.05)}${text(RX + 118, 268, t('削った', 'Removed'), { size: 13, fill: C.sub })}
+${text(RX, 312, t(['AI が「どこをどう削るか」を決め、', 'チップはルールで置きます。', 'キーが無くても、ルールだけで', '作れます。'], ['The AI decides what to cut and', 'where; the rules place the chips.', 'Without a key, the rules alone', 'can do it.']), { size: 12.5, fill: C.dim, lh: 1.6 })}
 `;
   files['ai-difficulty.svg'] = doc({
     w: W,
     h: H,
-    title: 'AI難易度生成',
-    desc: 'MASTER（Lv 7.45）から EXTREME 6.19・ADVANCED 5.70・BASIC 5.17 を作る。2・4 拍のスネア、1 拍目のキック、フィルの着地は残し、ほかを段ごとに間引く。',
+    title: t('AI難易度生成', 'AI difficulty generator'),
+    desc: t('MASTER（Lv 7.45）から EXTREME 6.19・ADVANCED 5.70・BASIC 5.17 を作る。2・4 拍のスネア、1 拍目のキック、フィルの着地は残し、ほかを段ごとに間引く。', 'Makes EXTREME 6.19, ADVANCED 5.70 and BASIC 5.17 from MASTER (Lv 7.45). The snare on 2 and 4, the kick on beat 1 and the fill landings stay; the rest is thinned out step by step.'),
     css: css.join('\n'),
     defs: cardDefs(),
     body,
@@ -1037,15 +1049,15 @@ ${text(RX, 312, ['AI が「どこをどう削るか」を決め、', 'チップ�
   const tCard = 3.0;
   const tReset = L - 0.6;
   const filesList = [
-    ['set.def', '難易度の一覧', C.sub],
+    ['set.def', t('難易度の一覧', 'Difficulty list'), C.sub],
     ['mstr.dtx', 'MASTER', '#C77DFF'],
     ['ext.dtx', 'EXTREME', '#FF6B6B'],
     ['adv.dtx', 'ADVANCED', '#FFB547'],
     ['bsc.dtx', 'BASIC', '#4CC2FF'],
-    ['bgm.ogg', '原曲', C.sub],
-    ['preview.ogg', '選曲の試聴', C.sub],
-    ['jacket.png', 'ジャケット', C.sub],
-    ['dtxweb_rock_*.wav', '使った音だけ', C.sub],
+    ['bgm.ogg', t('原曲', 'The song'), C.sub],
+    ['preview.ogg', t('選曲の試聴', 'Song select preview'), C.sub],
+    ['jacket.png', t('ジャケット', 'Jacket'), C.sub],
+    ['dtxweb_rock_*.wav', t('使った音だけ', 'Only the sounds used'), C.sub],
   ];
   css.push(
     keyframes('kps', L, [
@@ -1107,11 +1119,11 @@ ${text(RX, 312, ['AI が「どこをどう削るか」を決め、', 'チップ�
   // 左: 保存のキー
   const k1 = keycap(44, 148, 'Ctrl', { w: 70, h: 40, size: 15, cls: 'kps' });
   const k2 = keycap(140, 148, 'S', { w: 44, h: 40, size: 15, cls: 'kps' });
-  const left = `${text(44, 70, '保存', { size: 20, weight: 700 })}
-${text(44, 98, ['曲フォルダに、DTXMania が', 'そのまま読める形で'], { size: 13, fill: C.sub, lh: 1.6 })}
+  const left = `${text(44, 70, t('保存', 'Save'), { size: 20, weight: 700 })}
+${text(44, 98, t(['曲フォルダに、DTXMania が', 'そのまま読める形で'], ['To the song folder, in a form', 'DTXMania reads as is']), { size: 13, fill: C.sub, lh: 1.6 })}
 <rect class="kgs" x="38" y="142" width="152" height="54" rx="12" fill="${C.accent}" fill-opacity="0.28" filter="url(#sv-blur)"/>
 ${k1.svg}${text(127, 175, '+', { size: 16, anchor: 'middle', fill: C.sub })}${k2.svg}
-${text(44, 236, ['Shift_JIS・CRLF', 'Chrome・Edge は曲フォルダへ', 'じかに、ほかは ZIP で'], { size: 12, fill: C.dim, lh: 1.65 })}`;
+${text(44, 236, t(['Shift_JIS・CRLF', 'Chrome・Edge は曲フォルダへ', 'じかに、ほかは ZIP で'], ['Shift_JIS, CRLF', 'Chrome and Edge save straight', 'to the folder, others as ZIP']), { size: 12, fill: C.dim, lh: 1.65 })}`;
   // 中: フォルダ
   const FX = 236;
   const tree = `<rect x="${FX}" y="30" width="330" height="300" rx="14" fill="#0F1622" stroke="#1E2A3B"/>
@@ -1136,7 +1148,7 @@ ${[[0, 60, 10, 24], [12, 50, 9, 34], [23, 64, 11, 20], [36, 46, 8, 38], [46, 58,
 <rect y="74" width="84" height="10" fill="#0A0518"/><path d="M0 76 H84" stroke="#FF5CA8" stroke-opacity="0.8"/>${text(42, 20, 'NEON', { size: 11, anchor: 'middle', weight: 700, fill: '#FFE3F6', ls: '1.5' })}${text(42, 31, 'SKYLINE', { size: 7.5, anchor: 'middle', weight: 700, fill: '#BFE8FF', ls: '1.2' })}</g>`;
   const game = `<g class="arw"><path d="M${FX + 344} 180 H${GX - 10}" stroke="${C.accent}" stroke-width="2.4"/><path d="M${GX - 16} 173 L${GX - 4} 180 L${GX - 16} 187 Z" fill="${C.accent}"/></g>
 <g class="card"><rect x="${GX}" y="48" width="320" height="270" rx="16" fill="#120C22" stroke="#3A2F55"/>
-${text(GX + 18, 76, 'DTXMania', { size: 13, weight: 700, fill: '#D9C9FF', ls: '0.5' })}${text(GX + 302, 76, '曲を選ぶ', { size: 11, anchor: 'end', fill: C.dim })}
+${text(GX + 18, 76, 'DTXMania', { size: 13, weight: 700, fill: '#D9C9FF', ls: '0.5' })}${text(GX + 302, 76, t('曲を選ぶ', 'Song select'), { size: 11, anchor: 'end', fill: C.dim })}
 ${jacket}
 ${text(GX + 116, 116, 'Neon Skyline', { size: 18, weight: 700 })}${text(GX + 116, 138, 'DTX Web Editor demo', { size: 11.5, fill: C.sub })}${text(GX + 116, 160, '172 BPM', { size: 11.5, fill: C.dim, cls: 'mono' })}
 ${diffs
@@ -1158,8 +1170,8 @@ ${game}
   files['save-nx.svg'] = doc({
     w: W,
     h: H,
-    title: 'DTXMania へ保存',
-    desc: 'Ctrl+S で曲フォルダに set.def・4 難易度の DTX・原曲・試聴・ジャケット・使った音が並び、DTXMania でそのまま遊べる。',
+    title: t('DTXMania へ保存', 'Save for DTXMania'),
+    desc: t('Ctrl+S で曲フォルダに set.def・4 難易度の DTX・原曲・試聴・ジャケット・使った音が並び、DTXMania でそのまま遊べる。', 'Ctrl+S puts set.def, the DTX files of 4 difficulties, the song, the preview, the jacket and the sounds used in the song folder, ready to play in DTXMania.'),
     css: css.join('\n'),
     defs,
     body,
@@ -1167,6 +1179,9 @@ ${game}
 }
 
 for (const [name, svg] of Object.entries(files)) {
-  writeFileSync(path.join(OUT, name), svg);
-  console.log(name, `${(svg.length / 1024).toFixed(1)} KB`);
+  const file = LANG === 'ja' ? name.replace(/\.svg$/, '.ja.svg') : name;
+  writeFileSync(path.join(OUT, file), svg);
+  console.log(file, `${(svg.length / 1024).toFixed(1)} KB`);
 }
+// 日本語の図（README.ja.md 用）
+if (LANG === 'en') await import(`${import.meta.url}?lang=ja`);

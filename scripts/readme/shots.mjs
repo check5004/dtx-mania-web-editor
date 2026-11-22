@@ -1,12 +1,13 @@
 // README の画面写真を撮る（PC は 1440×900）。デモ曲は scripts/readme/demo-song.mjs で作る。
-// 使い方:
+// 英語の画面（README.md 用、既定）と日本語の画面（README.ja.md 用、README_LANG=ja）で 1 回ずつ撮る。
+// 使い方（日本語は、どの行の頭にも README_LANG=ja を付ける）:
 //   node scripts/readme/demo-song.mjs
 //   npx vite --port 5173 &              （開発サーバー。アプリと同じ store を import して画面を整える）
 //   DPR=1.5 node scripts/readme/shots.mjs editor,stems,tempo,songinfo,library,preview,velocity,fx,ipad,home,ai,setup
 //   DPR=2 node scripts/readme/shots.mjs tab,gen,iphone      （切り抜きとスマホは 2 倍）
 //   node scripts/readme/devices.mjs                          （iPad と iPhone を 1 枚に並べる）
-//   python3 scripts/readme/shrink.py                         （256 色の PNG にして docs/readme/shots/ へ）
-// 撮った物はいったん .readme-demo/shots/ に置く（コミットしない）。
+//   python3 scripts/readme/shrink.py                         （256 色の PNG にして docs/readme/shots/ へ。英語は 名前.png、日本語は 名前.ja.png）
+// 撮った物はいったん .readme-demo/<言語>/shots/ に置く（コミットしない）。
 // 画面の作りが変わると動かなくなることがある。そのときは直してから撮り直す。
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -17,8 +18,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const URL = process.env.URL ?? 'http://localhost:5173/dtx-mania-web-editor/';
-const OUT = path.resolve(process.env.OUT ?? path.join(root, '.readme-demo/shots'));
-const SONG = path.resolve(process.env.SONG ?? path.join(root, '.readme-demo/Neon Skyline'));
+/** 画面の言語（'en' か 'ja'） */
+const LANG = process.env.README_LANG === 'ja' ? 'ja' : 'en';
+/** 画面の文（日本語, 英語）。画面の中の文字で探す所に使う */
+const L = (ja, en) => (LANG === 'ja' ? ja : en);
+const OUT = path.resolve(process.env.OUT ?? path.join(root, `.readme-demo/${LANG}/shots`));
+const SONG = path.resolve(process.env.SONG ?? path.join(root, `.readme-demo/${LANG}/Neon Skyline`));
 const DPR = Number(process.env.DPR ?? 2);
 const ONLY = process.argv[2] ? new Set(process.argv[2].split(',')) : null;
 mkdirSync(OUT, { recursive: true });
@@ -73,11 +78,11 @@ const CHART_CLIP = { x: 284, y: 104, width: 820, height: 590 };
 // ---- PC ----
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((lang) => {
     try {
-      localStorage.setItem('dtxe.lang', 'ja');
+      localStorage.setItem('dtxe.lang', lang);
     } catch {}
-  });
+  }, LANG);
   const page = await ctx.newPage();
   await setup(page);
   page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
@@ -268,11 +273,11 @@ if (want('ai')) {
   for (const f of ['bsc.dtx', 'adv.dtx', 'ext.dtx']) rmSync(path.join(only, f));
   writeFileSync(path.join(only, 'set.def'), '#TITLE Neon Skyline\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((lang) => {
     try {
-      localStorage.setItem('dtxe.lang', 'ja');
+      localStorage.setItem('dtxe.lang', lang);
     } catch {}
-  });
+  }, LANG);
   const page = await ctx.newPage();
   await setup(page);
   await page.goto(URL);
@@ -304,11 +309,11 @@ if (want('setup')) {
   const audio = path.join(dir, 'Neon Skyline.ogg');
   cpSync(path.join(SONG, 'bgm.ogg'), audio);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((lang) => {
     try {
-      localStorage.setItem('dtxe.lang', 'ja');
+      localStorage.setItem('dtxe.lang', lang);
     } catch {}
-  });
+  }, LANG);
   const page = await ctx.newPage();
   await setup(page);
   page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
@@ -321,8 +326,8 @@ if (want('setup')) {
   await page.waitForTimeout(1500);
   const box = await sheet.boundingBox();
   await shot(page, 'setup', { x: box.x - 24, y: box.y - 24, width: box.width + 48, height: box.height + 48 });
-  await sheet.locator('label:has-text("曲名・アーティスト・画像") input').uncheck();
-  await sheet.locator('label:has-text("ステム分解") input').uncheck();
+  await sheet.locator(`label:has-text("${L('曲名・アーティスト・画像', 'Title, artist and images')}") input`).uncheck();
+  await sheet.locator(`label:has-text("${L('ステム分解', 'Stem separation')}") input`).uncheck();
   await sheet.locator('button.setup-go').click();
   await page.locator('.setup-ready').waitFor({ timeout: 240000 });
   await page.waitForTimeout(2500);

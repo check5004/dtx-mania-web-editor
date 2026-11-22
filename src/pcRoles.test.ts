@@ -60,9 +60,9 @@ function rolesInSources(): string[] {
   return found;
 }
 
-/** README・説明書（docs/*.md）・README の図の、PC を役割で呼んでいる行 */
+/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図の、PC を役割で呼んでいる行 */
 function rolesInDocs(): string[] {
-  const files = ['README.md', ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`), ...readdirSync(join(root, 'docs/readme')).filter((f) => f.endsWith('.svg')).map((f) => `docs/readme/${f}`)];
+  const files = [...readdirSync(root).filter((f) => /^README(\.[a-z]{2})?\.md$/.test(f)), ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`), ...readdirSync(join(root, 'docs/readme')).filter((f) => f.endsWith('.svg')).map((f) => `docs/readme/${f}`)];
   return files.flatMap((f) =>
     readFileSync(join(root, f), 'utf8')
       .split('\n')

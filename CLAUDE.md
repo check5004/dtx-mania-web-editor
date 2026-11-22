@@ -1,7 +1,7 @@
 # このリポジトリで作業するとき
 
 - 画面に出す文は `tr('日本語', 'English')` で両方書き、`node scripts/i18n-check.mjs` を 0 件にする。
-- ゲームは「DTXMania」と呼ぶ。画面の文・README・説明書・README の図に「NX」「DTXManiaNX」と書かない（楯さんの決め。`npm test` の `src/gameName.test.ts` が見張る）。コードの名前（nxlib など）とコメントはそのままでよい。
+- ゲームは「DTXMania」と呼ぶ。画面の文・README・説明書・README の図に「NX」「DTXManiaNX」と書かない（楯さんの決め。`npm test` の `src/gameName.test.ts` が見張る）。コードの名前（nxlib など）とコメントはそのままでよい。楯さんのゲーム DTXmaniaNXT（https://github.com/check5004/DTXmaniaNXT）だけは、名前とリンクをこの綴りのまま書いてよい（2026-11-22 楯さん。ほかの綴りや、その横に書いた「NX」は見張りが止める）。
 - PC どうしの同期は PC が何台でもよく、PC に役割は無い（どの PC も作れて遊べる）。画面の文・README・説明書で PC を役割の名前（作る PC・遊ぶ PC・エディタ PC など）や「2 台目」「両方の PC」で呼ばず、「この PC」「ほかの PC」と書く（楯さんの決め。`npm test` の `src/pcRoles.test.ts` が見張る）。
 - 確かめは `npx tsc -b` と `npm test`。公開は `npm run deploy`（テストとビルドを通してから gh-pages に置く）。
 
@@ -19,6 +19,7 @@
 
 ## README と説明書
 
-- README.md は使う人向けの入口。図と画面写真が主で、開発者向けは最後に少しだけ。機能を足したら細かい説明は docs/manual.md に書き、README は大きな機能のときだけ足す。
-- README の図（docs/readme/*.svg）と画面写真（docs/readme/shots/）は scripts/readme/ で作り直す（make-svgs.mjs・demo-song.mjs・shots.mjs・devices.mjs・shrink.py。使い方は各ファイルの頭）。写真はオリジナルのデモ曲で撮り、実在の曲を写さない。
+- README は英語の README.md（GitHub で最初に出る）と日本語の README.ja.md の 2 つ。中身をそろえ、片方を直したらもう片方も直す（上の言語の切り替えのリンクも残す）。アプリのホームの説明書のリンクは画面の言語の方を開く（src/ui/HomeLinks.tsx）。
+- README は使う人向けの入口。図と画面写真が主で、開発者向けは最後に少しだけ。機能を足したら細かい説明は docs/manual.md に書き、README は大きな機能のときだけ足す。
+- README の図（docs/readme/*.svg）と画面写真（docs/readme/shots/）は scripts/readme/ で作り直す（make-svgs.mjs・demo-song.mjs・shots.mjs・devices.mjs・shrink.py。使い方は各ファイルの頭）。写真はオリジナルのデモ曲で撮り、実在の曲を写さない。英語の README は `名前.svg`・`shots/名前.png`、日本語の README は `名前.ja.svg`・`shots/名前.ja.png`。make-svgs.mjs は両方の言語を作り、ほかは `README_LANG=ja` を付けると日本語の画面で作る（付けなければ英語）。
 - アプリのアイコンは scripts/icon-art.mjs（絵）と scripts/make-pwa-images.mjs（PWA の各サイズ・ファビコン・iPad の起動画面）。

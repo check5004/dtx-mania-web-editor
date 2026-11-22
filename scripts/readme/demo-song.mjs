@@ -1,5 +1,6 @@
 // README のスクリーンショット用のデモ曲「Neon Skyline」を作る（この README のために作った架空の曲。実在の曲ではない）。
-// 使い方: node scripts/readme/demo-song.mjs [出力先]（既定 .readme-demo/Neon Skyline）
+// 使い方: node scripts/readme/demo-song.mjs [出力先]（既定 .readme-demo/<言語>/Neon Skyline）
+// 言語は README_LANG（既定 en。ja で日本語）。作業ファイルに書くセクション名・ステム名がその言語になる（音と譜面は同じ）
 // - ドラムは内蔵キット（public/kits/rock）の音を譜面どおりに並べ、ベース・コード・メロディは簡単な合成で作る
 // - 原曲 bgm.ogg（全部入り）、ステム stems/{drums,bass,vocals,other}.ogg、試聴 preview.ogg、ジャケット jacket.png（Playwright で描く）
 // - 譜面は MASTER（mstr.dtx）から EXTREME・ADVANCED・BASIC を間引いて作る。set.def と作業ファイル（セクション・ステム）も
@@ -11,7 +12,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const out = path.resolve(process.argv[2] ?? path.join(root, '.readme-demo', 'Neon Skyline'));
+/** 作業ファイルの言語（'en' か 'ja'） */
+const LANG = process.env.README_LANG === 'ja' ? 'ja' : 'en';
+const L = (ja, en) => (LANG === 'ja' ? ja : en);
+const out = path.resolve(process.argv[2] ?? path.join(root, '.readme-demo', LANG, 'Neon Skyline'));
 mkdirSync(path.join(out, 'stems'), { recursive: true });
 
 const SR = 44100;
@@ -36,6 +40,8 @@ const SECTIONS = [
   { m: 37, name: 'アウトロ' },
 ];
 const sectionOf = (m) => [...SECTIONS].reverse().find((s) => s.m <= m)?.name ?? 'count';
+// 作業ファイルに書く英語のセクション名（アプリのセクションの候補の英語の名前。曲の作りの中では日本語の名前で呼ぶ）
+const SECTION_EN = { イントロ: 'Intro', Aメロ: 'Verse', Bメロ: 'Pre-chorus', サビ: 'Chorus', 間奏: 'Interlude', ラスサビ: 'Final chorus', アウトロ: 'Outro' };
 
 // コード（小節ごと）。E マイナー（G メジャー）。サビは王道進行
 const CH = { Em: [40, [0, 3, 7, 10]], C: [36, [0, 4, 7, 11]], D: [38, [0, 4, 7, 10]], B: [47, [0, 4, 7, 10]], Bm: [47, [0, 3, 7, 10]], Am: [45, [0, 3, 7, 10]], G: [43, [0, 4, 7, 11]] };
@@ -470,8 +476,8 @@ writeFileSync(
   path.join(out, 'mstr.dtxe.json'),
   JSON.stringify(
     {
-      sections: SECTIONS.map((s) => ({ m: s.m, name: s.name })),
-      stems: [stem('stems/drums.ogg', 'ドラム', 'drums'), stem('stems/bass.ogg', 'ベース', 'bass'), stem('stems/vocals.ogg', 'ボーカル', 'vocals'), stem('stems/other.ogg', 'その他', 'other')],
+      sections: SECTIONS.map((s) => ({ m: s.m, name: L(s.name, SECTION_EN[s.name]) })),
+      stems: [stem('stems/drums.ogg', L('ドラム', 'Drums'), 'drums'), stem('stems/bass.ogg', L('ベース', 'Bass'), 'bass'), stem('stems/vocals.ogg', L('ボーカル', 'Vocals'), 'vocals'), stem('stems/other.ogg', L('その他', 'Other'), 'other')],
       fullMix: 'bgm.ogg',
     },
     null,

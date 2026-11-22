@@ -1,12 +1,12 @@
 # DTX Web Editor 説明書
 
-DTXMania 向けの、ブラウザで動くドラム譜面エディタの、すべての機能の説明です。はじめての人は [README](../README.md)（図と画面写真で紹介しています）から読んでください。
+DTXMania 向けの、ブラウザで動くドラム譜面エディタの、すべての機能の説明です。はじめての人は [README](../README.ja.md)（図と画面写真で紹介しています。英語は [README.md](../README.md)）から読んでください。
 
 **公開ページ:** https://check5004.github.io/dtx-mania-web-editor/
 
 曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)と[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
 
-アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています（README は日本語だけです）。
+アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)（DTX の譜面で遊べます。開発中）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
 
 ## 言語（日本語 / English）
 
@@ -490,7 +490,7 @@ Safari（iPad）で動かなくなりやすい書き方（タップの外で音�
 
 標準キットの音（`public/kits/`）は `node scripts/make-kits.mjs --src <音源のフォルダ> [--only キット,…]` で作り直せます（作り方は `scripts/kits/defs.mjs`、音源の取り方は [scripts/kits/SOURCES.md](../scripts/kits/SOURCES.md)。`ffmpeg` と開発用の `spessasynth_core` を使います）。
 
-アプリのアイコン・ファビコン・iPad の起動画面は、絵（`scripts/icon-art.mjs`）から `node scripts/make-pwa-images.mjs` で作ります。README の図（`docs/readme/*.svg`、アニメーションは CSS だけ）と画面写真（`docs/readme/shots/`）は `scripts/readme/` で作り直せます（オリジナルのデモ曲 `demo-song.mjs`、図 `make-svgs.mjs`、開発サーバーでの撮影 `shots.mjs`、iPad・iPhone を並べる `devices.mjs`、PNG を軽くする `shrink.py`。使い方は各ファイルの頭）。画面写真に実在の曲は写しません。
+アプリのアイコン・ファビコン・iPad の起動画面は、絵（`scripts/icon-art.mjs`）から `node scripts/make-pwa-images.mjs` で作ります。README の図（`docs/readme/*.svg`、アニメーションは CSS だけ）と画面写真（`docs/readme/shots/`）は `scripts/readme/` で作り直せます（オリジナルのデモ曲 `demo-song.mjs`、図 `make-svgs.mjs`、開発サーバーでの撮影 `shots.mjs`、iPad・iPhone を並べる `devices.mjs`、PNG を軽くする `shrink.py`。使い方は各ファイルの頭）。英語の README（README.md）は `名前.svg`・`shots/名前.png`、日本語の README（README.ja.md）は `名前.ja.svg`・`shots/名前.ja.png` を使います。図は `make-svgs.mjs` が両方の言語を一度に作り、デモ曲・撮影・並べる・軽くするは `README_LANG=ja` を付けると日本語の画面で作ります（付けなければ英語）。画面写真に実在の曲は写しません。
 
 GitHub Actions で自動公開したい場合は、`docs/deploy-workflow.yml` を `.github/workflows/deploy.yml` に置いて、Pages の Source を「GitHub Actions」に切り替えてください。
 

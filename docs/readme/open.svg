@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="60" viewBox="0 0 300 60" role="img" aria-labelledby="title desc">
-<title id="title">ブラウザで開く（無料）</title>
-<desc id="desc">DTX Web Editor を開くボタン</desc>
+<title id="title">Open the app (free)</title>
+<desc id="desc">Button that opens DTX Web Editor</desc>
 <style>
-text{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu Gothic','Meiryo','Noto Sans JP','Noto Sans CJK JP',system-ui,sans-serif}
+text{font-family:system-ui,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto Sans',sans-serif}
 .mono{font-family:'JetBrains Mono','SF Mono','Cascadia Mono',Consolas,Menlo,monospace}
 .fb{transform-box:fill-box;transform-origin:50% 50%}
 .fl{transform-box:fill-box;transform-origin:0 50%}
@@ -15,7 +15,7 @@ text{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu 
 <rect x="2" y="2" width="296" height="56" rx="28" fill="url(#bt)"/>
 <g clip-path="url(#bc)"><rect class="shine" x="0" y="0" width="90" height="60" fill="url(#sh)" transform="skewX(-20)"/></g>
 <circle cx="40" cy="30" r="15" fill="#07131D" fill-opacity="0.85"/><path d="M35.5 23 L47 30 L35.5 37 Z" fill="#7FD6FF"/>
-<text x="66" y="37.5" font-size="21" fill="#06121B" font-weight="700"><tspan x="66">ブラウザで開く</tspan></text>
+<text x="66" y="37.5" font-size="21" fill="#06121B" font-weight="700"><tspan x="66">Open the app</tspan></text>
 <rect x="228" y="18" width="48" height="24" rx="12" fill="#06121B" fill-opacity="0.82"/>
-<text x="252" y="34.6" font-size="13" fill="#8FDCFF" font-weight="700" text-anchor="middle"><tspan x="252">無料</tspan></text>
+<text x="252" y="34.6" font-size="13" fill="#8FDCFF" font-weight="700" text-anchor="middle"><tspan x="252">Free</tspan></text>
 </svg>

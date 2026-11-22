@@ -1,5 +1,5 @@
-// ホームのいちばん下に目立たせずに置く、説明書（README）と GitHub のリンク、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
-// README は使う人向けの入口（図と画面写真）で、すべての機能の説明 docs/manual.md へもそこから行ける。README は日本語だけ
+// ホームのいちばん下に目立たせずに置く、説明書（README）と GitHub のリンク、楯さんのゲーム DTXmaniaNXT、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
+// README は使う人向けの入口（図と画面写真）で、すべての機能の説明 docs/manual.md へもそこから行ける。README は英語（README.md）と日本語（README.ja.md）で、画面の言語の方を開く
 // プライバシーポリシー・利用規約は public/privacy.html・public/terms.html（日本語と English の 1 枚ずつ）。Google の OAuth 同意画面に同じ URL を書いていて、
 // Google はアプリのホームからリンクしていることを求めるので、ここから外さない（docs/drive.md の「Google Cloud の設定」）
 import { getLang, tr } from '../i18n';
@@ -8,8 +8,13 @@ import { Icon } from './icons';
 
 /** このアプリのリポジトリ */
 export const REPO_URL = 'https://github.com/check5004/dtx-mania-web-editor';
-/** 説明書（README を GitHub で開く） */
-export const MANUAL_URL = `${REPO_URL}/blob/main/README.md`;
+/** 説明書（README を GitHub で開く。日本語の画面は日本語の README、英語の画面は英語の README） */
+export function manualUrl(): string {
+  return `${REPO_URL}/blob/main/${getLang() === 'ja' ? 'README.ja.md' : 'README.md'}`;
+}
+
+/** 楯さんが作っているドラムのゲーム（DTX の譜面で遊べる。DTXMania のフォークを Rust で作り直している）。名前とリンクは NX の見張りの例外（src/gameName.test.ts） */
+export const GAME_URL = 'https://github.com/check5004/DTXmaniaNXT';
 
 /** プライバシーポリシー（今の言語で開く）。part に 'google' を渡すと「Google のデータの扱い」から */
 export function privacyUrl(part?: 'google'): string {
@@ -25,13 +30,25 @@ export function termsUrl(): string {
 export function HomeLinks() {
   return (
     <footer className="home-links">
-      <a href={MANUAL_URL} target="_blank" rel="noreferrer" title={tr('説明書（GitHub の README）を開きます', 'Opens the manual (the README on GitHub, in Japanese)')}>
+      <a href={manualUrl()} target="_blank" rel="noreferrer" title={tr('説明書（GitHub の README）を開きます', 'Opens the manual (the README on GitHub)')}>
         {Icon.book(15)}
-        {tr('説明書', 'Manual (Japanese)')}
+        {tr('説明書', 'Manual')}
       </a>
       <a href={REPO_URL} target="_blank" rel="noreferrer" title={tr('ソースコードと不具合の報告（Issues）', 'Source code and bug reports (Issues)')}>
         {Icon.github(14)}
         GitHub
+      </a>
+      <a
+        href={GAME_URL}
+        target="_blank"
+        rel="noreferrer"
+        title={tr(
+          'DTXmaniaNXT（GitHub）：DTX の譜面で遊べるドラムのゲーム。このエディタの作者が DTXMania をフォークして Rust で作り直し、欲しい機能を足しています（開発中）',
+          'DTXmaniaNXT (GitHub): a drum game that plays DTX charts. The author of this editor forked DTXMania and is rewriting it in Rust with new features (in development)',
+        )}
+      >
+        {Icon.drum(14)}
+        DTXmaniaNXT
       </a>
       <a href={privacyUrl()} target="_blank" rel="noreferrer" title={tr('このアプリがデータをどう扱うか（Google Drive につないだときも）', 'How this app handles your data (including when you connect Google Drive)')}>
         {tr('プライバシーポリシー', 'Privacy Policy')}
