@@ -43,8 +43,8 @@ export function HomeLinks() {
         target="_blank"
         rel="noreferrer"
         title={tr(
-          'DTXmaniaNXT（GitHub）：DTX の譜面で遊べるドラムのゲーム。このエディタの作者が DTXMania をフォークして Rust で作り直し、欲しい機能を足しています（開発中）',
-          'DTXmaniaNXT (GitHub): a drum game that plays DTX charts. The author of this editor forked DTXMania and is rewriting it in Rust with new features (in development)',
+          'DTXmaniaNXT（GitHub）：このエディタの作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています',
+          'DTXmaniaNXT (GitHub): a drum game and practice app for DTX charts by the author of this editor. An unofficial fan project in the DTXMania family, written from scratch in Rust',
         )}
       >
         {Icon.drum(14)}

@@ -4,9 +4,9 @@ DTXMania 向けの、ブラウザで動くドラム譜面エディタの、す�
 
 **公開ページ:** https://check5004.github.io/dtx-mania-web-editor/
 
-曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)と[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
+曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません（AI・曲情報の検索・YouTube など、ほかのサービスを使う機能のときは、その機能に要る物だけをそのサービスに送ります）。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)と[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
 
-アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)（DTX の譜面で遊べます。開発中）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
+アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)（DTX の譜面で遊べるゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
 
 ## 言語（日本語 / English）
 
@@ -350,7 +350,7 @@ PC の Chrome・Edge で、DTXMania のゲームのフォルダ（.exe のある
     | SCNet small | 4種 | 26MB / 46MB | WebGPU・CPU | 10.0 dB |
 
   - GPU は WebGPU（Chrome・Edge）で使い、fp16 を計算できる GPU では fp16 のファイルを読みます（unblend の作者によると精度は fp32 と同じ）。WebGPU が無いブラウザでは SCNet small を CPU で動かします（遅く、開発用のサーバーでは 30 秒の曲に約1分40秒）。
-  - 測り方と結果は [docs/bench.md](bench.md#ステム分解) にあります。モデルの重みには利用条件の明示がないので、非商用の個人利用として使ってください。
+  - 測り方と結果は [docs/bench.md](bench.md#ステム分解) にあります。重みのライセンスは、読み込む版の unblend の Hugging Face のページで、BS-RoFormer SW が CC BY-NC-SA 4.0（非商用・表示・継承）、SCNet は明示なし（unblend の GitHub の説明では、どちらも unlicensed）です。どちらにしても、ステム分解は非商用の個人利用として使ってください。
 
 ## 音源ライブラリと標準キット
 
@@ -489,6 +489,8 @@ Safari（iPad）で動かなくなりやすい書き方（タップの外で音�
 公開は `npm run deploy` で行います。ビルドした `dist` を `gh-pages` ブランチに置き、GitHub Pages はそのブランチから配信します（Settings → Pages → Deploy from a branch → `gh-pages` / `(root)`）。
 
 標準キットの音（`public/kits/`）は `node scripts/make-kits.mjs --src <音源のフォルダ> [--only キット,…]` で作り直せます（作り方は `scripts/kits/defs.mjs`、音源の取り方は [scripts/kits/SOURCES.md](../scripts/kits/SOURCES.md)。`ffmpeg` と開発用の `spessasynth_core` を使います）。
+
+アプリと一緒に配るライブラリの著作権の表示とライセンスは `public/THIRD-PARTY-NOTICES.txt`（公開ページにも置きます）にまとめています。依存を足した・替えたら、`npm install` のあとで `node scripts/third-party-notices.mjs` で作り直します（`npm test` の `src/thirdParty.test.ts` が、今の依存と合っているかを見張ります）。WASM の中の物（Ogg Vorbis の libvorbis・libogg など）は、そのスクリプトの `EMBEDDED` に書きます。
 
 アプリのアイコン・ファビコン・iPad の起動画面は、絵（`scripts/icon-art.mjs`）から `node scripts/make-pwa-images.mjs` で作ります。README の図（`docs/readme/*.svg`、アニメーションは CSS だけ）と画面写真（`docs/readme/shots/`）は `scripts/readme/` で作り直せます（オリジナルのデモ曲 `demo-song.mjs`、図 `make-svgs.mjs`、開発サーバーでの撮影 `shots.mjs`、iPad・iPhone を並べる `devices.mjs`、PNG を軽くする `shrink.py`。使い方は各ファイルの頭）。英語の README（README.md）は `名前.svg`・`shots/名前.png`、日本語の README（README.ja.md）は `名前.ja.svg`・`shots/名前.ja.png` を使います。図は `make-svgs.mjs` が両方の言語を一度に作り、デモ曲・撮影・並べる・軽くするは `README_LANG=ja` を付けると日本語の画面で作ります（付けなければ英語）。画面写真に実在の曲は写しません。
 

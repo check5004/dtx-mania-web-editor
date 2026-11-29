@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <b>インストールも登録もいりません。</b>曲のデータはあなたの端末の中だけで扱い、どこにもアップロードしません。<br>
-  PC（Chrome・Edge がおすすめ）・iPad・iPhone で使えます。画面は日本語と English。
+  <b>インストールも登録もいりません。</b>曲と譜面はあなたの端末の中（つないだときは、あなたの Google Drive にも）に置き、開発者には何も届きません。<br>
+  PC（Chrome・Edge がおすすめ）・iPad・iPhone で使えます。画面は日本語と English。<br>
+  <sub>DTXMania の非公式のツールで、DTXMania の作者とは関係ありません。くわしくは<a href="#クレジットと権利">クレジットと権利</a>をご覧ください。</sub>
 </p>
 
 <p align="center">
@@ -180,10 +181,10 @@ DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。HH オー�
 <p align="center"><img src="docs/readme/ai-difficulty.ja.svg" alt="MASTER（Lv 7.45）から EXTREME 6.19・ADVANCED 5.70・BASIC 5.17 を作る。2・4 拍のスネアなどは残し、段ごとに間引く"></p>
 
 - **AI難易度生成**　開いている譜面を MASTER にして、EXTREME・ADVANCED・BASIC をまとめて作ります。チップは、音の役割と拍の強さで決めた「省く順番」を曲全体に同じに当てて置くので、同じ形の所はどこでも同じに易しくなります。AI は方針の説明とレベルの判定を受け持ちます。並べて聴き比べ、手で直してからエディタに反映できます。キーが無くても、ルールだけで作れます。
-- **曲情報を調べる**　原曲のファイル名やタグから、曲名・アーティスト・BPM・ジャケットなどを調べて埋めます。
+- **曲情報を調べる**　原曲のファイル名やタグから、曲名・アーティスト・BPM・ジャケットなどを調べて埋めます（キーが無ければタグと iTunes で、キーがあれば AI が Web でも探します）。
 - **フレーズ候補・小節の AI 案・レベル判定**　フィルやリズムの候補、手元の似た譜面を物差しにしたレベルの判定も。
 
-AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定 › AI」で入れ、このブラウザにだけ保存します。AI に送るのは譜面の特徴やチップの並び、打点の数値などで、音そのものは送りません。OpenRouter がはじめての人は、ホームの「AI（OpenRouter）」の札の「AI を使う準備（約 5 分）」で、アカウントを作ってからキーを貼るまでを、動く画面のイメージで案内します。
+AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定 › AI」で入れ、このブラウザにだけ保存します。AI に送るのは、その頼みに要る譜面の特徴やチップの並び、打点の数値、曲の情報などで、音そのものは送りません。OpenRouter がはじめての人は、ホームの「AI（OpenRouter）」の札の「AI を使う準備（約 5 分）」で、アカウントを作ってからキーを貼るまでを、動く画面のイメージで案内します。
 
 <p align="center"><img src="docs/readme/shots/ai.ja.png" alt="AI難易度生成の画面。4 つの難易度の譜面を並べ、右に方針と確かめた結果"></p>
 
@@ -207,14 +208,14 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 
 ## DTXmaniaNXT：作った譜面で遊ぶ
 
-[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) は、DTX の譜面で遊べるドラムのゲーム兼練習アプリです。このエディタの作者が DTXMania をフォークして Rust で一から書き直し、欲しい機能を足しています（開発中）。
+[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
 
-- **ネイティブのアプリ**　Windows を主に、macOS と Linux にも同じコードで対応します。
-- **電子ドラムを細かく**　Roland V-Drums のハイハットの開き具合・チョーク・リム・ベロシティまで扱います。
-- **練習**　区間をくり返し、クリアするごとに速度を上げていく練習や、1 打ごとの記録と叩き方のくせの分析。AI による練習の手助けも目指しています。
-- **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。
+- **電子ドラムにしっかり対応**　USB-MIDI でつないで叩けます。ハイハットの開き具合・シンバルのチョーク・スネアのリム・ベロシティを読み取り、キーボードでも遊べます。
+- **苦手な所を練習**　数小節をくり返し、70% から 100% まで速さを上げていきます。叩いた音はすべて記録し、リザルトで苦手な小節・フレーズと叩き方のくせを出します。
+- **正確な判定**　叩いた瞬間の時刻を、曲が実際に鳴っている所と比べて判定します。
+- **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。DTXmaniaNXT の設定の「曲」›「譜面エディタを開く」からも、このエディタを開けます。
 
-Windows のインストーラーと macOS・Linux の版は、[リリース](https://github.com/check5004/DTXmaniaNXT/releases/latest)からダウンロードできます。アプリのホームのいちばん下にも、DTXmaniaNXT へのリンクがあります。
+Windows のインストーラーと macOS（Apple シリコン）・Linux の版は、[リリース](https://github.com/check5004/DTXmaniaNXT/releases/latest)からダウンロードできます。アプリのホームのいちばん下にも、DTXmaniaNXT へのリンクがあります。
 
 ## iPad・iPhone でも
 
@@ -250,7 +251,14 @@ iPad・iPhone では、フォルダを選ぶこと・電子ドラム（Web MIDI�
 <details>
 <summary><b>無料ですか？ 曲のデータはどこに送られますか？</b></summary>
 
-無料です。曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（と Google Drive）だけで扱います。このサイトのサーバーには何も送りません。AI を使ったときだけ、譜面の特徴や打点の数値を OpenRouter に送ります（音は送りません）。
+無料です。曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ、つないだときは Google Drive だけで扱います。開発者はサーバーを持たず、何も受け取りません。ほかのサービスは、それを使う機能のときだけ使います。
+
+- **AI（OpenRouter）**　譜面の特徴やチップの並び、打点の数値、曲名などの曲の情報を、あなたのキーで送ります。音は送りません。
+- **曲情報を調べる（Apple の iTunes Search API）**　曲名・アーティスト（無ければファイル名）を送ります。AI のキーが無くても、「おまかせで準備」などで使います。
+- **YouTube**　YouTube の URL を入れたとき、プレーヤーと、動画の題名・サムネイルを読み込みます。
+- **Hugging Face**　採譜とステム分解のモデルを、初めて使うときに読み込みます。あなたのデータは送りません。
+
+画面の文字は Google Fonts から読み込み、アプリは GitHub Pages から配信しています。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)に書いています。
 
 </details>
 
@@ -264,7 +272,7 @@ PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保
 <details>
 <summary><b>AI のキーがないと使えませんか？</b></summary>
 
-使えます。耳コピのアシスト、TAB補完、小節の生成（写す・採譜）、AI難易度生成（ルールだけで作る）はキーなしで動きます。キーを入れると、AI の案、曲情報の検索、レベルの判定が増えます。キーが要るボタンには鍵の印が付き、押すとキーで増えることと、準備の案内への入口が出ます。
+使えます。耳コピのアシスト、TAB補完、小節の生成（写す・採譜）、AI難易度生成（ルールだけで作る）、曲情報を調べる（タグと iTunes で）はキーなしで動きます。キーを入れると、AI の案、曲情報の Web 検索、AI のレベル判定が増えます。キーが要るボタンには鍵の印が付き、押すとキーで増えることと、準備の案内への入口が出ます。
 
 </details>
 
@@ -282,14 +290,24 @@ PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保
 - [Safari・iPad のメモ](docs/safari.md)
 - [Google Drive への保存のしくみ](docs/drive.md)
 - [プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)・[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)
-- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … 作者が作っている、DTX の譜面で遊べるドラムのゲーム（開発中）
+- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … 作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト（Windows・macOS・Linux）
+- [ライブラリのライセンスの一覧](public/THIRD-PARTY-NOTICES.txt) … アプリに入っているライブラリの著作権の表示とライセンス
 
-## クレジット
+## クレジットと権利
 
+DTX Web Editor は、ファンが作った DTXMania の非公式のツールで、DTXMania の作者とは関係ありません。
+
+- **コード**　[MIT ライセンス](LICENSE)です。下のモデル・キットの音・ライブラリには、それぞれのライセンスがあります。
 - **ドラムの採譜**　[ADTOF](https://github.com/MZehren/ADTOF)（M. Zehren, M. Alunno, P. Bientinesi）を ONNX にしたモデル（[thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx)、CC BY-NC-SA 4.0）。非商用に限るライセンスなので、商用で使うときは採譜を切ってください。
-- **ステム分解**　[unblend](https://github.com/Ryan5453/unblend)（R. Fahey）がブラウザ用にしたモデル。重みに利用条件の明示が無いので、非商用の個人利用で使ってください。
-- **標準キットの音**　GeneralUser GS（S. Christian Collins）と、CC0 の音源（Karoryfer Samples・FreePats・Sonic Pi など）。出どころは [public/kits/CREDITS.txt](public/kits/CREDITS.txt)。
+- **ステム分解**　BS-RoFormer SW（jarredou。BS-RoFormer は W.-T. Lu ほか）と SCNet XL・small（SCNet は W. Tong ほか）を、[unblend](https://github.com/Ryan5453/unblend)（R. Fahey）がブラウザ用にしたもの（[Hugging Face のページ](https://huggingface.co/Ryan5453/unblend)から読みます）。重みのライセンスははっきりしない（そのページでは BS-RoFormer SW が CC BY-NC-SA 4.0、SCNet は明示なし。unblend の一覧ではどちらも unlicensed）ので、ステム分解は非商用の個人利用で使ってください。
+- **標準キットの音**　GeneralUser GS（S. Christian Collins）と、CC0 の音源（Karoryfer Samples・FreePats・Sonic Pi など）、このエディタで合成した音（CC0）。出どころは [public/kits/CREDITS.txt](public/kits/CREDITS.txt)。
+- **ライブラリ**　React・Zustand・Immer・fflate・ONNX Runtime Web・wasm-media-encoders（Ogg Vorbis の書き出しに Xiph.Org の libvorbis・libogg）など。MIT・BSD・Apache 2.0 などのライセンスで、表示は [public/THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt) にまとめ、アプリと一緒にも配っています。
+- **文字**　IBM Plex Sans JP・JetBrains Mono（SIL Open Font License）を Google Fonts から読み込みます。
+- **ほかのサービス**　Google Drive・YouTube・OpenRouter・Apple の iTunes Search API は、それを使う機能のときだけ、それぞれの規約に従って使います（[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)・[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)）。
+- **取り込む物**　取り込んだ原曲・動画や、ほかの曲から取り込んだ音の権利は、それぞれの権利を持つ人にあります。譜面を配るときは、その権利を守ってください。標準キットの音は、そのまま譜面に入れて配れます。
 - **デモ曲**　README の画面に出てくる「Neon Skyline」とそのジャケットは、この README のために作ったものです（実在の曲ではありません）。
+
+ここに載っている物の権利をお持ちで、直してほしい・外してほしいときは、[Issue](https://github.com/check5004/dtx-mania-web-editor/issues) で知らせてください。
 
 ## 開発者向け
 
@@ -303,6 +321,6 @@ npm run build    # 型チェックとビルド
 npm run deploy   # テストとビルドを通して gh-pages に公開
 ```
 
-フォルダの構成と作りのメモは [説明書の「開発」](docs/manual.md#開発)、作業の決まりは [CLAUDE.md](CLAUDE.md) にあります。README は英語（README.md）と日本語（README.ja.md）の 2 つで、図と画面写真は `scripts/readme/` で両方の言語を作り直せます。アプリのアイコンは `scripts/icon-art.mjs` と `scripts/make-pwa-images.mjs` で作り直せます。
+フォルダの構成と作りのメモは [説明書の「開発」](docs/manual.md#開発)、作業の決まりは [CLAUDE.md](CLAUDE.md) にあります。README は英語（README.md）と日本語（README.ja.md）の 2 つで、図と画面写真は `scripts/readme/` で両方の言語を作り直せます。アプリのアイコンは `scripts/icon-art.mjs` と `scripts/make-pwa-images.mjs` で作り直せます。依存を足した・替えたら、`node scripts/third-party-notices.mjs` でライブラリのライセンスの一覧を作り直します（`npm test` が見張ります）。
 
-ライセンスは [MIT](LICENSE) です（標準キットの音とモデルは、それぞれのライセンスに従います）。
+ライセンスは [MIT](LICENSE) です（モデル・標準キットの音・ライブラリは、それぞれのライセンスに従います。[クレジットと権利](#クレジットと権利)）。

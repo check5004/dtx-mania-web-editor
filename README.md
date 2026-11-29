@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <b>Nothing to install, no sign-up.</b> Your song data stays on your device and is never uploaded anywhere.<br>
-  Works on PC (Chrome or Edge recommended), iPad and iPhone. The app speaks English and Japanese.
+  <b>Nothing to install, no sign-up.</b> Your songs and charts stay on your device (and in your own Google Drive if you connect it). Nothing is sent to the developer.<br>
+  Works on PC (Chrome or Edge recommended), iPad and iPhone. The app speaks English and Japanese.<br>
+  <sub>An unofficial tool for DTXMania, not affiliated with its developers. See <a href="#credits-and-rights">Credits and rights</a>.</sub>
 </p>
 
 <p align="center">
@@ -180,10 +181,10 @@ Draw high-cut, low-cut and pitch curves across the song, and the chips under the
 <p align="center"><img src="docs/readme/ai-difficulty.svg" alt="Makes EXTREME 6.19, ADVANCED 5.70 and BASIC 5.17 from MASTER (Lv 7.45). The snare on 2 and 4 and other key notes stay, and each step thins out the rest"></p>
 
 - **AI difficulty generator**  Takes the open chart as MASTER and makes EXTREME, ADVANCED and BASIC in one go. Chips are dropped in an “order to leave out” decided by each note's musical role and how strong its beat is, applied the same way across the whole song, so the same patterns get easier the same way everywhere. The AI explains the plan and rates the levels. Compare the difficulties side by side by ear, fix them by hand, then add them to the editor. Without a key, the rules alone can make them.
-- **Look up song info**  Looks up the title, artist, BPM, jacket and more from the file name and tags of the original song, and fills them in.
+- **Look up song info**  Looks up the title, artist, BPM, jacket and more from the file name and tags of the original song, and fills them in (without a key, from the tags and iTunes; with a key, the AI also searches the web).
 - **Phrase ideas, AI measure ideas and level rating**  Ideas for fills and grooves, and a level rating measured against similar charts you have.
 
-The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Settings › AI; it's saved only in this browser. What goes to the AI is information such as the features of the chart, the order of the chips and the hits as numbers, never the audio itself. If you're new to OpenRouter, “Set up AI (about 5 min)” on the “AI (OpenRouter)” card on the home screen walks you from making an account to pasting the key, with animated screens.
+The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Settings › AI; it's saved only in this browser. What goes to the AI is what each request needs, such as the features of the chart, the order of the chips, the hits as numbers and the song info, never the audio itself. If you're new to OpenRouter, “Set up AI (about 5 min)” on the “AI (OpenRouter)” card on the home screen walks you from making an account to pasting the key, with animated screens.
 
 <p align="center"><img src="docs/readme/shots/ai.png" alt="The AI difficulty generator. Charts for the 4 difficulties side by side, with the plan and the check results on the right"></p>
 
@@ -207,14 +208,14 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 
 ## DTXmaniaNXT: play your charts
 
-[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) is a drum game and practice app that plays DTX charts. The author of this editor forked DTXMania and is rewriting it from scratch in Rust, adding the features they want. It's still in development.
+[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) is a free drum game and practice app for DTX charts, made by the author of this editor. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
 
-- **A native app**  Windows first, with macOS and Linux from the same code.
-- **E-drums in detail**  Handles the fine input of Roland V-Drums: how far the hi-hat is open, chokes, rims and velocity.
-- **Practice**  Loop a section and step the speed up each time you clear it, and get records of every hit and an analysis of your timing habits. AI practice support is planned too.
-- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts).
+- **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, snare rim shots and velocity are read, and the keyboard works too.
+- **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits.
+- **Fair timing**  Each hit is judged by when it arrived, against where the music actually is.
+- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXmaniaNXT can also open this editor from Config › Songs › Open Chart Editor.
 
-The Windows installer and the macOS and Linux builds are on its [releases page](https://github.com/check5004/DTXmaniaNXT/releases/latest). There's also a link to DTXmaniaNXT at the very bottom of the app's home screen.
+The Windows installer and the macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXmaniaNXT/releases/latest). There's also a link to DTXmaniaNXT at the very bottom of the app's home screen.
 
 ## iPad and iPhone too
 
@@ -250,7 +251,14 @@ On iPad and iPhone, choosing folders, e-drums (Web MIDI) and automatic YouTube s
 <details>
 <summary><b>Is it free? Where does my song data go?</b></summary>
 
-It's free. Songs, charts and sounds are handled only in your browser and in the folders you choose (and Google Drive). Nothing is sent to this site's server. Only when you use the AI are the features of the chart and the hits as numbers sent to OpenRouter (never the audio).
+It's free. Songs, charts and sounds are handled only in your browser, in the folders you choose, and in your Google Drive if you connect it. The developer runs no server and receives nothing. Other services are used only by the features that need them:
+
+- **AI (OpenRouter)**  The features of the chart, the order of the chips, the hits as numbers and song info such as the title, sent with your own key. Never the audio.
+- **Song info lookup (Apple's iTunes Search API)**  The title and artist (or the file name when there are none). This works without an AI key too, for example in “Set up for me”.
+- **YouTube**  When you enter a YouTube URL, its player and the video's title and thumbnail are loaded.
+- **Hugging Face**  The models for transcription and stem separation are downloaded from there the first time you use them. None of your data is sent.
+
+The screen fonts come from Google Fonts, and the app is served from GitHub Pages. Details are in the [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en).
 
 </details>
 
@@ -264,7 +272,7 @@ On a PC, Chrome or Edge is best. Saving straight into the song folder, e-drums, 
 <details>
 <summary><b>Do I need an AI key?</b></summary>
 
-No. Transcription assist, Tab completion, measure generation (Copy and Detected) and the AI difficulty generator (with the rules only) all work without a key. A key adds AI ideas, song info lookup and level ratings. Buttons that need a key show a key icon; press one to see what the key adds and a link to the setup guide.
+No. Transcription assist, Tab completion, measure generation (Copy and Detected), the AI difficulty generator (with the rules only) and song info lookup (from the tags and iTunes) all work without a key. A key adds AI ideas, a web search for song info and AI level ratings. Buttons that need a key show a key icon; press one to see what the key adds and a link to the setup guide.
 
 </details>
 
@@ -282,14 +290,24 @@ Put the saved song folder as it is into DTXMania's song folder (such as DTXFiles
 - [Notes on Safari and iPad (Japanese)](docs/safari.md)
 - [How saving to Google Drive works (Japanese)](docs/drive.md)
 - [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en) · [Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en)
-- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … the drum game for DTX charts that the author is building (in development)
+- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … the author's drum game and practice app for DTX charts (Windows, macOS and Linux)
+- [Third-party notices](public/THIRD-PARTY-NOTICES.txt) … the copyright notices and licenses of the libraries in the app
 
-## Credits
+## Credits and rights
 
+DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affiliated with or endorsed by the developers of DTXMania.
+
+- **The code**  Under the [MIT License](LICENSE). The models, kit sounds and libraries below have their own licenses.
 - **Drum transcription**  A model that converts [ADTOF](https://github.com/MZehren/ADTOF) (M. Zehren, M. Alunno, P. Bientinesi) to ONNX ([thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx), CC BY-NC-SA 4.0). Its license is non-commercial only, so turn transcription off for commercial use.
-- **Stem separation**  Models prepared for the browser by [unblend](https://github.com/Ryan5453/unblend) (R. Fahey). The weights have no stated terms of use, so use them only for non-commercial personal use.
-- **Built-in kit sounds**  GeneralUser GS (S. Christian Collins) and CC0 sound sources (Karoryfer Samples, FreePats, Sonic Pi and others). Where each sound comes from is listed in [public/kits/CREDITS.txt](public/kits/CREDITS.txt).
+- **Stem separation**  BS-RoFormer SW (jarredou; BS-RoFormer by W.-T. Lu et al.) and SCNet XL and small (SCNet by W. Tong et al.), prepared for the browser by [unblend](https://github.com/Ryan5453/unblend) (R. Fahey) and downloaded from [its Hugging Face page](https://huggingface.co/Ryan5453/unblend). The weights' licenses aren't clear (that page marks BS-RoFormer SW as CC BY-NC-SA 4.0 and gives none for SCNet, and unblend's own list calls both unlicensed), so use stem separation only for non-commercial personal use.
+- **Built-in kit sounds**  GeneralUser GS (S. Christian Collins), CC0 sound sources (Karoryfer Samples, FreePats, Sonic Pi and others) and sounds synthesized by this editor (CC0). Where each sound comes from is listed in [public/kits/CREDITS.txt](public/kits/CREDITS.txt).
+- **Libraries**  React, Zustand, Immer, fflate, ONNX Runtime Web and wasm-media-encoders (with Xiph.Org's libvorbis and libogg for Ogg Vorbis), under the MIT, BSD, Apache 2.0 and other licenses. Their notices are in [public/THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt), which is served with the app too.
+- **Fonts**  IBM Plex Sans JP and JetBrains Mono (SIL Open Font License), loaded from Google Fonts.
+- **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en), [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en)).
+- **What you bring in**  Original songs, videos and sounds taken from other songs belong to their rights holders, so respect their rights when you share charts. The built-in kit sounds can go into shared charts as they are.
 - **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
+
+If you hold rights to anything here and want it changed or removed, please open an [Issue](https://github.com/check5004/dtx-mania-web-editor/issues).
 
 ## For developers
 
@@ -303,6 +321,6 @@ npm run build    # type check and build
 npm run deploy   # run the tests and the build, then publish to gh-pages
 ```
 
-The folder layout and design notes are in [the “開発” (development) section of the manual](docs/manual.md#開発) (Japanese), and the working rules are in [CLAUDE.md](CLAUDE.md). The README comes in English (README.md) and Japanese (README.ja.md); its diagrams and screenshots are rebuilt in both languages with `scripts/readme/`. The app icon is rebuilt with `scripts/icon-art.mjs` and `scripts/make-pwa-images.mjs`.
+The folder layout and design notes are in [the “開発” (development) section of the manual](docs/manual.md#開発) (Japanese), and the working rules are in [CLAUDE.md](CLAUDE.md). The README comes in English (README.md) and Japanese (README.ja.md); its diagrams and screenshots are rebuilt in both languages with `scripts/readme/`. The app icon is rebuilt with `scripts/icon-art.mjs` and `scripts/make-pwa-images.mjs`. After adding or updating dependencies, rebuild the third-party notices with `node scripts/third-party-notices.mjs` (`npm test` checks it).
 
-Licensed under [MIT](LICENSE) (the built-in kit sounds and the models follow their own licenses).
+Licensed under [MIT](LICENSE) (the models, the kit sounds and the libraries follow their own licenses; see [Credits and rights](#credits-and-rights)).

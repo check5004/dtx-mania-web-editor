@@ -73,10 +73,11 @@ export const SEP_MODELS: Record<SepModelId, SepModel> = {
     drumsSdr: 12.1,
     // 英語は creditEn・licenseEn i18n-ignore-start
     credit: 'BS-RoFormer SW（jarredou ほか。BS-RoFormer は W.-T. Lu ほか）',
-    license: '重みの利用条件の明示なし（非商用の個人利用として使う）',
+    // 重みのライセンスは、unblend の Hugging Face のページ（読み込む版）の表では CC BY-NC-SA 4.0、unblend の GitHub の一覧では unlicensed
+    license: '重みは Hugging Face のページでは CC BY-NC-SA 4.0（非商用の個人利用として使う）',
     // i18n-ignore-end
     creditEn: 'BS-RoFormer SW (jarredou et al.; BS-RoFormer by W.-T. Lu et al.)',
-    licenseEn: 'no license stated for the weights (used for non-commercial personal use)',
+    licenseEn: 'the weights are marked CC BY-NC-SA 4.0 on the Hugging Face page (used for non-commercial personal use)',
     page: 'https://huggingface.co/Ryan5453/unblend',
   },
   scnet_xl_wide_v5: {
