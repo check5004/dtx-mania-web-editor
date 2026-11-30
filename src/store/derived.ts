@@ -237,9 +237,14 @@ export function soundEvents(doc: DtxDoc): SoundEvent[] {
  */
 let playbackTransform: { ver: number; fn: (doc: DtxDoc, ev: SoundEvent[]) => SoundEvent[] } | null = null;
 const playbackCache = new WeakMap<DtxDoc, { ver: number; ev: SoundEvent[] }>();
+/**
+ * 足すものを替えた回数。外した（null）あとも 1 から数え直さない：数え直すと、前に付けていたもので作った控え（譜面ごと）を
+ * 今のものの控えと取り違え、開き直した曲で前の曲のステムの番号を鳴らして、曲の音が鳴らなかった
+ */
+let transformSeq = 0;
 
 export function setPlaybackTransform(fn: ((doc: DtxDoc, ev: SoundEvent[]) => SoundEvent[]) | null) {
-  playbackTransform = fn ? { ver: (playbackTransform?.ver ?? 0) + 1, fn } : null;
+  playbackTransform = fn ? { ver: ++transformSeq, fn } : null;
 }
 
 export function playbackEvents(doc: DtxDoc): SoundEvent[] {

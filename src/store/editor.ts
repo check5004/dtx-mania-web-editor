@@ -1577,24 +1577,34 @@ export async function playFrom(beat: number, opts: { keepStart?: boolean } = {})
   let startSec = tempo.beatToSec(startBeat);
   // ループ中は範囲の外から始めない（準備の間にループが変わったときのため秒でも確かめる）
   if (loop && (startSec < loop.from - 1e-6 || startSec >= loop.to)) startSec = loop.from;
-  const endSec = playEndSec(doc, startSec);
   playStartSec = startSec;
   const rate = a.speed;
-  const events = playbackEvents(heardDoc(doc));
+  // 鳴らす譜面（案を入れた譜面など）は 1 回だけ作る（作るたびに別の譜面になるので、鳴らす音が変わったかを比べられない）
+  const heard = heardDoc(doc);
+  let events = playbackEvents(heard);
   // スロー再生：始める所（とループの頭）で鳴っている曲の音（原曲・SE・ステム）と、すぐ鳴り始める音を先に伸ばしておく
-  // （その先の音は、鳴らしながらエンジンが先に伸ばしておく）
-  const needs = rate < 0.999 ? slowNeeds(events, [startSec, ...(loop ? [loop.from] : [])], SLOW_PREP_SEC * rate) : new Map<number, number[]>();
-  if (needs.size > 0) {
+  // （その先の音は、鳴らしながらエンジンが先に伸ばしておく）。
+  // 伸ばしている間にステムが読み終わる・原曲の M を変えると鳴らす音が変わる（まだ鳴らしていないので、そのときの鳴らし直しは効かない）。
+  // 変わったら、新しい音を（それも伸ばしてから）鳴らす
+  for (let round = 0; rate < 0.999 && round < 3; round++) {
+    const needs = slowNeeds(events, [startSec, ...(loop ? [loop.from] : [])], SLOW_PREP_SEC * rate);
+    if (needs.size === 0) break;
     set({ loading: tr('スロー再生の準備中…', 'Preparing slow playback…') });
+    let failed = false;
     try {
       await Promise.all([...needs].map(([wav, secs]) => prepareStretch(wav, rate, secs)));
     } catch (e) {
+      failed = true;
       toast(tr(`スロー再生の準備ができませんでした: ${(e as Error).message}`, `Couldn't prepare slow playback: ${(e as Error).message}`), 'error');
     } finally {
       set({ loading: null });
     }
     if (token !== playToken) return;
+    const now = playbackEvents(heard);
+    if (failed || now === events) break;
+    events = now;
   }
+  const endSec = playEndSec(doc, startSec);
   engine.play({
     events,
     clicks: clickTimes(doc, 0, endSec + 2),
