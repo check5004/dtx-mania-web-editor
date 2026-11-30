@@ -455,10 +455,10 @@ export async function removeRecentSong(song: RecentSong): Promise<boolean> {
   return true;
 }
 
-/** 開いている譜面を閉じる（本体から消した曲を開いていたとき） */
-export function closeDocument() {
+/** 開いている譜面を閉じる（本体から消した曲・消した DTXMania の曲を開いていたとき）。screen は閉じたあとの画面 */
+export function closeDocument(screen: 'home' | 'songs' = 'home') {
   const doc = emptyDoc();
-  useEditor.setState({ screen: 'home', page: 'chart', doc, savedDoc: doc, savedHistory: 0, folder: null, past: [], future: [], selection: [], meta: { fileName: 'new.dtx', encoding: 'shift_jis', warnings: [], hasRandom: false, siblings: [] } });
+  useEditor.setState({ screen, page: 'chart', doc, savedDoc: doc, savedHistory: 0, folder: null, past: [], future: [], selection: [], meta: { fileName: 'new.dtx', encoding: 'shift_jis', warnings: [], hasRandom: false, siblings: [] } });
 }
 
 setWriteErrorHandler((e) => {

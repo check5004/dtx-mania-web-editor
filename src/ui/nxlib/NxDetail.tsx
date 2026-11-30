@@ -1,6 +1,6 @@
 // 「DTXMania の曲」の右：選んだ曲（画像・試聴・難易度とレベルと成績・空いた難易度・BGM のステム分解・点検・フォルダ・エディタ・Drive）。
 // 初めての読み込みの間は、読み方と読むもの・書くものを出す（NxScanInfo）。
-import { tr, isJa } from '../../i18n';
+import { tr, isJa, pl } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { useDriveAuth } from '../../drive/auth';
 import { defaultInsertLevel, insertPlan, type InsertFail, type InsertPlan } from '../../gen/insert';
@@ -9,13 +9,15 @@ import type { Difficulty } from '../../gen/simplify';
 import { fixNxSetDef, makeNxSetDef, nxImageUrl, nxPreviewLoader, openNxGen, openNxInsert, openNxSeparate, openNxSong, openNxSongInfo, setDriveSkip } from '../../nxlib/actions';
 import type { BgmCheck } from '../../nxlib/bgm';
 import { checkLevel, SLOT_KEYS, type LibChart, type LibCheck, type LibSong, type SlotKey } from '../../nxlib/scan';
-import { useNxLib, wantBgmCheck } from '../../nxlib/store';
+import { setNxView, songDirOf, useNxLib, wantBgmCheck } from '../../nxlib/store';
+import { folderStats, type FolderStats } from '../../nxlib/remove';
+import { removeNxSong } from '../../app/removeSong';
 import { addableSlots, bgmOf, bytesText, bpmText, canOpen, canSeparate, chartIn, KEY_OF_SLOT, levelText, setDefFor, SLOT_LABEL, SLOT_OF_KEY, slotLevels, sourceFor, topChart } from '../../nxlib/view';
 import { useDrums } from '../../store/drums';
 import { insertLevel } from '../../store/gen';
 import { AuditionButton, AuditionProgress } from '../Audition';
 import { Icon } from '../icons';
-import { SLOT_CLASS, SLOT_COLOR, Thumb } from './parts';
+import { SLOT_CLASS, SLOT_COLOR, Thumb, updText } from './parts';
 import { usePcSync } from '../../sync/store';
 import { SyncSongSection } from '../sync/parts';
 
@@ -34,7 +36,8 @@ function boxText(s: LibSong, boxes: ReadonlyMap<string, string>): string {
   return s.box.map((k) => boxes.get(k) ?? '').filter(Boolean).join(' / ');
 }
 
-export function NxDetail({ s }: { s: LibSong }) {
+/** after：この曲を消したあとに選ぶ曲（一覧の並びで下の曲から。src/ui/nxlib/SongsPage.tsx） */
+export function NxDetail({ s, after }: { s: LibSong; after?: () => readonly string[] }) {
   const thumb = useNxLib((st) => st.thumbs[s.id]);
   const perm = useNxLib((st) => st.perm);
   const boxes = useNxLib((st) => st.boxes);
@@ -216,7 +219,7 @@ export function NxDetail({ s }: { s: LibSong }) {
           {[...s.checks]
             .sort((a, b) => (checkLevel(a.kind) === checkLevel(b.kind) ? 0 : checkLevel(a.kind) === 'warn' ? -1 : 1))
             .map((c) => (
-              <CheckCard key={c.kind} s={s} c={c} songs={songs} />
+              <CheckCard key={c.kind} s={s} c={c} songs={songs} after={after} />
             ))}
         </div>
       )}
@@ -299,6 +302,10 @@ export function NxDetail({ s }: { s: LibSong }) {
         </button>
         <button className="btn" disabled={!top || !canOpen(top)} onClick={() => void openNxSongInfo(s)}>
           {tr('曲情報', 'Song info')}
+        </button>
+        <button className="btn nx-del" onClick={() => void removeNxSong(s, { after: after?.() })} title={tr('曲のフォルダを、中のファイルごとこの PC から消します（確かめてから。Delete キー）', 'Deletes the song folder and everything in it from this PC (after you confirm; Delete key)')}>
+          {Icon.trash(13)}
+          {tr('消す…', 'Delete…')}
         </button>
       </div>
     </div>
@@ -557,11 +564,12 @@ function InsertBox({ s }: { s: LibSong }) {
   );
 }
 
-function CheckCard({ s, c, songs }: { s: LibSong; c: LibCheck; songs: readonly LibSong[] }) {
+function CheckCard({ s, c, songs, after }: { s: LibSong; c: LibCheck; songs: readonly LibSong[]; after?: () => readonly string[] }) {
   const warn = checkLevel(c.kind) === 'warn';
   let title = '';
   let text = '';
   let code = '';
+  let dups: LibSong[] | null = null;
   let btn: { label: string; run: () => void; amber?: boolean } | null = null;
   const files = (c.files ?? []).join('\n') + ((c.n ?? 0) > (c.files?.length ?? 0) ? tr(`\nほか ${(c.n ?? 0) - (c.files?.length ?? 0)} 個`, `\nand ${(c.n ?? 0) - (c.files?.length ?? 0)} more`) : '');
   switch (c.kind) {
@@ -597,8 +605,8 @@ function CheckCard({ s, c, songs }: { s: LibSong; c: LibCheck; songs: readonly L
       const k = key(s);
       const others = songs.filter((x) => x.id !== s.id && key(x) === k);
       title = tr(`同じ曲がもう ${c.n ?? others.length} つあります`, `${c.n ?? others.length} more of the same song`);
-      text = tr('DTXMania の選曲画面に同じ曲が 2 回並びます。消すのはエクスプローラーで（このアプリは消しません）。', 'The same song shows twice in DTXMania. Delete one in File Explorer (this app never deletes).');
-      code = others.map((x) => x.path.join('/')).join('\n');
+      text = tr('DTXMania の選曲画面に同じ曲が 2 回並びます。比べて、いらない方を消せます。', 'The same song shows twice in DTXMania. Compare them and delete the one you don’t need.');
+      dups = others;
       break;
     }
     case 'nopreview':
@@ -627,6 +635,7 @@ function CheckCard({ s, c, songs }: { s: LibSong; c: LibCheck; songs: readonly L
           {text}
         </span>
         {code && <div className="nx-code">{code}</div>}
+        {dups && <DupCompare s={s} others={dups} after={after} />}
         {btn && canFix && (
           <div>
             <button className={`btn small ${btn.amber ? 'nx-amber' : ''}`} onClick={btn.run}>
@@ -635,6 +644,76 @@ function CheckCard({ s, c, songs }: { s: LibSong; c: LibCheck; songs: readonly L
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * 同じ曲の点検：この曲とほかの曲を並べて比べ（フォルダ・更新日・ファイルの数と大きさ・動画・いちばん上の難易度・遊んだ回数・同期）、
+ * いらない方を消す（曲のフォルダごと。確かめてから。src/app/removeSong.ts）。大きさは許可があるときだけ数える
+ */
+function DupCompare({ s, others, after }: { s: LibSong; others: readonly LibSong[]; after?: () => readonly string[] }) {
+  const perm = useNxLib((st) => st.perm);
+  const syncOn = usePcSync((st) => st.settings.on);
+  const copies = [s, ...others];
+  const sig = copies.map((x) => `${x.id}@${x.updated}`).join('|');
+  const [stats, setStats] = useState<Record<string, FolderStats | null>>({});
+  useEffect(() => {
+    if (perm !== 'granted') return;
+    let live = true;
+    void (async () => {
+      for (const x of copies) {
+        const dir = await songDirOf(x).catch(() => null);
+        const st = dir ? await folderStats(dir).catch(() => null) : null;
+        if (!live) return;
+        setStats((m) => ({ ...m, [x.id]: st }));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [perm, sig]);
+  return (
+    <div className="nx-dupc">
+      {copies.map((x) => {
+        const me = x.id === s.id;
+        const st = stats[x.id];
+        const plays = x.charts.reduce((n, c) => n + (c.score?.plays ?? 0), 0);
+        const top = topChart(x);
+        const link = x.drive?.state === 'linked' ? x.drive : null;
+        const facts = [
+          updText(x.updated),
+          st ? tr(`${st.files.toLocaleString()} 個 · ${bytesText(st.bytes)}`, `${st.files.toLocaleString()} ${pl(st.files, 'file')} · ${bytesText(st.bytes)}`) : '',
+          st ? (st.video ? tr(`動画 ${bytesText(st.video)}`, `video ${bytesText(st.video)}`) : tr('動画なし', 'no video')) : '',
+          top ? `${labelOf(top)} ${levelText(top.head.level)}` : '',
+          plays ? tr(`遊んだ ${plays} 回`, `${plays} ${pl(plays, 'play')}`) : tr('まだ遊んでいません', 'not played yet'),
+          link ? (link.play ? tr('成績だけ同期', 'records synced') : syncOn ? tr('同期', 'synced') : 'Drive') : '',
+        ].filter(Boolean);
+        return (
+          <div key={x.id} className={`nx-dupc-row ${me ? 'me' : ''}`}>
+            <div className="nx-dupc-main">
+              <span className="nx-dupc-name">
+                {me && <span className="nx-dupc-me">{tr('この曲', 'This one')}</span>}
+                <span className="mono" title={x.path.join('/')}>
+                  {x.path.join('/')}
+                </span>
+              </span>
+              <span className="nx-dupc-facts">{facts.join(' · ')}</span>
+            </div>
+            <div className="nx-dupc-btns">
+              {!me && (
+                <button className="btn small ghost" onClick={() => setNxView({ sel: x.id })}>
+                  {tr('選ぶ', 'Select')}
+                </button>
+              )}
+              <button className="btn small nx-del" onClick={() => void removeNxSong(x, { after: me ? [...others.map((o) => o.id), ...(after?.() ?? [])] : [s.id] })}>
+                {Icon.trash(11)}
+                {tr('消す…', 'Delete…')}
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -683,6 +683,12 @@ export class SyncRun {
         continue;
       }
       if (!s.lib) continue;
+      // 「同期しない」の印のある曲（同期をやめた曲・このアプリで消して残った物）：Drive の同じ所の曲とつながず、取ってきて重ねもしない
+      // （また同期するのは「同期する」で印を消したときだけ。resumeSong）
+      if (s.drive === 'skip') {
+        claimed.set(s.key, null);
+        continue;
+      }
       // 同じ並び：同じ曲（同期する曲でなくても、ほかの PC が作った曲なら合わせる）
       const d = (byLib.get(libKey(s.lib)) ?? []).filter((x) => !used.has(x.id) && (mode !== null || !x.play)).sort(better(s.key))[0];
       if (d) add({ local: s, drive: d, lib: s.lib, mode: mode ?? 'all', title: s.title, artist: s.artist }, s.key);
@@ -1459,6 +1465,46 @@ export async function stopSong(o: { lib: LibAccess; state: SyncState; root: stri
   }
   await writeIn(dir, LINK_FILE, new Blob([JSON.stringify({ v: 1, skip: true })]));
   o.lib.touched?.(o.root, o.path);
+}
+
+/**
+ * DTXMania の曲をこのアプリで消した（src/app/removeSong.ts。この PC の曲のフォルダは呼んだ所が消す）。
+ * trash：Drive の曲のフォルダに印（gone）を付けてゴミ箱へ（30 日は Drive のゴミ箱から戻せる）。ほかの PC も、前に合わせたままなら
+ * 次の同期で消す（直していれば残して同期から外す。dropLinked）。この PC の記録からも外す。
+ * trash でない：Drive とほかの PC には残し、この PC には取ってこない（曲のフォルダが無いときの答えを「そのまま」にしておく。
+ * まだ合わせていなかった曲も、Drive にだけある曲として取ってこないよう記録に入れる）
+ */
+export async function dropRemovedSong(o: { state: SyncState; folderId: string; root: string; path: readonly string[]; lib: readonly string[] | null; title: string; trash: boolean }): Promise<void> {
+  if (o.trash) {
+    await trashRemovedSong(o.folderId);
+    delete o.state.songs[o.folderId];
+    for (const k of Object.keys(o.state.answers)) if (k === `g:${o.folderId}` || k === `s:${o.folderId}` || k.startsWith(`f:${o.folderId}:`)) delete o.state.answers[k];
+    return;
+  }
+  o.state.songs[o.folderId] ??= { root: o.root, path: [...o.path], lib: libKey(o.lib ?? o.path), dirs: { '': o.folderId }, title: o.title };
+  o.state.answers[`g:${o.folderId}`] = 'leave';
+}
+
+/**
+ * 消した曲の Drive の曲のフォルダを、印（gone）を付けてゴミ箱へ（ほかの PC は、前に合わせたままなら消す）。
+ * ログインが切れていたら止める（ゴミ箱に移せないまま、この PC の曲だけ消さない）。無い・もうゴミ箱なら済んでいる
+ */
+export async function trashRemovedSong(folderId: string): Promise<void> {
+  const marked = await updateMeta(folderId, { appProperties: { gone: '1' } }).then(
+    () => true,
+    (e) => {
+      if (e instanceof DriveError && e.status === 404) return false;
+      throw e;
+    },
+  );
+  try {
+    await trashFile(folderId);
+  } catch (e) {
+    if (e instanceof DriveError && e.status === 404) return;
+    // ゴミ箱に移せなかった：印を戻す（あとで「同期をやめる」でゴミ箱に入れたとき、ほかの PC が曲を消さないように）
+    if (marked) await updateMeta(folderId, { appProperties: { gone: '0' } }).catch(() => {});
+    throw e;
+  }
 }
 
 /** 「同期しない」にした曲を、また同期する（印を消す。次の同期で送る） */

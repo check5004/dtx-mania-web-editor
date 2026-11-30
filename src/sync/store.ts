@@ -687,6 +687,37 @@ export async function addSyncSong(s: Pick<LibSong, 'root' | 'path' | 'title'>): 
   void syncSaved({ root: s.root, path: [...s.path], title: s.title });
 }
 
+/**
+ * DTXMania の曲を消すとき（src/app/removeSong.ts）：ほかの同期（この窓・ほかの窓やタブ）と重ならないよう順番を取り、
+ * 記録を読み直してから fn。fn が書きかえた記録を残して、ほかの窓・タブに知らせる。onWait はほかの同期を待つとき
+ */
+export function withSyncState<T>(fn: (state: SyncState, settings: SyncSettings) => Promise<T>, onWait?: () => void): Promise<T> {
+  return exclusive(async () => {
+    settingsFromStorage();
+    await reload();
+    const st = get().state;
+    try {
+      return await fn(st, get().settings);
+    } finally {
+      set({ state: { ...st } });
+      await saveState();
+      ping();
+    }
+  }, onWait);
+}
+
+/** 曲の Drive での並び（元の綴り。DTXFiles からの BOX と曲のフォルダ）。合わせられない場所・DTXMania の曲がまだなら null */
+export async function songLibPath(s: Pick<LibSong, 'root' | 'path'>): Promise<string[] | null> {
+  const lib = await libAccess();
+  return lib ? lib.libPath(s.root, s.path) : null;
+}
+
+/** 消した曲を、設定の「足した曲」から外す（同じ所に新しく作った曲を、聞かずに同期しないように） */
+export function forgetAddedSong(lk: string) {
+  const songs = (storedSettings() ?? get().settings).songs;
+  if (songs.some((x) => x.toLowerCase() === lk)) saveSettings({ songs: songs.filter((x) => x.toLowerCase() !== lk) });
+}
+
 function libKeyOf(lib: LibAccess, s: Pick<LibSong, 'root' | 'path'>): string | null {
   const l = lib.libPath(s.root, s.path);
   return l ? libKey(l) : null;

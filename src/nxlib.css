@@ -1433,6 +1433,92 @@ button.nx-dc.add:hover {
   justify-content: center;
 }
 
+/* 消す（曲のフォルダごと。確かめてから）：赤い字だけにして、開くより目立たせない */
+.btn.nx-del {
+  color: #ff8a8f;
+}
+
+.btn.nx-del:hover:not(:disabled) {
+  border-color: rgba(255, 90, 97, 0.5);
+  background: rgba(255, 90, 97, 0.1);
+}
+
+/* 同じ曲の点検：並べて比べて、いらない方を消す */
+.nx-dupc {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #3d2d1f;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bar);
+}
+
+.nx-dupc-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 9px;
+}
+
+.nx-dupc-row + .nx-dupc-row {
+  border-top: 1px solid #3d2d1f;
+}
+
+.nx-dupc-row.me {
+  background: rgba(76, 194, 255, 0.05);
+}
+
+.nx-dupc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nx-dupc-name {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.nx-dupc-name .mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nx-dupc-me {
+  flex: none;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid rgba(76, 194, 255, 0.4);
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 15px;
+}
+
+.nx-dupc-facts {
+  font-size: 10.5px;
+  color: var(--text3);
+  line-height: 1.5;
+}
+
+.nx-dupc-btns {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.nx-dupc-btns .btn.small {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
 /* 初めての読み込みの間の右 */
 .nx-step {
   display: flex;

@@ -68,6 +68,8 @@ export interface NxState {
   sel: string | null;
   /** 曲の一覧の画面で、難易度ガイドラインを開いている */
   guide: boolean;
+  /** エディタで開いている曲のフォルダが一覧の場所の中なら、その場所（ファイルメニューの「この曲を消す…」） */
+  openAt: { root: string; path: string[] } | null;
 }
 
 export const useNxLib = create<NxState>(() => ({
@@ -94,6 +96,7 @@ export const useNxLib = create<NxState>(() => ({
   filter: null,
   sel: null,
   guide: false,
+  openAt: null,
   // 前に見ていた並べ替え・BOX・しぼりこみ・選んだ曲（曲の一覧とホームのカードで同じ。src/nxlib/viewPrefs.ts）
   ...loadNxView(),
 }));
@@ -188,9 +191,22 @@ function watchSaves() {
   useEditor.subscribe((s, prev) => {
     // 一覧の画面を離れたら、BGM をまとめて調べるのはやめる（選んだ曲を聞いている途中なら、その 1 曲は聞き終える）
     if (s.screen !== prev.screen && s.screen !== 'songs') stopBgmScan();
+    if (s.folder !== prev.folder) void noteOpenFolder();
     if (!s.savedAt || s.savedAt === prev.savedAt || !get().place || !isDiskFolder(s.folder)) return;
     void noteSavedNxFolder(s.folder.dir).catch(() => {});
   });
+}
+
+let openSeq = 0;
+
+/** エディタで開いている曲が一覧の場所の中か（ファイルメニューの「この曲を消す…」に使う。開いた曲・場所が変わったら） */
+async function noteOpenFolder(): Promise<void> {
+  const seq = ++openSeq;
+  const f = useEditor.getState().folder;
+  const at = f && isDiskFolder(f) && !f.local && get().place ? await nxPlaceOf(f.dir).catch(() => null) : null;
+  if (seq !== openSeq) return;
+  const cur = get().openAt;
+  if (JSON.stringify(cur) !== JSON.stringify(at)) set({ openAt: at });
 }
 
 /** 保存の画面で作った BOX を一覧に足す（中の曲は noteSavedNxFolder で入る） */
@@ -263,6 +279,7 @@ export async function pickNxPlace(): Promise<boolean> {
   }
   await savePlace(place);
   set({ place, perm: 'granted', outsideLater: false });
+  void noteOpenFolder();
   void rescanNx();
   return true;
 }
@@ -299,7 +316,7 @@ export async function forgetNxPlace(): Promise<void> {
   resetBgm();
   rootDirs.clear();
   await clearNxLib(false);
-  set({ place: null, perm: 'prompt', songs: [], boxes: [], at: 0, folders: 0, changed: 0, thumbs: {}, drafts: {}, bgm: {}, sel: null, box: null, filter: null, checking: null, scan: null });
+  set({ place: null, perm: 'prompt', songs: [], boxes: [], at: 0, folders: 0, changed: 0, thumbs: {}, drafts: {}, bgm: {}, sel: null, box: null, filter: null, checking: null, scan: null, openAt: null });
 }
 
 // ---- 探す場所のフォルダ -----------------------------------------------------------------
@@ -546,11 +563,31 @@ export async function refreshNxFolder(rootKey: string, rel: readonly string[]): 
 /** 1 曲のフォルダを一覧から外す（PC どうしの同期で、ほかの PC で消した曲を消した） */
 export async function dropNxFolder(rootKey: string, rel: readonly string[]): Promise<void> {
   const prefix = songIdOf(rootKey, [...rel], 0).replace(/#0$/, '#');
+  const ids = new Set(get().songs.filter((s) => s.id.startsWith(prefix)).map((s) => s.id));
+  if (ids.size) await dropRemovedSongs(ids);
+}
+
+/**
+ * 消した曲（このアプリで消した曲のフォルダの中の曲・BOX も。src/app/removeSong.ts。同期でほかの PC に合わせて消した曲も）を一覧から外す。
+ * 同じ曲の点検は付け直す（もう 1 つを消したら、残った曲の「同じ曲がもう 1 つ」は消える）
+ */
+export async function dropRemovedSongs(ids: ReadonlySet<string>, boxKeys: ReadonlySet<string> = new Set()): Promise<void> {
   const st = get();
-  if (!st.songs.some((s) => s.id.startsWith(prefix))) return;
-  const songs = st.songs.filter((s) => !s.id.startsWith(prefix));
-  set({ songs, ...(st.sel?.startsWith(prefix) ? { sel: null } : {}) });
-  await saveList({ at: st.at || Date.now(), songs, boxes: st.boxes, folders: st.folders });
+  const songs = st.songs.filter((s) => !ids.has(s.id));
+  const boxes = st.boxes.filter((b) => !boxKeys.has(b.key));
+  markDuplicates(songs);
+  const thumbs = { ...st.thumbs };
+  for (const id of ids) {
+    if (thumbs[id]) URL.revokeObjectURL(thumbs[id]);
+    delete thumbs[id];
+    thumbSig.delete(id);
+  }
+  set({ songs, boxes, thumbs, ...(st.sel && ids.has(st.sel) ? { sel: null } : {}), ...(st.box && boxKeys.has(st.box) ? { box: null } : {}) });
+  await saveList({ at: st.at || Date.now(), songs, boxes, folders: st.folders });
+  const keep = new Set(songs.map((s) => s.id));
+  void pruneThumbs(keep);
+  pruneBgm(keep);
+  void refreshDrafts();
 }
 
 /** 曲のフォルダの、一覧の場所の鍵と場所からの並び（一覧の場所の外なら null） */

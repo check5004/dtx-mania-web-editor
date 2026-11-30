@@ -6,7 +6,7 @@ import { MemDirHandle, now, tick } from './memfs.testutil';
 
 const { setDriveAuth } = await import('../drive/api');
 const { forgetRoot, parseLink } = await import('../drive/sync');
-const { runSync, restoreBackup, stopSong, listPcs, forgetPc } = await import('./engine');
+const { runSync, restoreBackup, stopSong, listPcs, forgetPc, dropRemovedSong } = await import('./engine');
 const { DEFAULT_SETTINGS, emptyState } = await import('./types');
 type LibAccess = import('./engine').LibAccess;
 type LibSongRef = import('./engine').LibSongRef;
@@ -847,5 +847,90 @@ describe('PC は何台でも（役割は無い）', () => {
     // ノートPC は新しい方を取る
     await sync(note);
     expect(note.root.read(`${SONG}/mstr.dtx`)).toBe('MSTR-DESK');
+  });
+});
+
+describe('このアプリで曲を消す（src/app/removeSong.ts）', () => {
+  /** この PC の曲のフォルダを消したことにする（消す前に Drive と同期の記録を片付ける） */
+  async function removeHere(p: Pc, driveId: string, trash: boolean) {
+    await dropRemovedSong({ state: p.state, folderId: driveId, root: '', path: SONG.split('/'), lib: SONG.split('/'), title: 'Neon Skyline', trash });
+    p.root.remove(SONG);
+  }
+
+  it('Drive の曲もゴミ箱へ：この PC は聞かずに終わり、ほかの PC も前のままなら消す（直していたら残す）', async () => {
+    const make = pc('デスクトップ');
+    const play = pc('ノートPC');
+    const living = pc('リビングPC');
+    makeSong(make);
+    const r = await sync(make);
+    await sync(play);
+    await sync(living);
+    living.root.put(`${SONG}/adv.dtx`, 'ADV-NOTE');
+    await removeHere(make, r.songs[0].driveId, true);
+    expect(drive.tree(LIB)).toEqual(['オリジナル/box.def']);
+    // 30 日は Drive のゴミ箱から戻せる（印を付けてゴミ箱へ）
+    expect(drive.files.get(r.songs[0].driveId)?.trashed).toBe(true);
+    expect(drive.files.get(r.songs[0].driveId)?.appProperties?.gone).toBe('1');
+    const r1 = await sync(make);
+    expect(r1.asks).toEqual([]);
+    expect(make.root.list()).toEqual(['オリジナル/box.def']);
+    const r2 = await sync(play);
+    expect(r2.songs[0].removed).toBe(true);
+    expect(play.root.list()).toEqual(['オリジナル/box.def']);
+    const r3 = await sync(living);
+    expect(r3.songs[0].removed).toBeUndefined();
+    expect(living.root.read(`${SONG}/adv.dtx`)).toBe('ADV-NOTE');
+    expect(living.root.read(`${SONG}/.dtxe-drive.json`)).toContain('"skip":true');
+  });
+
+  it('Drive の曲は残す：この PC には取ってこない（ほかの PC で直しても）。ほかの PC の曲と Drive はそのまま', async () => {
+    const make = pc('デスクトップ');
+    const play = pc('ノートPC');
+    makeSong(make);
+    const r = await sync(make);
+    await sync(play);
+    await removeHere(make, r.songs[0].driveId, false);
+    const r1 = await sync(make);
+    expect(r1.asks).toEqual([]);
+    expect(make.root.has(`${SONG}/mstr.dtx`)).toBe(false);
+    expect(drive.tree(LIB)).toContain('オリジナル/Neon Skyline/mstr.dtx');
+    play.root.put(`${SONG}/mstr.dtx`, 'CHANGED');
+    await sync(play);
+    expect(drive.text(`${LIB}/${SONG}/mstr.dtx`)).toBe('CHANGED');
+    const r2 = await sync(make);
+    expect(r2.asks).toEqual([]);
+    expect(make.root.has(`${SONG}/mstr.dtx`)).toBe(false);
+    expect(play.root.read(`${SONG}/mstr.dtx`)).toBe('CHANGED');
+  });
+
+  it('消し残した物（「同期しない」の印）：Drive の同じ所の曲とつながず、取ってこない・送らない', async () => {
+    const make = pc('デスクトップ');
+    const play = pc('ノートPC');
+    makeSong(make);
+    const r = await sync(make);
+    await sync(play);
+    await dropRemovedSong({ state: make.state, folderId: r.songs[0].driveId, root: '', path: SONG.split('/'), lib: SONG.split('/'), title: 'Neon Skyline', trash: false });
+    // 印を先に書いてから消した。DTXMania が開いていて mstr.dtx だけ残った
+    make.root.put(`${SONG}/.dtxe-drive.json`, JSON.stringify({ v: 1, skip: true }));
+    for (const f of ['adv.dtx', 'bgm.ogg', 'mstr.dtxe.json', 'set.def']) make.root.remove(`${SONG}/${f}`);
+    const r1 = await sync(make);
+    expect(r1.asks).toEqual([]);
+    expect(make.root.list(SONG)).toEqual(['.dtxe-drive.json', 'mstr.dtx']);
+    // Drive の曲はそのまま（消えたファイルを Drive で消しもしない）
+    expect(drive.tree(`${LIB}/${SONG}`)).toEqual(['adv.dtx', 'bgm.ogg', 'mstr.dtx', 'mstr.dtxe.json', 'set.def']);
+    // 残った譜面を直しても送らない
+    make.root.put(`${SONG}/mstr.dtx`, 'LEFT');
+    await sync(make);
+    expect(drive.text(`${LIB}/${SONG}/mstr.dtx`)).toContain('#BPM 150');
+  });
+
+  it('Drive にもう無い（ほかで消した）曲：ゴミ箱へ移すのは済んでいるとして、この PC の記録から外す', async () => {
+    const make = pc('デスクトップ');
+    makeSong(make);
+    const r = await sync(make);
+    drive.files.delete(r.songs[0].driveId);
+    await removeHere(make, r.songs[0].driveId, true);
+    expect(make.state.songs[r.songs[0].driveId]).toBeUndefined();
+    expect((await sync(make)).asks).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { groupRecent, songKeyOf, staleRecent, type RecentEntry } from './recent';
+import { MemDirHandle } from '../sync/memfs.testutil';
+import { groupRecent, recentIn, songKeyOf, staleRecent, type RecentEntry } from './recent';
 
 function entry(id: string, updatedAt: number, patch: Partial<RecentEntry> = {}): RecentEntry {
   const fileName = id.split('/').pop()!.replace(/#.*/, '');
@@ -50,5 +51,23 @@ describe('最近の曲（曲ごとに1つ）', () => {
     // 難易度を数えると 6 つだが、曲は A・B・C の 3 曲
     expect(staleRecent(all, 3)).toEqual([]);
     expect(staleRecent(all, 2).map((e) => e.id)).toEqual(['c/mstr.dtx', 'c/adv.dtx']);
+  });
+});
+
+describe('消した曲のフォルダの控え（recentIn）', () => {
+  it('そのフォルダと中のフォルダの曲の控えだけ。ほかの曲・本体の曲・フォルダの無い控えは外さない', async () => {
+    const root = new MemDirHandle('DTXFiles');
+    const song = root.dirAt('Neon Skyline');
+    const inner = root.dirAt('Neon Skyline/Bonus');
+    const other = root.dirAt('Neon Skyline Music Video');
+    const h = (d: MemDirHandle) => d as unknown as FileSystemDirectoryHandle;
+    const list = [
+      entry('a', 1, { dir: h(song) }),
+      entry('b', 1, { dir: h(inner) }),
+      entry('c', 1, { dir: h(other) }),
+      entry('d', 1, { dir: h(song), local: 'x' }),
+      entry('e', 1),
+    ];
+    expect(await recentIn(h(song), list)).toEqual(['a', 'b']);
   });
 });

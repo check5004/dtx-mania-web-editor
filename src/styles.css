@@ -1636,6 +1636,235 @@ input[type='range'] {
   margin: 0 0 12px;
 }
 
+/* 曲を消す前に確かめる画面（src/ui/RemoveSongDialog.tsx）。元に戻せないので、消える物をはっきり見せる */
+.modal.rm-song {
+  width: min(560px, 100%);
+}
+
+.rm-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.rm-ic {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 90, 97, 0.12);
+  border: 1px solid rgba(255, 90, 97, 0.36);
+  color: var(--danger);
+}
+
+.rm-ht {
+  min-width: 0;
+}
+
+.modal .rm-ht h2 {
+  margin: 1px 0 4px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.modal .rm-ht p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.rm-box {
+  margin-top: 14px;
+  border: 1px solid var(--line3);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.rm-path {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line2);
+  background: var(--bar);
+  font-size: 11px;
+  color: var(--text3);
+}
+
+.rm-path > svg {
+  flex: none;
+  color: var(--mute);
+}
+
+.rm-path-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rm-path-t i {
+  font-style: normal;
+  color: var(--dim);
+  margin: 0 3px;
+}
+
+.rm-path-t .in {
+  color: #ff8a8f;
+  font-weight: 600;
+}
+
+.rm-kv {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 7px 12px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.rm-kv dt {
+  color: var(--mute);
+}
+
+.rm-kv dd {
+  margin: 0;
+  color: var(--text2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-kv dd.rm-loss {
+  color: #ffb3b6;
+}
+
+.rm-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rm-chart {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line3);
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rm-chart b {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 10.5px;
+}
+
+.rm-line {
+  display: block;
+}
+
+.rm-warn {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--amber-line);
+  background: var(--amber-bg);
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.rm-warn > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rm-warn ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--text2);
+}
+
+.rm-drive {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line3);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.rm-drive.on {
+  border-color: rgba(76, 194, 255, 0.45);
+  background: rgba(76, 194, 255, 0.06);
+}
+
+.rm-drive input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.rm-drive b {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.rm-drive .lbl {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.rm-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line3);
+  background: var(--card);
+  font-size: 11.5px;
+  color: var(--text3);
+  line-height: 1.55;
+}
+
+.rm-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--mute);
+}
+
+.btn.rm-go {
+  background: #d63b43;
+  border-color: #d63b43;
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn.rm-go:hover:not(:disabled) {
+  background: #e5484f;
+  border-color: #e5484f;
+}
+
 /* 新しい譜面のダイアログ：原曲から推定した BPM の候補 */
 .new-bpm-cands {
   display: flex;

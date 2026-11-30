@@ -19,6 +19,7 @@ import { Icon } from '../icons';
 import { LangSwitch } from '../LangSwitch';
 import { LogoMark } from '../LogoMark';
 import { NxDetail, NxScanInfo } from './NxDetail';
+import { removeNxSong } from '../../app/removeSong';
 import { songPills, SlotChips, Thumb, updText } from './parts';
 import { songKey, syncedSongs, usePcSync } from '../../sync/store';
 import { recentChanges, scopeName, type RecentChange } from '../sync/common';
@@ -105,6 +106,13 @@ function permText(st: Pick<NxState, 'perm'>, atStart: boolean): string {
 /** 開いたときから許可があった（Chrome が「毎回許可」を覚えている） */
 let grantedAtStart: boolean | null = null;
 
+/** 曲を消したあとに選ぶ曲の候補（一覧の並びで下の曲から、無ければ上の曲から） */
+function afterRemove(list: readonly LibSong[], id: string): string[] {
+  const i = list.findIndex((x) => x.id === id);
+  if (i < 0) return [];
+  return [...list.slice(i + 1, i + 40), ...list.slice(Math.max(0, i - 40), i).reverse()].map((x) => x.id);
+}
+
 export function SongsPage() {
   const place = useNxLib((s) => s.place);
   const ready = useNxLib((s) => s.ready);
@@ -129,7 +137,7 @@ export function SongsPage() {
 
   const selSong = list.find((s) => s.id === sel) ?? null;
 
-  // キー：↑↓ で選ぶ、Enter で開く、Space で試聴、/ で探す、Esc で探す言葉・しぼりこみを外す
+  // キー：↑↓ で選ぶ、Enter で開く、Space で試聴、/ で探す、Delete で消す（確かめてから）、Esc で探す言葉・しぼりこみを外す
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -172,6 +180,14 @@ export function SongsPage() {
         if (s?.preview) {
           e.preventDefault();
           void toggleAudition(`nx:${s.id}`, nxPreviewLoader(s));
+        }
+        return;
+      }
+      if (e.key === 'Delete') {
+        const s = list[cur];
+        if (s) {
+          e.preventDefault();
+          void removeNxSong(s, { after: afterRemove(list, s.id) });
         }
       }
     };
@@ -276,7 +292,7 @@ export function SongsPage() {
           <SongRows list={list} skeleton={firstScan ? 5 : 0} issues={filter === 'checks'} />
         )}
       </div>
-      <div className="nx-det scroll">{firstScan ? <NxScanInfo /> : selSong ? <NxDetail key={selSong.id} s={selSong} /> : <NxNoSel />}</div>
+      <div className="nx-det scroll">{firstScan ? <NxScanInfo /> : selSong ? <NxDetail key={selSong.id} s={selSong} after={() => afterRemove(list, selSong.id)} /> : <NxNoSel />}</div>
       <NxFoot />
     </div>
   );
@@ -349,7 +365,7 @@ function NxNoSel() {
   return (
     <div className="nx-det-in nx-nosel">
       <span className="lbl">{tr('曲を選ぶと、ここに難易度とレベル・成績・点検が出ます。', 'Choose a song to see its difficulties, levels, records and checks here.')}</span>
-      <span className="lbl">{tr('↑↓ で選ぶ · Enter で開く · Space で試聴 · / で探す', '↑↓ to choose · Enter to open · Space to preview · / to search')}</span>
+      <span className="lbl">{tr('↑↓ で選ぶ · Enter で開く · Space で試聴 · / で探す · Delete で消す', '↑↓ to choose · Enter to open · Space to preview · / to search · Delete to delete')}</span>
     </div>
   );
 }
@@ -405,7 +421,12 @@ export function NxPromises() {
       </li>
       <li>
         {Icon.pencil(14)}
-        <span>{tr('書くのは、あなたが保存したときだけ。DTXFiles や BOX の直下には書かず、曲のフォルダの中に書きます。', 'Writing happens only when you save, inside the song’s own folder, never straight into DTXFiles or a BOX.')}</span>
+        <span>
+          {tr(
+            '書くのは、あなたが保存したときだけ。DTXFiles や BOX の直下には書かず、曲のフォルダの中に書きます。消すのは、あなたが確かめて「消す」を押した曲のフォルダだけです。',
+            'Writing happens only when you save, inside the song’s own folder, never straight into DTXFiles or a BOX. Only a song folder you confirm with “Delete” is ever deleted.',
+          )}
+        </span>
       </li>
       <li>
         {Icon.cloud(14)}
@@ -912,7 +933,7 @@ function NxFoot() {
       <span>
         {scan?.first
           ? tr('初めての読み込みです。2 回目からは変わった曲だけ読みます', 'First read. From next time, only changed songs are read')
-          : tr('Enter で開く · Space で試聴 · 難易度の枠を押すとその難易度を開く', 'Enter opens · Space previews · press a difficulty box to open it')}
+          : tr('Enter で開く · Space で試聴 · Delete で消す · 難易度の枠を押すとその難易度を開く', 'Enter opens · Space previews · Delete deletes · press a difficulty box to open it')}
       </span>
     </footer>
   );

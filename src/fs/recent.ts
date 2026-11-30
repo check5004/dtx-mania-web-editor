@@ -153,3 +153,20 @@ export async function draftFor(folder: SongFolder, file: FolderFile): Promise<Re
     return undefined;
   }
 }
+
+/**
+ * 曲のフォルダ（PC で選んだ・DTXMania の曲）の中の譜面の控えの id（消したフォルダの曲を最近の曲から外す）。本体の曲は見ない。
+ * entries を渡さなければ、このブラウザの最近の曲から
+ */
+export async function recentIn(dir: FileSystemDirectoryHandle, entries?: readonly Pick<RecentEntry, 'id' | 'dir' | 'local'>[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of entries ?? (await listRecent())) {
+    if (!e.dir || e.local) continue;
+    try {
+      if ((await dir.resolve(e.dir)) !== null) out.push(e.id);
+    } catch {
+      // 比べられない（ほかの場所のフォルダ）
+    }
+  }
+  return out;
+}

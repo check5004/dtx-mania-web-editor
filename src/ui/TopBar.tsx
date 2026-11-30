@@ -4,6 +4,7 @@ import { changeSongFolder, downloadDtx, exportSongZip, newEmptySong, openFolderP
 import { isDiskFolder, isLocalFolder, supportsDirectWrite } from '../fs/folder';
 import { localPlace, useLocalSongs } from '../store/localSongs';
 import { cleanDriveJunk, connectDrive, openFromDrive, pushNow } from '../app/driveActions';
+import { canRemoveOpenSong, removeOpenSong } from '../app/removeSong';
 import { openNxPage } from '../nxlib/actions';
 import { openAiGuide } from '../store/aiGuide';
 import { useDriveAuth } from '../drive/auth';
@@ -158,6 +159,16 @@ export function useEditorMenus(folderInput: React.RefObject<HTMLInputElement | n
               ...(s().folder?.drive ? [{ label: tr('Google Drive のこの曲のフォルダを片付ける…', "Clean up this song's folder on Google Drive…"), run: () => cleanDriveJunk() }] : []),
             ]
           : [{ label: tr('Google Drive につなぐ…', 'Connect Google Drive…'), run: () => connectDrive() }]),
+        // 曲を消す（DTXMania の曲の中の曲・このブラウザに保存した曲。確かめてから。src/app/removeSong.ts）
+        ...(canRemoveOpenSong()
+          ? [
+              '-' as const,
+              {
+                label: isLocalFolder(s().folder) ? tr(`この曲を${localPlace()}から消す…`, `Delete this song from ${localPlace()}…`) : tr('この曲を消す…（曲のフォルダごと）', 'Delete this song… (the whole song folder)'),
+                run: () => void removeOpenSong(),
+              },
+            ]
+          : []),
         '-',
         { label: tr('ホームに戻る', 'Back to home'), run: goHome },
       ],
