@@ -19,6 +19,7 @@ import { HomePhone } from './phone/HomePhone';
 import { InstallCard } from './pwa/InstallCard';
 import { LogoMark } from './LogoMark';
 import { HomeLinks } from './HomeLinks';
+import { GamePromoCard } from './GamePromo';
 import { NxHomeCard } from './nxlib/NxHomeCard';
 import { useNxLib } from '../nxlib/store';
 import { SyncChip } from './sync/parts';
@@ -281,6 +282,9 @@ function HomeDesktop() {
         {!nxPlaced && <NxHomeCard />}
 
         {recent.length === 0 && recentSection}
+
+        {/* 作者のドラムのゲーム DTXManiaST（作る入口と最近の曲の下、Drive・AI のカードの上。たたむと 1 行） */}
+        <GamePromoCard />
 
         <LocalStorageCard />
         <DriveHomeCard />

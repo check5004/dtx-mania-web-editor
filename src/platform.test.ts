@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectIos, detectSafari, detectWebkit, iosName, parseSafariVersion } from './platform';
+import { detectIos, detectPcOs, detectSafari, detectWebkit, iosName, parseSafariVersion } from './platform';
 
 // 実機の UA（iPad の Safari は既定で Mac と名乗る。指で触れるか＝maxTouchPoints で見分ける）
 const UA = {
@@ -14,6 +14,8 @@ const UA = {
   winEdge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
   macFirefox: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:132.0) Gecko/20100101 Firefox/132.0',
   android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
+  linuxFirefox: 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  chromebook: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
 };
 
 describe('ブラウザの判定（Safari 向けの分岐に使う）', () => {
@@ -59,5 +61,13 @@ describe('ブラウザの判定（Safari 向けの分岐に使う）', () => {
     expect(iosName(ja, true)).toBe('この iPhone の Safari は（iOS 18.4 以降で読めます）');
     expect(iosName(ja, false)).toBe(ja);
     expect(iosName("This iPad's Safari (iPadOS/Safari 18.4)", true)).toBe("This iPhone's Safari (iOS/Safari 18.4)");
+  });
+
+  it('PC の OS（DTXManiaST のダウンロードの出し分け）。iPad（Mac と名乗っても）・iPhone・Android・Chromebook は null', () => {
+    expect([UA.winChrome, UA.winEdge].map((u) => detectPcOs(u, 0))).toEqual(['windows', 'windows']);
+    expect([UA.macSafari, UA.macChrome, UA.macFirefox].map((u) => detectPcOs(u, 0))).toEqual(['mac', 'mac', 'mac']);
+    expect(detectPcOs(UA.linuxFirefox, 0)).toBe('linux');
+    expect(detectPcOs(UA.winChrome, 10)).toBe('windows');
+    expect([detectPcOs(UA.ipadSafariDesktop, 5), detectPcOs(UA.ipadChrome, 5), detectPcOs(UA.iphoneSafari26, 5), detectPcOs(UA.android, 5), detectPcOs(UA.chromebook, 0)]).toEqual([null, null, null, null, null]);
   });
 });

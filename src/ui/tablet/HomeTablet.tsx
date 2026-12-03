@@ -20,6 +20,7 @@ import { InstallCard, useInstallHint } from '../pwa/InstallCard';
 import { usePwa } from '../../store/pwa';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
+import { GamePromoCard } from '../GamePromo';
 
 const TIPS_KEY = 'dtxe.ipadTips.closed';
 
@@ -291,6 +292,7 @@ export function HomeTablet() {
           )}
         </section>
 
+        <GamePromoCard tablet />
         <LocalStorageCard tablet />
         <DriveHomeCard tablet />
         <AiHomeCard tablet />

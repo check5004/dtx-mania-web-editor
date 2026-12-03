@@ -17,8 +17,10 @@ const callsItNx = (text: string) => /(?<![A-Za-z0-9_])NX(?![A-Za-z0-9_])/.test(t
 
 /** 楯さんのゲームの名前（リポジトリの名前と同じ綴り） */
 const GAME = 'DTXManiaST';
-/** 楯さんのゲームの名前の書き違い（DTXmaniaST・dtxmaniast・DTXMania ST など）。「DTXMania style」のような語は見ない */
-const misspellsGame = (text: string) => [...text.matchAll(/DTX\s*Mania\s*ST(?![A-Za-z0-9_])/gi)].some((m) => m[0] !== GAME);
+/** 楯さんのゲームの名前の書き違い（DTXmaniaST・dtxmaniast・DTXMania ST など）。「DTXMania style」のような語と、
+ *  README の見出しへのリンク（GitHub が小文字にする #play-your-charts-in-dtxmaniast など）は見ない */
+const misspellsGame = (text: string) =>
+  [...text.replace(/(?:href="|\]\()#[^"')\s]*/g, '').matchAll(/DTX\s*Mania\s*ST(?![A-Za-z0-9_])/gi)].some((m) => m[0] !== GAME);
 
 /** 見張る物：NX と呼んでいるか、楯さんのゲームの名前を書き違えているか */
 type Check = { test: (text: string) => boolean; quick: RegExp };
@@ -119,5 +121,6 @@ describe('楯さんのゲームは DTXManiaST と書く（2026-12-03 楯さん�
     expect(['DTXManiaST', '[DTXManiaST](https://github.com/check5004/DTXManiaST/releases/latest)', 'DTXManiaST-Setup.exe', 'DTXManiaST で遊ぶ'].map(misspellsGame)).toEqual([false, false, false, false]);
     expect(['DTXmaniaST', 'dtxmaniast', 'DTXMania ST', 'DTXMANIAST', 'github.com/check5004/dtxmaniast'].map(misspellsGame)).toEqual([true, true, true, true, true]);
     expect(['DTXMania style', 'DTXMania風', 'DTXMania stores', 'DTXMania Studio'].map(misspellsGame)).toEqual([false, false, false, false]);
+    expect(['<a href="#play-your-charts-in-dtxmaniast">DTXManiaST</a>', '[DTXManiaST](#dtxmaniast作った譜面で遊ぶ)', '<a href="#x">dtxmaniast</a>'].map(misspellsGame)).toEqual([false, false, true]);
   });
 });

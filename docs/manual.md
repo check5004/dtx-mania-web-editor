@@ -8,6 +8,8 @@ DTXMania 向けの、ブラウザで動くドラム譜面エディタの、す�
 
 アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXManiaST](https://github.com/check5004/DTXManiaST)（DTX の譜面で遊べるゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
 
+ホームの作る入口と最近の曲の下には、DTXManiaST のカードも出します（v0.65.0〜）。ここで保存した曲のフォルダがそのまま遊べることと、演奏画面の写真（このエディタのデモ曲「Neon Skyline」）・特長 3 つ・ダウンロードのボタンです。ボタンは PC の OS で出し分け、Windows はインストーラーをそのまま、macOS・Linux はリリースのページを開きます。右上の「⌃」でたたむと 1 行の帯になり、このブラウザに覚えます（帯の「⌄」でひらき直せます）。iPad は小さめのカード、iPhone は押すとゲームの README を開く 1 行の札で、どちらもダウンロードは出しません（PC のゲームなので）。「くわしく」は画面の言語の方のゲームの README を開きます。中身は `src/ui/GamePromo.tsx`、写真は `scripts/readme/game-shots.mjs` でゲームの README の写真から作ります。
+
 ## 言語（日本語 / English）
 
 - 画面は日本語と US 英語を切り替えられます。初めて開いたときは英語です。
@@ -527,7 +529,7 @@ Safari（iPad）で動かなくなりやすい書き方（タップの外で音�
 
 アプリと一緒に配るライブラリの著作権の表示とライセンスは `public/THIRD-PARTY-NOTICES.txt`（公開ページにも置きます）にまとめています。依存を足した・替えたら、`npm install` のあとで `node scripts/third-party-notices.mjs` で作り直します（`npm test` の `src/thirdParty.test.ts` が、今の依存と合っているかを見張ります）。WASM の中の物（Ogg Vorbis の libvorbis・libogg など）は、そのスクリプトの `EMBEDDED` に書きます。
 
-アプリのアイコン・ファビコン・iPad の起動画面は、絵（`scripts/icon-art.mjs`）から `node scripts/make-pwa-images.mjs` で作ります。README の図（`docs/readme/*.svg`、アニメーションは CSS だけ）と画面写真（`docs/readme/shots/`）は `scripts/readme/` で作り直せます（オリジナルのデモ曲 `demo-song.mjs`、図 `make-svgs.mjs`、開発サーバーでの撮影 `shots.mjs`、iPad・iPhone を並べる `devices.mjs`、PNG を軽くする `shrink.py`。使い方は各ファイルの頭）。英語の README（README.md）は `名前.svg`・`shots/名前.png`、日本語の README（README.ja.md）は `名前.ja.svg`・`shots/名前.ja.png` を使います。図は `make-svgs.mjs` が両方の言語を一度に作り、デモ曲・撮影・並べる・軽くするは `README_LANG=ja` を付けると日本語の画面で作ります（付けなければ英語）。画面写真に実在の曲は写しません。
+アプリのアイコン・ファビコン・iPad の起動画面は、絵（`scripts/icon-art.mjs`）から `node scripts/make-pwa-images.mjs` で作ります。README の図（`docs/readme/*.svg`、アニメーションは CSS だけ）と画面写真（`docs/readme/shots/`）は `scripts/readme/` で作り直せます（オリジナルのデモ曲 `demo-song.mjs`、図 `make-svgs.mjs`、開発サーバーでの撮影 `shots.mjs`、iPad・iPhone を並べる `devices.mjs`、PNG を軽くする `shrink.py`、DTXManiaST の演奏画面をゲームの README の写真から作る `game-shots.mjs`。使い方は各ファイルの頭）。英語の README（README.md）は `名前.svg`・`shots/名前.png`、日本語の README（README.ja.md）は `名前.ja.svg`・`shots/名前.ja.png` を使います。図は `make-svgs.mjs` が両方の言語を一度に作り、デモ曲・撮影・並べる・軽くするは `README_LANG=ja` を付けると日本語の画面で作ります（付けなければ英語）。画面写真に実在の曲は写しません。
 
 GitHub Actions で自動公開したい場合は、`docs/deploy-workflow.yml` を `.github/workflows/deploy.yml` に置いて、Pages の Source を「GitHub Actions」に切り替えてください。
 
@@ -537,7 +539,7 @@ GitHub Actions で自動公開したい場合は、`docs/deploy-workflow.yml` �
 | --- | --- |
 | `src/dtx/` | DTXの解析・書き出し・文字コード・タイミング計算。DTXMania の `CDTX.cs` と同じ解釈にそろえています |
 | `src/edit/` | 配置・削除・移動・貼り付け・ヘッダ編集、小節の挿入・削除、レーンの入れ替え・左右反転の操作、小節の生成の案の入れ方（足す・置き換え・叩けない組み合わせを除く）、フラムの置き方・見つけ方 |
-| `src/platform.ts` | ブラウザの判定（iPad・WebKit・Safari とその版）。Safari 向けの分岐はここの値で行う（[docs/safari.md](safari.md)） |
+| `src/platform.ts` | ブラウザの判定（iPad・WebKit・Safari とその版、PC の OS）。Safari 向けの分岐はここの値で行う（[docs/safari.md](safari.md)）。PC の OS（`PC_OS`）は DTXManiaST のダウンロードの出し分けに使う |
 | `src/audio/` | Web Audio の再生エンジン（ループ・スロー・帯域フィルタ、Safari・iPad の音の出力の起こし方 `unlock.ts`）、内蔵キット、原曲の解析（打点・BPM推定・拍の追跡・時間伸縮）とワーカー、拍の位置と小節の頭の推定（`grid.ts`）、YouTube との自動合わせ（タブの音の聞き取り・特徴の照合）、サビを探す（曲の部分分け・サビの選び方・小節の推定。`chorus.ts`） |
 | `src/assist/` | 似た小節、テンポ合わせ、TAB補完（予測・原曲の聞こえ方・原曲との照合）、採譜からの小節の下書きの計算 |
 | `src/transcribe/` | ドラムの採譜モデル（ADTOF の ONNX を onnxruntime-web で動かすワーカー、打点の拾い方、結果の保存） |

@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  🥁 Play your charts in <b><a href="#play-your-charts-in-dtxmaniast">DTXManiaST</a></b>, a free drum game and practice app by the author of this editor (Windows, macOS and Linux).
+</p>
+
+<p align="center">
   <img src="docs/readme/shots/editor.png" alt="The editor. A 10-lane chart in the middle, the hits and spectrum of the original song to its right, and a track for each instrument below">
   <br>
   <sub>Looping the chorus of the demo song “Neon Skyline” from A to B (an original song made for this README)</sub>
@@ -206,16 +210,26 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 - In Chrome or Edge on a PC, let it remember your DTXMania folder (where the .exe is, or DTXFiles) and you can open and fix the songs in your game from a list with images, difficulties and levels. It also reads songs whose title folder is doubled, and checks for things that trouble DTXMania, such as a missing set.def or missing files. New songs can be saved into a BOX you choose. Only the folders of songs you save go to Google Drive (details in the [manual (Japanese)](docs/manual.md#dtxmania-の曲pc)).
 - If you play DTXMania on more than one PC, Google Drive can sync them. Any number of PCs works, and every PC can both make charts and play them. Charts fixed on any PC and records from any PC reach DTXMania on your other PCs, and work done at the same time is merged automatically (if the same chart was fixed in two places, the newer one is kept and the other is saved as a backup). Before you start, you can see what will happen and check your Drive space (details in the [manual (Japanese)](docs/manual.md#pc-どうしの同期google-drive)).
 
-## DTXManiaST: play your charts
+## Play your charts in DTXManiaST
 
-[DTXManiaST](https://github.com/check5004/DTXManiaST) is a free drum game and practice app for DTX charts, made by the author of this editor. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
+<p align="center">
+  <a href="https://github.com/check5004/DTXManiaST"><img src="docs/readme/game/play.webp" width="800" alt="DTXManiaST playing “Neon Skyline”: notes come down ten coloured lanes onto the judgement line, PERFECT pops up as they are hit and the combo counts up"></a>
+  <br>
+  <sub>“Neon Skyline”, the demo song of this README, played in DTXManiaST</sub>
+</p>
 
-- **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, snare rim shots and velocity are read, and the keyboard works too.
-- **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits.
+<p align="center">
+  <a href="https://github.com/check5004/DTXManiaST/releases/latest/download/DTXManiaST-Setup.exe"><img src="docs/readme/game-download.svg" alt="Download DTXManiaST for Windows (free)"></a>
+</p>
+
+[DTXManiaST](https://github.com/check5004/DTXManiaST) is a free drum game and practice app for DTX charts, made by the author of this editor. Song folders you save here play there as they are. It's a beta until version 1.0, in English and Japanese. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
+
+- **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, rim shots, cross-sticks and velocity are read, and the keyboard works too.
+- **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits. There are ten ways to practise a song, and 118 short drills that need no song.
 - **Fair timing**  Each hit is judged by when it arrived, against where the music actually is.
 - **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXManiaST can also open this editor from Config › Songs › Open Chart Editor.
 
-The Windows installer and the macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest). There's also a link to DTXManiaST at the very bottom of the app's home screen.
+The installer is for Windows (64-bit). It isn't code-signed yet, so if Windows says it protected your PC, click More info, then Run anyway. The macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest). The app's home screen has a card for DTXManiaST too.
 
 ## iPad and iPhone too
 
@@ -306,6 +320,7 @@ DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affil
 - **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en), [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en)).
 - **What you bring in**  Original songs, videos and sounds taken from other songs belong to their rights holders, so respect their rights when you share charts. The built-in kit sounds can go into shared charts as they are.
 - **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
+- **DTXManiaST pictures**  The gameplay pictures of DTXManiaST, in this README and on the app's home screen, are made from the screenshots in [DTXManiaST's README](https://github.com/check5004/DTXManiaST). The game's artwork is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (credit: DTXManiaST).
 
 If you hold rights to anything here and want it changed or removed, please open an [Issue](https://github.com/check5004/dtx-mania-web-editor/issues).
 
