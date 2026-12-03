@@ -323,6 +323,41 @@ async function readDrive(files: ReadonlyMap<string, FileSystemFileHandle>): Prom
   return null;
 }
 
+/**
+ * 1 曲のフォルダまでの途中の BOX のうち、一覧にまだ無い物（同期や保存で新しくできた DTXFiles.〜・box.def のあるフォルダ）。
+ * path は場所からのフォルダの並び（曲のフォルダも入る）。読み込みと同じく、選んだ場所そのものは BOX にしない
+ */
+export async function newBoxesAlong(root: FileSystemDirectoryHandle, rootKey: string, path: readonly string[], known: readonly LibBox[]): Promise<LibBox[]> {
+  const keys = new Set(known.map((b) => b.key));
+  const out: LibBox[] = [];
+  let dir = root;
+  let parent: string | null = null;
+  let depth = 0;
+  for (let i = 1; i < path.length; i++) {
+    const name = path[i - 1];
+    const sub = await dir.getDirectoryHandle(name).catch(() => null);
+    if (!sub) break;
+    dir = sub;
+    const key = boxKeyOf(rootKey, path.slice(0, i));
+    if (keys.has(key)) {
+      parent = key;
+      depth++;
+      continue;
+    }
+    const dot = dotBoxName(name);
+    let title: string | null = dot;
+    if (title === null) {
+      const def = await dir.getFileHandle('box.def').catch(() => null);
+      if (def) title = (await readText(def).then(boxTitleOf).catch(() => '')) || name;
+    }
+    if (title === null) continue;
+    out.push({ key, title: title || name, dirName: name, dot: dot !== null, parent, depth, root: rootKey, path: path.slice(0, i) });
+    parent = key;
+    depth++;
+  }
+  return out;
+}
+
 /** 文字の番号の順（いつも同じ順にする） */
 function byCode(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

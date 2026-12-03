@@ -1,23 +1,39 @@
-// PC どうしの同期をはじめる・設定を変える画面（同期している PC・この PC の名前・合わせる曲・一緒に合わせるもの・Drive の空き・いつ合わせるか）と、
+// PC どうしの同期を始めたあとの設定の画面（同期している PC・この PC の名前・送る曲・一緒に合わせるもの・Drive の空き・いつ合わせるか）と、
 // 「全部の曲」を選んだときの容量の警告。大きさは曲のフォルダのファイルの大きさを数える（中身は読まない）。
+// 始めるときは、同期をはじめる窓（wizard.tsx）が同じ部品（送る曲・一緒に合わせるもの・空き・警告）を使う。
 // PC は何台でもよく、役割は無い（どの PC も作れて遊べる）。Drive がまん中で、それぞれの PC が Drive と合わせる。
-import { useEffect, useMemo, useState } from 'react';
+// ほかの PC から取るのは、いつも全部（Drive にある曲は全部この PC に取る）。選ぶのは、この PC から送る曲だけ。
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { pl, tr } from '../../i18n';
 import { signIn, tokenValid, useDriveAuth } from '../../drive/auth';
 import type { LibSong } from '../../nxlib/scan';
 import { ensureNxPerm, pickNxPlace, useNxLib } from '../../nxlib/store';
 import { boxRel, boxRootKey, bytesText } from '../../nxlib/view';
-import { driveSpace, inScope, libKeyFn, measureSongs, openSyncPanel, pcsOf, previewFirst, refreshPcs, removePc, saveSettings, songKey, stopPcSync, syncNow, usePcSync, type LibKeyFn, type SongSize } from '../../sync/store';
+import { driveSpace, inScope, libKeyFn, libPathFn, measureSongs, openSyncPanel, pcsOf, refreshPcs, removePc, saveSettings, songKey, stopPcSync, syncNow, usePcSync, type LibKeyFn, type SongSize } from '../../sync/store';
+import { freeChips, freeName, twinOf } from '../../sync/names';
 import { DEFAULT_SETTINGS, type PcInfo, type SyncSettings } from '../../sync/types';
 import { toast } from '../../store/editor';
 import { confirmDialog } from '../dialogs';
 import { Icon } from '../icons';
 import { otherPcs, pcSeenText, useNow } from './common';
 
-type Draft = Pick<SyncSettings, 'pc' | 'scope' | 'boxes' | 'songs' | 'video' | 'scores' | 'scoresOnly'>;
+export type Draft = Pick<SyncSettings, 'pc' | 'scope' | 'boxes' | 'songs' | 'video' | 'scores' | 'scoresOnly' | 'importBox'>;
+
+export function draftOf(settings: SyncSettings, others: readonly PcInfo[]): Draft {
+  return {
+    pc: settings.pc || freeName(others),
+    scope: settings.scope,
+    boxes: settings.boxes,
+    songs: settings.songs,
+    video: settings.video,
+    scores: settings.scores,
+    scoresOnly: settings.scoresOnly,
+    importBox: settings.importBox,
+  };
+}
 
 /** 無料の Google Drive（15 GB） */
-const FREE_LIMIT = 16 * (1 << 30);
+export const FREE_LIMIT = 16 * (1 << 30);
 /** はじめの送信のめやす（上り 10 Mbps） */
 const UP_BPS = 10_000_000;
 
@@ -32,30 +48,15 @@ function upTime(bytes: number): string {
   return tr(`約 ${h} 時間`, `about ${h} ${pl(h, 'hour')}`);
 }
 
-function planName(limit: number): string {
+export function planName(limit: number): string {
   return limit <= FREE_LIMIT ? tr('無料 15 GB', 'free 15 GB') : bytesText(limit);
-}
-
-/** この PC の名前の例（役割でなく、PC の形・置き場所の名前） */
-function nameChips(): string[] {
-  return [tr('デスクトップ', 'Desktop'), tr('ノートPC', 'Laptop'), tr('リビングPC', 'Living room PC')];
-}
-
-const nameKey = (n: string) => n.trim().toLowerCase();
-
-/** ほかの PC と重ならない、はじめの名前（例から。全部使っていれば「PC 2」…） */
-function freeName(others: readonly PcInfo[]): string {
-  const used = new Set(others.map((p) => nameKey(p.name)));
-  const free = nameChips().find((n) => !used.has(nameKey(n)));
-  if (free) return free;
-  for (let i = 2; ; i++) if (!used.has(nameKey(`PC ${i}`))) return `PC ${i}`;
 }
 
 /** しばらく同期していない PC（一覧で薄く出す。使わなくなったなら外せる） */
 const QUIET = 30 * 86_400_000;
 
 /** 曲・BOX の場所 → Drive での並び（DTXMania の曲を読み直したら作り直す） */
-function useLibKeyFn(): LibKeyFn | null {
+export function useLibKeyFn(): LibKeyFn | null {
   const place = useNxLib((s) => s.place);
   const songs = useNxLib((s) => s.songs);
   const boxes = useNxLib((s) => s.boxes);
@@ -71,7 +72,7 @@ function useLibKeyFn(): LibKeyFn | null {
 }
 
 /** 曲のフォルダの大きさを数える（合わせる曲から先に。数えた所から出す） */
-function useSongSizes(folders: readonly LibSong[], first: (s: LibSong) => boolean, granted: boolean): Map<string, SongSize> {
+export function useSongSizes(folders: readonly LibSong[], first: (s: LibSong) => boolean, granted: boolean): Map<string, SongSize> {
   const [sizes, setSizes] = useState<Map<string, SongSize>>(() => new Map());
   useEffect(() => {
     if (!granted) return;
@@ -94,9 +95,9 @@ function useSongSizes(folders: readonly LibSong[], first: (s: LibSong) => boolea
   return sizes;
 }
 
-type Space = { limit: number | null; usage: number } | null | undefined;
+export type Space = { limit: number | null; usage: number } | null | undefined;
 
-function useDriveSpace(): Space {
+export function useDriveSpace(): Space {
   const token = useDriveAuth((a) => a.token);
   const [space, setSpace] = useState<Space>(undefined);
   useEffect(() => {
@@ -115,7 +116,7 @@ function useDriveSpace(): Space {
 }
 
 /** 合わせる曲の数と大きさ */
-interface Total {
+export interface Total {
   n: number;
   /** 大きさを数え終えた曲 */
   known: number;
@@ -149,56 +150,22 @@ function addTo(t: Total, s: LibSong, sz: SongSize | undefined) {
 }
 
 /** 送る大きさ（動画・成績を除くか。もう Drive にある分は引く） */
-function sendBytes(t: Total, video: boolean, scores: boolean): number {
+export function sendBytes(t: Total, video: boolean, scores: boolean): number {
   return Math.max(0, t.bytes - (video ? 0 : t.video) - (scores ? 0 : t.score) - t.onDrive);
 }
 
-function sizeText(t: Total): string {
+export function sizeText(t: Total): string {
   if (!t.n) return '0';
   if (!t.known) return '…';
   return `${bytesText(t.bytes)}${t.known < t.n ? '+' : ''}`;
 }
 
-export function SetupPanel() {
-  const settings = usePcSync((s) => s.settings);
+/** 送る曲の数と大きさ（作った曲・全部の曲・そのほか）と、曲・BOX の Drive での並び */
+export function useSendModel(d: Draft) {
   const songs = useNxLib((s) => s.songs);
   const boxes = useNxLib((s) => s.boxes);
-  const place = useNxLib((s) => s.place);
   const perm = useNxLib((s) => s.perm);
-  const token = useDriveAuth((a) => a.token);
-  const pcs = usePcSync(pcsOf);
-  const others = useMemo(() => otherPcs(pcs, settings), [pcs, settings]);
-  const now = useNow();
-  /** 名前を選んだ・入れた（まだなら、ほかの PC の一覧を読んだら重ならない名前にする） */
-  const [named, setNamed] = useState(!!settings.pc);
-  const [d, setD] = useState<Draft>(() => ({
-    pc: settings.pc || freeName(others),
-    scope: settings.scope,
-    boxes: settings.boxes,
-    songs: settings.songs,
-    video: settings.video,
-    scores: settings.scores,
-    scoresOnly: settings.scoresOnly,
-  }));
-  const [view, setView] = useState<'setup' | 'warn'>('setup');
-  const [pick, setPick] = useState(false);
-  const [q, setQ] = useState('');
   const keyFn = useLibKeyFn();
-  const space = useDriveSpace();
-  const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
-  const setName = (pc: string) => {
-    setNamed(true);
-    set({ pc });
-  };
-
-  // 同期している PC を Drive から読み直す（ログインしていれば。何も書かない）
-  useEffect(() => {
-    void refreshPcs();
-  }, [token]);
-  useEffect(() => {
-    if (!named) setD((x) => ({ ...x, pc: freeName(others) }));
-  }, [others, named]);
-
   // 曲のフォルダごとに 1 つ（set.def の曲は 1 フォルダに何曲もある）と、Drive での並び
   const folders = useMemo(() => {
     const seen = new Set<string>();
@@ -212,7 +179,6 @@ export function SetupPanel() {
   const keys = useMemo(() => new Map(folders.map((s) => [songKey(s), keyFn?.(s.root, s.path) ?? null])), [folders, keyFn]);
   const madeOf = (s: LibSong) => inScope(s, { ...DEFAULT_SETTINGS, ...d, scope: 'made', on: true }, keys.get(songKey(s)) ?? null) === 'all';
   const sizes = useSongSizes(folders, madeOf, perm === 'granted');
-
   const totals = useMemo(() => {
     const made = emptyTotal();
     const all = emptyTotal();
@@ -227,10 +193,7 @@ export function SetupPanel() {
     }
     return { made, all, rest };
   }, [folders, keys, sizes, d]);
-  const cur = d.scope === 'all' ? totals.all : totals.made;
-  const need = sendBytes(cur, d.video, d.scores);
-
-  // BOX と、探した曲（足す・外す）
+  // BOX（足す・外す）
   const boxList = useMemo(
     () =>
       boxes
@@ -247,6 +210,24 @@ export function SetupPanel() {
         .filter((b): b is typeof b & { lk: string } => !!b.lk),
     [boxes, keyFn, folders, keys],
   );
+  const cur = d.scope === 'all' ? totals.all : totals.made;
+  // ready：曲の Drive での並びを読み終えた（まだなら keys は全部 null）
+  return { folders, keys, totals, boxList, cur, need: sendBytes(cur, d.video, d.scores), perm, ready: keyFn !== null };
+}
+
+export type SendModel = ReturnType<typeof useSendModel>;
+
+/**
+ * この PC から送る曲：作った曲（おすすめ。足した曲・BOX）か、全部の曲（選ぶと大きさと空きを確かめる画面）。
+ * madeText・allText は、それぞれの説明を替えるとき（同期をはじめる窓）
+ */
+export function SendOptions({ d, set, m, onAll, madeText, allText, pickOpen = false }: { d: Draft; set: (p: Partial<Draft>) => void; m: SendModel; onAll: () => void; madeText?: ReactNode; allText?: ReactNode; pickOpen?: boolean }) {
+  const [pick, setPick] = useState(pickOpen);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (pickOpen) setPick(true);
+  }, [pickOpen]);
+  const { totals, folders, keys, boxList } = m;
   const found = useMemo(() => {
     const w = q.trim().toLowerCase();
     if (!w) return [];
@@ -255,13 +236,237 @@ export function SetupPanel() {
   const boxTitle = (lk: string) => boxList.find((b) => b.lk === lk)?.title ?? lk.split('/').pop() ?? lk;
   const songTitle = (lk: string) => folders.find((s) => keys.get(songKey(s)) === lk)?.title ?? lk.split('/').pop() ?? lk;
   const toggleIn = (list: string[], lk: string) => (list.includes(lk) ? list.filter((x) => x !== lk) : [...list, lk]);
+  const addButton = (
+    <button className="ps-c add" onClick={() => setPick((p) => !p)} aria-expanded={pick}>
+      {Icon.plus(12)}
+      {tr('曲・BOX を足す…', 'Add songs or BOXes…')}
+    </button>
+  );
+  const chosen = d.boxes.length + d.songs.length > 0;
+  return (
+    <>
+      <div
+        className={`ps-opt ${d.scope === 'made' ? 'on' : ''}`}
+        role="radio"
+        aria-checked={d.scope === 'made'}
+        tabIndex={0}
+        onClick={() => set({ scope: 'made' })}
+        onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && set({ scope: 'made' })}
+      >
+        <span className="ps-radio" />
+        <div className="ps-ob">
+          <span className="t">
+            {tr('このアプリで作った・直した曲', 'Songs you made or fixed in this app')}
+            <span className="rec">{tr('おすすめ', 'Recommended')}</span>
+            <span className="sz">{totals.made.n ? sizeText(totals.made) : tr('0 曲', '0 songs')}</span>
+          </span>
+          <span className="d" onClick={(e) => totals.made.n === 0 && !chosen && e.stopPropagation()}>
+            {madeText ??
+              tr(
+                `このアプリで直した・保存した曲と、足した曲・BOX（${totals.made.n} 曲）。これから作る曲も、保存すると入ります。`,
+                `Songs fixed or saved in this app, plus songs and BOXes you add (${totals.made.n} ${pl(totals.made.n, 'song')}). Songs you make from now on join when you save them.`,
+              )}
+            {!chosen && addButton}
+          </span>
+          {chosen && (
+            <div className="ps-row" style={{ marginTop: 4 }} onClick={(e) => e.stopPropagation()}>
+              {d.boxes.map((b) => (
+                <span key={`b:${b}`} className="ps-c box static">
+                  {Icon.box(12)}
+                  {tr(`${boxTitle(b)}（BOX ごと）`, `${boxTitle(b)} (whole BOX)`)}
+                  <button className="ib x" onClick={() => set({ boxes: d.boxes.filter((x) => x !== b) })} aria-label={tr('外す', 'Remove')}>
+                    {Icon.close(10)}
+                  </button>
+                </span>
+              ))}
+              {d.songs.map((x) => (
+                <span key={`s:${x}`} className="ps-c box static">
+                  {songTitle(x)}
+                  <button className="ib x" onClick={() => set({ songs: d.songs.filter((y) => y !== x) })} aria-label={tr('外す', 'Remove')}>
+                    {Icon.close(10)}
+                  </button>
+                </span>
+              ))}
+              {addButton}
+            </div>
+          )}
+          {pick && (
+            <div className="ps-pick" onClick={(e) => e.stopPropagation()}>
+              <input className="ps-field" style={{ width: '100%' }} value={q} placeholder={tr('曲名・アーティスト・フォルダで探す', 'Search by title, artist or folder')} onChange={(e) => setQ(e.target.value)} />
+              {found.length > 0 && <div className="sh">{tr('曲', 'Songs')}</div>}
+              {found.map((x) => {
+                const lk = keys.get(songKey(x))!;
+                const already = inScope(x, { ...DEFAULT_SETTINGS, ...d, songs: [], scope: 'made', on: true }, lk) === 'all';
+                return (
+                  <label key={songKey(x)}>
+                    <input type="checkbox" checked={already || d.songs.includes(lk)} disabled={already} onChange={() => set({ scope: 'made', songs: toggleIn(d.songs, lk) })} />
+                    <span className="ellipsis">
+                      {x.title || x.path[x.path.length - 1]}
+                      {x.artist && <span className="lbl"> · {x.artist}</span>}
+                    </span>
+                    <span className="n">{already ? tr('入っています', 'Included') : x.path.join('/')}</span>
+                  </label>
+                );
+              })}
+              <div className="sh">BOX</div>
+              {boxList.map((b) => (
+                <label key={b.key} style={{ paddingLeft: 7 + b.depth * 12 }}>
+                  <input type="checkbox" checked={d.boxes.includes(b.lk)} onChange={() => set({ scope: 'made', boxes: toggleIn(d.boxes, b.lk) })} />
+                  {Icon.box(12)}
+                  <span className="ellipsis">{b.title}</span>
+                  <span className="n">{tr(`${b.n} 曲`, `${b.n} ${pl(b.n, 'song')}`)}</span>
+                </label>
+              ))}
+              {boxList.length === 0 && <span className="lbl">{tr('BOX がありません', 'No BOXes')}</span>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div
+        className={`ps-opt ${d.scope === 'all' ? 'on' : ''}`}
+        role="radio"
+        aria-checked={d.scope === 'all'}
+        tabIndex={0}
+        onClick={() => d.scope !== 'all' && onAll()}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && d.scope !== 'all' && onAll()}
+      >
+        <span className="ps-radio" />
+        <div className="ps-ob">
+          <span className="t">
+            {tr('DTXMania の全部の曲', 'All your DTXMania songs')}
+            <span className="sz">
+              {totals.all.n
+                ? tr(`${totals.all.n} 曲 · ${sizeText(totals.all)}`, `${totals.all.n} ${pl(totals.all.n, 'song')} · ${sizeText(totals.all)}`)
+                : tr('0 曲', '0 songs')}
+            </span>
+          </span>
+          <span className="d">
+            {allText ??
+              tr(
+                `DTXMania の曲に入っている全部の曲（${totals.all.n} 曲）。選ぶと、大きさと Drive の空きを確かめる画面が出ます。`,
+                `Every song in your DTXMania songs (${totals.all.n}). Choosing it shows a screen to check the size against your free Drive space.`,
+              )}
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** 一緒に合わせるもの：成績とゴースト・動画・同期しない曲の成績。short は短い説明（同期をはじめる窓） */
+export function WithChecks({ d, set, m, short = false }: { d: Draft; set: (p: Partial<Draft>) => void; m: SendModel; short?: boolean }) {
+  const { totals, cur } = m;
+  return (
+    <>
+      <label className="ps-check">
+        <input type="checkbox" checked={d.scores} onChange={(e) => set({ scores: e.target.checked, ...(e.target.checked ? {} : { scoresOnly: false }) })} />
+        <span className="tx">
+          {short ? tr('成績とゴースト', 'Records and ghosts') : tr('成績とゴースト（DTXMania が書く *.score.ini・*.ghost）', 'Records and ghosts (*.score.ini, *.ghost written by DTXMania)')}
+          <small>
+            {short
+              ? tr('いい記録を残し、回数は足します', 'The better records are kept and play counts added up')
+              : tr(
+                  '合わせる曲の分。小さいファイルです。いくつの PC で遊んでも、いい記録を残して回数は足します',
+                  'For the synced songs. Small files. However many PCs you play on, the better records are kept and play counts are added up',
+                )}
+          </small>
+        </span>
+        {!short && <span className="sz">{bytesText(cur.score)}</span>}
+      </label>
+      <label className="ps-check">
+        <input type="checkbox" checked={d.video} onChange={(e) => set({ video: e.target.checked })} />
+        <span className="tx">
+          {tr('動画（BGA）も送る', 'Send videos (BGA) too')}
+          <small>{short ? tr('外すと、ほかの PC では動画なし', 'If off, other PCs play without videos') : tr('外すと動画はこの PC にだけ残り、ほかの PC では動画なしで遊びます', 'If off, videos stay only on this PC and other PCs play without them')}</small>
+        </span>
+        {!short && <span className="sz">{bytesText(cur.video)}</span>}
+      </label>
+      <label className="ps-check" style={d.scores ? undefined : { opacity: 0.5 }}>
+        <input type="checkbox" checked={d.scoresOnly && d.scores} disabled={!d.scores || d.scope === 'all'} onChange={(e) => set({ scoresOnly: e.target.checked })} />
+        <span className="tx">
+          {short ? tr('同期しない曲も、成績だけ', 'Records for the other songs too') : tr('同期しない曲も、成績だけ合わせる', 'Sync records for the other songs too')}
+          <small>
+            {d.scope === 'all'
+              ? tr('全部の曲を合わせるので、成績も全部合わせます', 'All songs are synced, so all records are too')
+              : short
+                ? tr('ほかの PC にもある曲の成績をそろえる', 'Keeps records in step for songs your other PCs also have')
+                : tr(
+                    `ほかの PC にもある曲の成績をそろえます。${totals.rest.charts.toLocaleString()} 譜面ぶん。はじめは時間がかかります`,
+                    `Keeps records in step for songs your other PCs also have. ${totals.rest.charts.toLocaleString()} ${pl(totals.rest.charts, 'chart')}. The first time takes a while`,
+                  )}
+          </small>
+        </span>
+        {!short && <span className="sz">{d.scope === 'all' ? '' : tr(`約 ${bytesText(totals.rest.score)}`, `about ${bytesText(totals.rest.score)}`)}</span>}
+      </label>
+    </>
+  );
+}
+
+/** 取り込む BOX の選び方（DTXFiles の直下と、この PC の BOX。値は DTXFiles からの並び） */
+export function useBoxOptions(current: string): { value: string; label: string }[] {
+  const boxes = useNxLib((s) => s.boxes);
+  const place = useNxLib((s) => s.place);
+  const [fn, setFn] = useState<((root: string, path: readonly string[]) => string[] | null) | null>(null);
+  useEffect(() => {
+    let live = true;
+    void libPathFn().then((f) => live && setFn(() => f));
+    return () => {
+      live = false;
+    };
+  }, [place, boxes]);
+  return useMemo(() => {
+    const out: { value: string; label: string }[] = [{ value: '', label: tr('DTXFiles の直下', 'Straight into DTXFiles') }];
+    for (const b of boxes) {
+      const lib = fn?.(boxRootKey(b), boxRel(b));
+      if (!lib?.length) continue;
+      out.push({ value: lib.join('/'), label: `${'\u3000'.repeat(b.depth)}${b.title}` });
+    }
+    if (current && !out.some((o) => o.value.toLowerCase() === current.toLowerCase())) out.push({ value: current, label: current });
+    return out;
+  }, [boxes, fn, current]);
+}
+
+/** iPad などで作った曲（Drive の BOX の外）を入れる所 */
+export function ImportBoxSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const opts = useBoxOptions(value);
+  const cur = opts.find((o) => o.value.toLowerCase() === value.toLowerCase())?.value ?? value;
+  return (
+    <select className="ps-sel" value={cur} onChange={(e) => onChange(e.target.value)} aria-label={tr('iPad などで作った曲を入れる所', 'Where songs made on an iPad and so on go')}>
+      {opts.map((o) => (
+        <option key={o.value || '-'} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** 始めたあとの設定の画面（同期をはじめる窓は wizard.tsx） */
+export function SetupPanel() {
+  const settings = usePcSync((s) => s.settings);
+  const place = useNxLib((s) => s.place);
+  const perm = useNxLib((s) => s.perm);
+  const token = useDriveAuth((a) => a.token);
+  const pcs = usePcSync(pcsOf);
+  const others = useMemo(() => otherPcs(pcs, settings), [pcs, settings]);
+  const now = useNow();
+  const [d, setD] = useState<Draft>(() => draftOf(settings, others));
+  const [view, setView] = useState<'setup' | 'warn'>('setup');
+  const [pickOpen, setPickOpen] = useState(false);
+  const space = useDriveSpace();
+  const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const m = useSendModel(d);
+
+  // 同期している PC を Drive から読み直す（ログインしていれば。何も書かない）
+  useEffect(() => {
+    void refreshPcs();
+  }, [token]);
 
   const close = () => openSyncPanel(null);
   const signedIn = !!token && tokenValid();
   const name = d.pc.trim();
-  /** 同じ名前のほかの PC（印で見分けるので同期はできる。記録で見分けにくい） */
-  const twin = name ? others.find((p) => nameKey(p.name) === nameKey(name)) : undefined;
-  const chips = nameChips().filter((n) => n === d.pc || !others.some((p) => nameKey(p.name) === nameKey(n)));
+  const twin = twinOf(name, others);
+  const chips = freeChips(d.pc, others);
 
   const forget = async (p: PcInfo) => {
     const ok = await confirmDialog({
@@ -280,15 +485,6 @@ export function SetupPanel() {
     }
   };
 
-  const next = () => {
-    const p = { ...d, pc: name };
-    if (!signedIn) {
-      // 小窓は操作の中で開く
-      void signIn({ action: 'connect' }).then((ok) => ok && void previewFirst(p));
-      return;
-    }
-    void previewFirst(p);
-  };
   const saveAndSync = () => {
     saveSettings({ ...d, pc: name });
     openSyncPanel(null);
@@ -311,13 +507,13 @@ export function SetupPanel() {
   if (view === 'warn') {
     return (
       <WarnView
-        all={totals.all}
-        made={totals.made}
+        all={m.totals.all}
+        made={m.totals.made}
         space={space}
         onBack={() => setView('setup')}
         onMade={(addBox) => {
           set({ scope: 'made' });
-          if (addBox) setPick(true);
+          if (addBox) setPickOpen(true);
           setView('setup');
         }}
         onAll={(noVideo) => {
@@ -329,12 +525,13 @@ export function SetupPanel() {
   }
 
   const free = space && space.limit !== null ? space.limit - space.usage : null;
+  const allNeed = sendBytes(m.totals.all, d.video, d.scores);
   return (
-    <div className="ps-modal" role="dialog" aria-modal="true" aria-label={tr('PC どうしの同期', 'PC sync')}>
+    <div className="ps-modal" role="dialog" aria-modal="true" aria-label={tr('PC どうしの同期の設定', 'PC sync settings')}>
       <div className="ps-mh">
         <span className="ps-mi">{Icon.cloud(20)}</span>
         <div className="grow">
-          <h2>{settings.on ? tr('PC どうしの同期の設定', 'PC sync settings') : tr('Google Drive で PC どうしを同期する', 'Sync your PCs through Google Drive')}</h2>
+          <h2>{tr('PC どうしの同期の設定', 'PC sync settings')}</h2>
           <p>
             {tr(
               'この PC の DTXMania の曲を、同じ Google アカウントの Drive を通して、ほかの PC と合わせます。PC は何台でもよく、どの PC でも作れて遊べます。ファイルごとに比べて合わせます。',
@@ -373,9 +570,9 @@ export function SetupPanel() {
             <div className="ps-sb">
               <span className="h">{tr('この PC の名前', 'Name of this PC')}</span>
               <div className="ps-row">
-                <input className="ps-field" value={d.pc} maxLength={20} onChange={(e) => setName(e.target.value)} aria-label={tr('この PC の名前', 'Name of this PC')} />
+                <input className="ps-field" value={d.pc} maxLength={20} onChange={(e) => set({ pc: e.target.value })} aria-label={tr('この PC の名前', 'Name of this PC')} />
                 {chips.map((n) => (
-                  <button key={n} className={`ps-c ${d.pc === n ? 'on' : ''}`} onClick={() => setName(n)}>
+                  <button key={n} className={`ps-c ${d.pc === n ? 'on' : ''}`} onClick={() => set({ pc: n })}>
                     {n}
                   </button>
                 ))}
@@ -403,135 +600,32 @@ export function SetupPanel() {
             <span className="ps-num">2</span>
             <div className="ps-sb">
               <span className="h">
-                {tr('合わせる曲', 'Songs to sync')}
+                {tr('この PC から送る曲', 'Songs this PC sends')}
                 {perm !== 'granted' && (
                   <button className="btn small ghost" style={{ marginLeft: 'auto' }} onClick={() => void ensureNxPerm()}>
                     {tr('許可して大きさを数える', 'Allow access to count sizes')}
                   </button>
                 )}
               </span>
-              <div
-                className={`ps-opt ${d.scope === 'made' ? 'on' : ''}`}
-                role="radio"
-                aria-checked={d.scope === 'made'}
-                tabIndex={0}
-                onClick={() => set({ scope: 'made' })}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && set({ scope: 'made' })}
-              >
-                <span className="ps-radio" />
-                <div className="ps-ob">
-                  <span className="t">
-                    {tr('作った曲', 'Songs you made')}
-                    <span className="rec">{tr('おすすめ', 'Recommended')}</span>
-                    <span className="sz">{sizeText(totals.made)}</span>
-                  </span>
-                  <span className="d">
-                    {tr(
-                      `このアプリで直した・保存した曲と、足した曲・BOX（${totals.made.n} 曲）。これから作る曲も、保存すると入ります。`,
-                      `Songs fixed or saved in this app, plus songs and BOXes you add (${totals.made.n} ${pl(totals.made.n, 'song')}). Songs you make from now on join when you save them.`,
-                    )}
-                  </span>
-                  <div className="ps-row" style={{ marginTop: 4 }} onClick={(e) => e.stopPropagation()}>
-                    {d.boxes.map((b) => (
-                      <span key={`b:${b}`} className="ps-c box static">
-                        {Icon.box(12)}
-                        {tr(`${boxTitle(b)}（BOX ごと）`, `${boxTitle(b)} (whole BOX)`)}
-                        <button className="ib x" onClick={() => set({ boxes: d.boxes.filter((x) => x !== b) })} aria-label={tr('外す', 'Remove')}>
-                          {Icon.close(10)}
-                        </button>
-                      </span>
-                    ))}
-                    {d.songs.map((s) => (
-                      <span key={`s:${s}`} className="ps-c box static">
-                        {songTitle(s)}
-                        <button className="ib x" onClick={() => set({ songs: d.songs.filter((x) => x !== s) })} aria-label={tr('外す', 'Remove')}>
-                          {Icon.close(10)}
-                        </button>
-                      </span>
-                    ))}
-                    <button className="ps-c add" onClick={() => setPick((p) => !p)} aria-expanded={pick}>
-                      {Icon.plus(12)}
-                      {tr('曲・BOX を足す…', 'Add songs or BOXes…')}
-                    </button>
-                  </div>
-                  {pick && (
-                    <div className="ps-pick" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        className="ps-field"
-                        style={{ width: '100%' }}
-                        value={q}
-                        placeholder={tr('曲名・アーティスト・フォルダで探す', 'Search by title, artist or folder')}
-                        onChange={(e) => setQ(e.target.value)}
-                      />
-                      {found.length > 0 && <div className="sh">{tr('曲', 'Songs')}</div>}
-                      {found.map((s) => {
-                        const lk = keys.get(songKey(s))!;
-                        const already =
-                          inScope(
-                            s,
-                            {
-                              ...DEFAULT_SETTINGS,
-                              ...d,
-                              songs: [],
-                              scope: 'made',
-                              on: true,
-                            },
-                            lk,
-                          ) === 'all';
-                        return (
-                          <label key={songKey(s)}>
-                            <input type="checkbox" checked={already || d.songs.includes(lk)} disabled={already} onChange={() => set({ songs: toggleIn(d.songs, lk) })} />
-                            <span className="ellipsis">
-                              {s.title || s.path[s.path.length - 1]}
-                              {s.artist && <span className="lbl"> · {s.artist}</span>}
-                            </span>
-                            <span className="n">{already ? tr('入っています', 'Included') : s.path.join('/')}</span>
-                          </label>
-                        );
-                      })}
-                      <div className="sh">BOX</div>
-                      {boxList.map((b) => (
-                        <label key={b.key} style={{ paddingLeft: 7 + b.depth * 12 }}>
-                          <input type="checkbox" checked={d.boxes.includes(b.lk)} onChange={() => set({ boxes: toggleIn(d.boxes, b.lk) })} />
-                          {Icon.box(12)}
-                          <span className="ellipsis">{b.title}</span>
-                          <span className="n">{tr(`${b.n} 曲`, `${b.n} ${pl(b.n, 'song')}`)}</span>
-                        </label>
-                      ))}
-                      {boxList.length === 0 && <span className="lbl">{tr('BOX がありません', 'No BOXes')}</span>}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div
-                className={`ps-opt ${d.scope === 'all' ? 'on' : ''}`}
-                role="radio"
-                aria-checked={d.scope === 'all'}
-                tabIndex={0}
-                onClick={() => d.scope !== 'all' && setView('warn')}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && d.scope !== 'all' && setView('warn')}
-              >
-                <span className="ps-radio" />
-                <div className="ps-ob">
-                  <span className="t">
-                    {tr('全部の曲', 'All songs')}
-                    <span className="sz">{sizeText(totals.all)}</span>
-                  </span>
-                  <span className="d">
-                    {tr(
-                      `DTXMania の曲に入っている全部の曲（${totals.all.n} 曲）。選ぶと、大きさと Drive の空きを確かめる画面が出ます。`,
-                      `Every song in your DTXMania songs (${totals.all.n}). Choosing it shows a screen to check the size against your free Drive space.`,
-                    )}
-                  </span>
-                  {free !== null && totals.all.known > 0 && sendBytes(totals.all, d.video, d.scores) > free && (
-                    <span className="d bad">
-                      {Icon.warn(12)}
-                      {space && space.limit !== null && space.limit <= FREE_LIMIT && sendBytes(totals.all, d.video, d.scores) > space.limit
-                        ? tr('無料の Google Drive（15 GB）には入りません', "Won't fit in free Google Drive (15 GB)")
-                        : tr('Drive の空きに入りません', "Won't fit in your free Drive space")}
-                    </span>
-                  )}
-                </div>
+              <span className="lbl">
+                {tr(
+                  'ほかの PC から取るのは、いつも全部です（Drive にある曲は、全部この PC の DTXMania に取ってきます）。選ぶのは、この PC から送る曲だけです。',
+                  'Getting from your other PCs is always everything (every song on Drive comes into DTXMania on this PC). You only choose what this PC sends.',
+                )}
+              </span>
+              <SendOptions d={d} set={set} m={m} onAll={() => setView('warn')} pickOpen={pickOpen} />
+              {free !== null && m.totals.all.known > 0 && d.scope === 'all' && allNeed > free && (
+                <span className="d warn">
+                  {Icon.warn(12)}
+                  {space && space.limit !== null && space.limit <= FREE_LIMIT && allNeed > space.limit
+                    ? tr('無料の Google Drive（15 GB）には入りません', "Won't fit in free Google Drive (15 GB)")
+                    : tr('Drive の空きに入りません', "Won't fit in your free Drive space")}
+                </span>
+              )}
+              <div className="ps-row ps-import">
+                <span className="lbl">{tr('iPad などで作って Drive に送った曲（Drive の BOX の外）は', 'Songs made on an iPad and so on and sent to Drive (outside any BOX on Drive) go into')}</span>
+                <ImportBoxSelect value={d.importBox} onChange={(v) => set({ importBox: v })} />
+                <span className="lbl">{tr('に入れます', '')}</span>
               </div>
             </div>
           </div>
@@ -540,51 +634,7 @@ export function SetupPanel() {
             <span className="ps-num">3</span>
             <div className="ps-sb">
               <span className="h">{tr('一緒に合わせるもの', 'Also sync')}</span>
-              <label className="ps-check">
-                <input
-                  type="checkbox"
-                  checked={d.scores}
-                  onChange={(e) =>
-                    set({
-                      scores: e.target.checked,
-                      ...(e.target.checked ? {} : { scoresOnly: false }),
-                    })
-                  }
-                />
-                <span className="tx">
-                  {tr('成績とゴースト（DTXMania が書く *.score.ini・*.ghost）', 'Records and ghosts (*.score.ini, *.ghost written by DTXMania)')}
-                  <small>
-                    {tr(
-                      '合わせる曲の分。小さいファイルです。いくつの PC で遊んでも、いい記録を残して回数は足します',
-                      'For the synced songs. Small files. However many PCs you play on, the better records are kept and play counts are added up',
-                    )}
-                  </small>
-                </span>
-                <span className="sz">{bytesText(cur.score)}</span>
-              </label>
-              <label className="ps-check">
-                <input type="checkbox" checked={d.video} onChange={(e) => set({ video: e.target.checked })} />
-                <span className="tx">
-                  {tr('動画（BGA）も送る', 'Send videos (BGA) too')}
-                  <small>{tr('外すと動画はこの PC にだけ残り、ほかの PC では動画なしで遊びます', 'If off, videos stay only on this PC and other PCs play without them')}</small>
-                </span>
-                <span className="sz">{bytesText(cur.video)}</span>
-              </label>
-              <label className="ps-check" style={d.scores ? undefined : { opacity: 0.5 }}>
-                <input type="checkbox" checked={d.scoresOnly && d.scores} disabled={!d.scores || d.scope === 'all'} onChange={(e) => set({ scoresOnly: e.target.checked })} />
-                <span className="tx">
-                  {tr('同期しない曲も、成績だけ合わせる', 'Sync records for the other songs too')}
-                  <small>
-                    {d.scope === 'all'
-                      ? tr('全部の曲を合わせるので、成績も全部合わせます', 'All songs are synced, so all records are too')
-                      : tr(
-                          `ほかの PC にもある曲の成績をそろえます。${totals.rest.charts.toLocaleString()} 譜面ぶん。はじめは時間がかかります`,
-                          `Keeps records in step for songs your other PCs also have. ${totals.rest.charts.toLocaleString()} ${pl(totals.rest.charts, 'chart')}. The first time takes a while`,
-                        )}
-                  </small>
-                </span>
-                <span className="sz">{d.scope === 'all' ? '' : tr(`約 ${bytesText(totals.rest.score)}`, `about ${bytesText(totals.rest.score)}`)}</span>
-              </label>
+              <WithChecks d={d} set={set} m={m} />
             </div>
           </div>
 
@@ -597,7 +647,7 @@ export function SetupPanel() {
                   <span className="lbl">{tr(`${planName(space.limit)}（Gmail・Google フォトと共有）`, `${planName(space.limit)} (shared with Gmail and Google Photos)`)}</span>
                 )}
               </span>
-              <SpaceBar space={space} need={need} newLabel={tr('この同期', 'This sync')} onSignIn={() => void signIn({ action: 'connect' })} />
+              <SpaceBar space={space} need={m.need} newLabel={tr('この同期', 'This sync')} onSignIn={() => void signIn({ action: 'connect' })} />
             </div>
           </div>
 
@@ -623,35 +673,16 @@ export function SetupPanel() {
       )}
 
       <div className="ps-foot">
-        {settings.on ? (
-          <>
-            <button className="btn ghost" onClick={() => void stop()}>
-              {tr('同期をやめる…', 'Stop syncing…')}
-            </button>
-            <span className="lbl">{tr('変えた設定は、次の同期から使います。', 'Changed settings apply from the next sync.')}</span>
-            <button className="btn ghost" onClick={close}>
-              {tr('閉じる', 'Close')}
-            </button>
-            <button className="btn primary" disabled={!place || !name} onClick={saveAndSync}>
-              {tr('保存して同期', 'Save and sync')}
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="lbl">
-              {tr(
-                'ほかの PC も、それぞれここから始めます（何台でも）。Drive にある曲とこの PC の曲を比べて、始める前に何が起きるかを見せます。',
-                'Start here on each of your other PCs too (any number). The songs on Drive and on this PC are compared, and you see what will happen before anything starts.',
-              )}
-            </span>
-            <button className="btn ghost" onClick={close}>
-              {tr('やめる', 'Cancel')}
-            </button>
-            <button className="btn primary" disabled={!place || !name} onClick={next}>
-              {signedIn ? tr('次へ：何が起きるか見る', 'Next: see what will happen') : tr('Google Drive にログインして次へ', 'Sign in to Google Drive and continue')}
-            </button>
-          </>
-        )}
+        <button className="btn ghost" onClick={() => void stop()}>
+          {tr('同期をやめる…', 'Stop syncing…')}
+        </button>
+        <span className="lbl">{tr('変えた設定は、次の同期から使います。', 'Changed settings apply from the next sync.')}</span>
+        <button className="btn ghost" onClick={close}>
+          {tr('閉じる', 'Close')}
+        </button>
+        <button className="btn primary" disabled={!place || !name} onClick={saveAndSync}>
+          {tr('保存して同期', 'Save and sync')}
+        </button>
       </div>
     </div>
   );
@@ -661,7 +692,7 @@ export function SetupPanel() {
  * 同期している PC：この PC ⇄ Google Drive ⇄ ほかの PC（何台でも）。Drive がまん中で、どの PC も同じ。
  * ほかの PC は前の同期の新しい順。使わなくなった PC は × で一覧から外せる
  */
-function PcHub({ me, others, now, signedIn, onForget }: { me: string; others: readonly PcInfo[]; now: number; signedIn: boolean; onForget: (p: PcInfo) => void }) {
+export function PcHub({ me, others, now, signedIn, onForget }: { me: string; others: readonly PcInfo[]; now: number; signedIn: boolean; onForget: (p: PcInfo) => void }) {
   return (
     <div className="ps-hub">
       <div className="ps-hub-row">
@@ -714,7 +745,7 @@ function PcHub({ me, others, now, signedIn, onForget }: { me: string; others: re
 }
 
 /** Drive の空きの帯（使っている・この同期・空き。入らなければ赤） */
-function SpaceBar({ space, need, newLabel, onSignIn, big }: { space: Space; need: number; newLabel: string; onSignIn: () => void; big?: boolean }) {
+export function SpaceBar({ space, need, newLabel, onSignIn, big }: { space: Space; need: number; newLabel: string; onSignIn: () => void; big?: boolean }) {
   if (space === undefined) return <span className="lbl">{tr('Drive の空きを読んでいます…', 'Reading your free Drive space…')}</span>;
   if (space === null)
     return (
@@ -768,7 +799,7 @@ function SpaceBar({ space, need, newLabel, onSignIn, big }: { space: Space; need
 }
 
 /** 「全部の曲」を選んだ：大きさと空きを比べて、入らなければ止める */
-function WarnView({ all, made, space, onBack, onMade, onAll }: { all: Total; made: Total; space: Space; onBack: () => void; onMade: (addBox: boolean) => void; onAll: (noVideo: boolean) => void }) {
+export function WarnView({ all, made, space, onBack, onMade, onAll }: { all: Total; made: Total; space: Space; onBack: () => void; onMade: (addBox: boolean) => void; onAll: (noVideo: boolean) => void }) {
   const [ack, setAck] = useState(false);
   const need = sendBytes(all, true, true);
   const needNoVideo = sendBytes(all, false, true);
@@ -892,7 +923,9 @@ function WarnView({ all, made, space, onBack, onMade, onAll }: { all: Total; mad
             <span className="t">
               {tr('作った曲だけにする', 'Only songs you made')}
               {over && <span className="rec">{tr('おすすめ', 'Recommended')}</span>}
-              <span className="sz">{tr(`${sizeText(made)} · ${made.n} 曲`, `${sizeText(made)} · ${made.n} ${pl(made.n, 'song')}`)}</span>
+              <span className="sz">
+                {made.n ? tr(`${sizeText(made)} · ${made.n} 曲`, `${sizeText(made)} · ${made.n} ${pl(made.n, 'song')}`) : tr('0 曲', '0 songs')}
+              </span>
             </span>
             <span className="d">
               {tr('このアプリで直した・保存した曲と、足した曲・BOX。あとから BOX ごと足せます。', 'Songs fixed or saved in this app, plus songs and BOXes you add. You can add whole BOXes later.')}

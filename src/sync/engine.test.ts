@@ -6,7 +6,7 @@ import { MemDirHandle, now, tick } from './memfs.testutil';
 
 const { setDriveAuth } = await import('../drive/api');
 const { forgetRoot, parseLink } = await import('../drive/sync');
-const { runSync, restoreBackup, stopSong, listPcs, forgetPc, dropRemovedSong } = await import('./engine');
+const { runSync, restoreBackup, stopSong, listPcs, forgetPc, dropRemovedSong, driveOverview } = await import('./engine');
 const { DEFAULT_SETTINGS, emptyState } = await import('./types');
 type LibAccess = import('./engine').LibAccess;
 type LibSongRef = import('./engine').LibSongRef;
@@ -337,6 +337,27 @@ describe('PC どうしの同期（2 台で）', () => {
     await sync(play);
     expect(play.root.read('オリジナル/Paper Moon/paper.dtx')).toBe('#TITLE Paper Moon');
     expect(drive.byPath(`${LIB}/オリジナル/Paper Moon/paper.dtx`)).toBeTruthy();
+  });
+
+  it('同期をはじめる窓の Drive の様子：同期している PC と曲（並び・大きさ・BOX の外の曲。何も書かない）', async () => {
+    // まだ何も無い Drive（フォルダも作らない）
+    expect(await driveOverview()).toEqual({ pcs: [], songs: [] });
+    expect(drive.files.size).toBe(0);
+    const make = pc('デスクトップ');
+    makeSong(make);
+    await sync(make);
+    const root = drive.byPath('DTX Web Editor')!;
+    const ipad = drive.add({ name: 'Paper Moon', parents: [root.id], appProperties: { dtxe: 'song' }, description: JSON.stringify({ t: 'Paper Moon', a: 'iPad', s: 12 }) });
+    drive.add({ name: 'paper.dtx', parents: [ipad.id], content: new TextEncoder().encode('#TITLE Paper Moon') });
+    const before = JSON.stringify([...drive.files.values()]);
+    const ov = await driveOverview();
+    expect(JSON.stringify([...drive.files.values()])).toBe(before);
+    expect(ov.pcs.map((p) => p.name)).toEqual(['デスクトップ']);
+    const byName = new Map(ov.songs.map((s) => [s.name, s]));
+    expect(byName.get('Neon Skyline')?.lib).toEqual(['オリジナル', 'Neon Skyline']);
+    expect(byName.get('Neon Skyline')?.title).toBe('Neon Skyline');
+    expect(byName.get('Neon Skyline')?.bytes).toBeGreaterThan(0);
+    expect(byName.get('Paper Moon')).toEqual({ id: ipad.id, name: 'Paper Moon', title: 'Paper Moon', lib: null, bytes: 12 });
   });
 
   it('開いている曲は、この PC の譜面を書きかえない（成績は合わせる）', async () => {

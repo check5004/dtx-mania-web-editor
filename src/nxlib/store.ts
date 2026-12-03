@@ -17,7 +17,7 @@ import { checkBgm } from './bgmListen';
 import { deepCheck, dirAt } from './check';
 import { clearNxLib, loadKv, loadList, loadPlace, loadThumbs, pruneThumbs, saveKv, saveList, savePlace, saveThumb, type NxExtra, type NxPlace } from './db';
 import { dtxPathsOf, relDtxPath } from './parse';
-import { boxKeyOf, chartsSig, markDuplicates, scanLibrary, songIdOf, type LibBox, type LibSong, type ScanRoot } from './scan';
+import { boxKeyOf, chartsSig, markDuplicates, newBoxesAlong, scanLibrary, songIdOf, type LibBox, type LibSong, type ScanRoot } from './scan';
 import { bgmOf, canSeparate, rootSpecs, topChart, type NxFilter, type NxSort } from './view';
 import { loadNxView, saveNxView } from './viewPrefs';
 
@@ -459,7 +459,8 @@ export async function rescanNx(o: { full?: boolean } = {}): Promise<void> {
       pruneBgm(ids);
     }
     void refreshDrafts();
-    if (!r.stopped && songs.length === 0 && roots.length) {
+    // 曲が 0：ゲームのフォルダか DTXFiles なら入れたばかりの DTXMania（一覧で、同期で取ってくる道を出す）。ほかのフォルダなら選び間違いかもしれない
+    if (!r.stopped && songs.length === 0 && roots.length && place.kind !== 'game' && !/^dtxfiles$/i.test(place.name)) {
       toast(tr('曲が見つかりませんでした。DTXMania のフォルダ（.exe のある所）か DTXFiles を選んでください', 'No songs were found. Choose the DTXMania folder (where its .exe is) or DTXFiles'), 'warn', 8000);
     }
   } catch (e) {
@@ -540,9 +541,15 @@ export async function refreshNxFolder(rootKey: string, rel: readonly string[]): 
   // 読んでいる間に一覧が変わっていることがある（ほかの曲のフォルダも読み直した・同期で曲が増えた）：今の一覧に足す
   // （読む前の一覧に足すと、あいだに読み直したほかの曲が前のままに戻る。同期で取った曲が一覧から消えてしまう）
   if (get().place !== place) return;
+  // 同期で取った曲が、この PC にまだ無かった BOX に入ったとき：その BOX も一覧に足す（左の BOX に出す）
+  const added = await newBoxesAlong(root!, rootKey, path, get().boxes).catch(() => []);
+  if (get().place !== place) return;
   const cur = get();
+  const curKeys = new Set(cur.boxes.map((b) => b.key));
+  const more = added.filter((b) => !curKeys.has(b.key));
+  const boxes = more.length ? [...cur.boxes, ...more].sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0)) : cur.boxes;
   // この曲のフォルダが入っている BOX（外から順に）
-  const boxKeys = new Set(cur.boxes.map((b) => b.key));
+  const boxKeys = new Set(boxes.map((b) => b.key));
   const box: string[] = [];
   for (let i = 1; i < path.length; i++) {
     const k = boxKeyOf(rootKey, path.slice(0, i));
@@ -552,8 +559,8 @@ export async function refreshNxFolder(rootKey: string, rel: readonly string[]): 
   const fresh = r.songs.map((s) => ({ ...s, id: songIdOf(rootKey, path, s.block), path, box, doubled: old?.doubled ?? false }));
   const songs = [...cur.songs.filter((s) => !s.id.startsWith(prefix)), ...fresh].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   markDuplicates(songs);
-  set({ songs });
-  await saveList({ at: cur.at || Date.now(), songs, boxes: cur.boxes, folders: cur.folders });
+  set(boxes === cur.boxes ? { songs } : { songs, boxes });
+  await saveList({ at: cur.at || Date.now(), songs, boxes, folders: cur.folders });
   void refreshDrafts();
   // 変わった曲だけ点検し直す
   const run = scanRun;

@@ -14,7 +14,7 @@ import type { LibSong } from '../nxlib/scan';
 import { dropNxFolder, ensureNxPerm, nxPlaceOf, refreshNxFolder, rootDirOf, useNxLib } from '../nxlib/store';
 import { outsideRel, rootSpecs } from '../nxlib/view';
 import { toast, useEditor } from '../store/editor';
-import { forgetPc, libKey, listPcs, restoreBackup, resumeSong, runSync, stopSong, type LibAccess, type LibSongRef } from './engine';
+import { driveOverview, forgetPc, libKey, listPcs, restoreBackup, resumeSong, runSync, stopSong, type DriveOverview, type LibAccess, type LibSongRef } from './engine';
 import { VIDEO_FILE, kindOf } from './kind';
 import { holdLock, lockHeld, withSyncLock } from './lock';
 import { addRun, type LogEntry } from './runlog';
@@ -45,13 +45,18 @@ export interface PcSyncState {
   progress: SyncProgressInfo | null;
   /** 次に 5 分ごとの同期をする時刻 */
   next: number;
-  /** 初めての同期の下見（画面 5） */
+  /** 初めての同期の下見（同期をはじめる窓の 4 段目） */
   preview: RunReport | null;
   previewing: boolean;
-  /** 開いている画面 */
-  panel: null | 'setup' | 'first' | 'log';
+  /** 開いている画面（wizard：同期をはじめる窓。setup：始めたあとの設定） */
+  panel: null | 'wizard' | 'setup' | 'log';
   /** 設定の画面・下見で Drive から読んだ、同期している PC（同期すると記録の state.pcs を使う） */
   pcsLive: PcInfo[] | null;
+  /** 同期をはじめる窓で読んだ Drive の様子（同期している PC と曲）と、どのアカウントの物か */
+  overview: DriveOverview | null;
+  overviewFor: string;
+  overviewBusy: boolean;
+  overviewError: string;
 }
 
 /** localStorage の設定（まだ無い・読めないときは null） */
@@ -81,6 +86,10 @@ export const usePcSync = create<PcSyncState>(() => ({
   previewing: false,
   panel: null,
   pcsLive: null,
+  overview: null,
+  overviewFor: '',
+  overviewBusy: false,
+  overviewError: '',
 }));
 
 const NO_PCS: PcInfo[] = [];
@@ -97,6 +106,36 @@ export async function refreshPcs(): Promise<void> {
     set({ pcsLive: await listPcs() });
   } catch {
     // 読めなければ、前に読んだ一覧のまま
+  }
+}
+
+/** 読んでいる間に、もう一度読むよう頼まれた（ログインし直した・アカウントを変えた） */
+let overviewAgain = false;
+
+/**
+ * Drive の様子（同期している PC と曲）を読む（同期をはじめる窓。ログインしていれば。何も書かない）。
+ * 読んでいる間にログインし直した・アカウントを変えたら、読み直してから残す（アカウントの名前はトークンより少しあとに来る）
+ */
+export async function loadDriveOverview(): Promise<void> {
+  if (!tokenValid()) return;
+  if (get().overviewBusy) {
+    overviewAgain = true;
+    return;
+  }
+  set({ overviewBusy: true, overviewError: '' });
+  try {
+    for (let i = 0; i < 3; i++) {
+      overviewAgain = false;
+      const token = useDriveAuth.getState().token;
+      const ov = await driveOverview();
+      if (i < 2 && (overviewAgain || useDriveAuth.getState().token !== token)) continue;
+      set({ overview: ov, overviewFor: useDriveAuth.getState().email, pcsLive: ov.pcs });
+      return;
+    }
+  } catch (e) {
+    set({ overviewError: errText(e) });
+  } finally {
+    set({ overviewBusy: false });
   }
 }
 
@@ -556,17 +595,21 @@ export function openSyncPanel(panel: PcSyncState['panel']) {
   set({ panel });
 }
 
-/** 設定の画面の「次へ」：設定を残して、何が起きるかを下見する（まだ何も書かない） */
+/** 同期をはじめる窓の「次へ」：設定を残して、何が起きるかを下見する（まだ何も書かない） */
 export async function previewFirst(p: Partial<SyncSettings>): Promise<void> {
   saveSettings({ ...p, pcId: (storedSettings() ?? get().settings).pcId || newPcId() });
-  set({ panel: 'first', preview: null, previewing: true, error: '' });
+  set({ preview: null, previewing: true, error: '' });
   try {
     await reload();
+    // 一覧を読み終えていない曲を「無い」と間違えない
+    if (!(await scanDone())) throw new Error(tr('DTXMania の曲をまだ読んでいます。読み終えてから、もう一度押してください', 'Still reading your DTXMania songs. Press again when it finishes'));
     const lib = await libAccess();
     if (!lib) throw new Error(tr('DTXMania のフォルダを選んでください', 'Choose the DTXMania folder first'));
     const st = get();
-    // 下見は記録を書きかえないように写しで
-    const state: SyncState = JSON.parse(JSON.stringify(st.state));
+    // 下見は記録を書きかえないように写しで（別の Google アカウントにしたなら、同期のときと同じく記録は初めから）
+    const account = useDriveAuth.getState().email;
+    const base = st.state.account && account && st.state.account !== account ? emptyState(account) : st.state;
+    const state: SyncState = JSON.parse(JSON.stringify(base));
     const rep = await runSync({ settings: { ...st.settings, on: true }, lib, state, why: 'first', dry: true, progress: (pr) => set({ progress: pr }) });
     set({ preview: rep, ...(state.pcs ? { pcsLive: state.pcs } : {}) });
   } catch (e) {
@@ -576,13 +619,17 @@ export async function previewFirst(p: Partial<SyncSettings>): Promise<void> {
   }
 }
 
-/** 初めての同期の画面の「同期を始める」：答え（おすすめのまま・変えた物）を入れて同期する */
-export async function startFirst(answers: Record<string, string>): Promise<void> {
-  set({ panel: null, preview: null });
+/**
+ * 同期をはじめる窓の「同期を始める」：答え（おすすめのまま・変えた物）を入れて同期する。終わったら、その同期の記録
+ * （始められなかったら null。窓を閉じていたら、終わったことを知らせる）
+ */
+export async function startFirst(answers: Record<string, string>): Promise<RunReport | null> {
+  set({ preview: null });
   saveSettings({ on: true });
   // 答えは、順番を取って記録を読み直してから入れる
   const rep = await enqueue({ why: 'first', answers });
-  if (rep && !rep.error) toast(tr('PC どうしの同期を始めました。記録は上の帯から見られます', 'PC sync has started. See the log from the bar at the top'), 'ok', 6000);
+  if (rep && !rep.error && get().panel !== 'wizard') toast(tr('PC どうしの同期を始めました。記録は上の帯から見られます', 'PC sync has started. See the log from the bar at the top'), 'ok', 6000);
+  return rep;
 }
 
 /** 同期をやめる（Drive の物とこの PC の曲はそのまま。また始めれば続きから） */
@@ -732,6 +779,13 @@ export async function libKeyFn(): Promise<LibKeyFn | null> {
     const l = lib.libPath(root, path);
     return l ? libKey(l) : null;
   };
+}
+
+/** 曲・BOX の場所 → Drive での並び（元の綴り）。DTXMania の曲がまだなら null */
+export type LibPathFn = (root: string, path: readonly string[]) => string[] | null;
+export async function libPathFn(): Promise<LibPathFn | null> {
+  const lib = await libAccess();
+  return lib ? (root, path) => lib.libPath(root, path) : null;
 }
 
 /** 曲の Drive での並び（小文字。設定の boxes・songs と比べる） */

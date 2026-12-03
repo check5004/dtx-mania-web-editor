@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { pl, tr } from '../i18n';
 import { checkDriveSongs, cleanDriveJunk, connectDrive, openFromDrive, pullNow, pushNow, timeText, useDriveSync } from '../app/driveActions';
 import { canRedirect, loadGis, setPrefs, signOut, useDriveAuth } from '../drive/auth';
+import { supportsDirectWrite } from '../fs/folder';
+import { usePcSync } from '../sync/store';
 import { confirmDialog } from './dialogs';
 import { privacyUrl } from './HomeLinks';
 import { Icon } from './icons';
@@ -21,28 +23,87 @@ export function PrivacyLine() {
   );
 }
 
-/** ホームの「Google Drive」：つなぐ・Drive から開く・PC どうしの同期の 1 行 */
+/**
+ * ホームの「Google Drive」。PC の Chrome・Edge では、PC どうしの同期の行を上（主）に、1 曲ずつ送る・開くを下に置く。
+ * ほかの端末（Safari・Firefox・iPad・スマホ）は、つなぐ・Drive から開くと、同期は PC の Chrome・Edge で使えるという点線の行
+ */
 export function DriveHomeCard({ tablet = false }: { tablet?: boolean }) {
   const connected = useDriveAuth((s) => s.connected);
   const email = useDriveAuth((s) => s.email);
   const signingIn = useDriveAuth((s) => s.signingIn);
+  const syncOn = usePcSync((s) => s.settings.on);
   // 押したときにすぐ小窓を開けるよう、ログインの部品を先に読む
   useEffect(() => {
     void loadGis();
   }, []);
   const btn = tablet ? 't-btn' : 'btn small';
+  const account = <span className="lbl ellipsis">{connected ? email || tr('つないでいます', 'Connected') : tr('つないでいません', 'Not connected')}</span>;
+  if (!tablet && supportsDirectWrite()) {
+    return (
+      <section className="local-card drive-card wz-dc" aria-label="Google Drive">
+        <div className="local-head">
+          <span className="local-i drive-i">{Icon.cloud(18)}</span>
+          <span className="local-title">
+            <b>Google Drive</b>
+            {account}
+          </span>
+        </div>
+        <PcSyncHomeRow />
+        <div className="ps-home-row sub">
+          <span className="ps-hr-i">{Icon.cloud(15)}</span>
+          <span className="ps-hr-t">
+            <b>{syncOn ? tr('1 曲ずつ開く', 'Open one song at a time') : tr('1 曲ずつ送る・開く', 'Send and open one song at a time')}</b>
+            <span className="lbl">
+              {syncOn
+                ? tr('DTXMania にある曲は、DTXMania の曲を開きます。iPad などで作った曲も、同期で DTXMania に入ります。', 'Songs in DTXMania open from DTXMania. Songs made on an iPad and so on come into DTXMania by syncing too.')
+                : connected
+                  ? tr(
+                      '保存すると、曲を音ごと Drive にも送ります（まだ保存していない続きも 1 分ごとに）。ほかの iPad・PC では「Drive から開く」で続きを開けます。',
+                      'Saving also sends the song with its audio to Drive (and unsaved work every minute). On another iPad or PC, continue with "Open from Drive".',
+                    )
+                  : tr('保存した曲を音ごと Drive にも送り、iPad・スマホ・ほかの PC で続きを開けます。', 'Saved songs go to Drive with their audio, so you can continue on an iPad, a phone or another PC.')}
+            </span>
+          </span>
+          {connected ? (
+            <button className="btn small" onClick={() => openFromDrive()}>
+              {tr('Drive から開く', 'Open from Drive')}
+            </button>
+          ) : (
+            <button className="btn small" disabled={signingIn} onClick={() => connectDrive()}>
+              {tr('Google Drive につなぐ', 'Connect Google Drive')}
+            </button>
+          )}
+        </div>
+        {!connected && (
+          <p className="lbl local-body local-foot">
+            {tr('どちらも、Drive に「DTX Web Editor」フォルダを作り、このアプリが作った物だけを読み書きします。', 'Both make a "DTX Web Editor" folder on Drive and only read and write what this app made.')}{' '}
+            <a href={privacyUrl('google')} target="_blank" rel="noreferrer">
+              {tr('データの扱い', 'How your data is handled')}
+            </a>
+          </p>
+        )}
+      </section>
+    );
+  }
   return (
-    <section className={`local-card drive-card ${tablet ? 't' : ''}`} aria-label="Google Drive">
+    <section className={`local-card drive-card wz-dc ${tablet ? 't' : ''}`} aria-label="Google Drive">
       <div className="local-head">
         <span className="local-i drive-i">{Icon.cloud(tablet ? 22 : 18)}</span>
         <span className="local-title">
           <b>Google Drive</b>
-          <span className="lbl ellipsis">{connected ? email || tr('つないでいます', 'Connected') : tr('つないでいません', 'Not connected')}</span>
+          {account}
         </span>
-        {connected && (
+        {connected ? (
           <button className={`${btn} primary`} onClick={() => openFromDrive()}>
             {tr('Drive から開く', 'Open from Drive')}
           </button>
+        ) : (
+          !tablet && (
+            <button className={`${btn} primary`} disabled={signingIn} onClick={() => connectDrive()}>
+              {Icon.cloud(13)}
+              {tr('Google Drive につなぐ', 'Connect Google Drive')}
+            </button>
+          )
         )}
       </div>
       <p className="lbl local-body">
@@ -59,17 +120,17 @@ export function DriveHomeCard({ tablet = false }: { tablet?: boolean }) {
           {tr('データの扱い', 'How your data is handled')}
         </a>
       </p>
-      {!connected && (
+      {tablet && !connected && (
         <div className="local-row">
           <span className="grow" />
           <button className={`${btn} primary`} disabled={signingIn} onClick={() => connectDrive()}>
-            {Icon.cloud(tablet ? 18 : 14)}
+            {Icon.cloud(18)}
             {tr('Google Drive につなぐ', 'Connect Google Drive')}
           </button>
         </div>
       )}
-      {/* PC どうしの同期（PC の Chrome・Edge で DTXMania の曲を使っているとき） */}
-      {!tablet && <PcSyncHomeRow />}
+      {/* PC どうしの同期は PC の Chrome・Edge だけ（ほかの端末では、使える所を書いた点線の行） */}
+      <PcSyncHomeRow />
     </section>
   );
 }
