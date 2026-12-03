@@ -117,13 +117,14 @@ function makeRoomForDock() {
 
 type PlaceId = 'panel' | 'side' | 'top' | 'win';
 
-/** 置き場所を選ぶ（動画の上のバー・カードの「パネルに戻す」など） */
+/** 置き場所を選ぶ（動画の上のバー・カードの「パネルに戻す」など）。大きくしていたら、選んだ所に戻す */
 export function chooseYtPlace(id: PlaceId) {
   if (id === 'win') {
     void openYtWindow();
     return;
   }
   closeYtWindow();
+  setYtBig(false);
   const dev = useDevice.getState();
   if (!dev.tablet) {
     if (id === 'panel') {
