@@ -49,6 +49,9 @@ import { openTap } from '../store/tapTempo';
 import { mirrorSelection, openFind } from '../store/find';
 import { HistoryButton } from './HistoryButton';
 import { togglePreview, usePreview } from '../store/preview';
+import { useSidecar } from '../store/sidecar';
+import { setYtBig, useYtView } from '../store/ytView';
+import { useYt } from './youtube';
 import { bgaVisible, useBga } from '../store/bga';
 import { promptDialog } from './dialogs';
 import { openPhrase } from '../store/phrase';
@@ -236,6 +239,14 @@ export function useEditorMenus(folderInput: React.RefObject<HTMLInputElement | n
                 : { label: tr('DTXMania風プレビュー（右のパネル）', 'DTXMania-style preview (right panel)'), checked: usePreview.getState().mode === 'side', key: 'P', run: () => togglePreview('side') },
             ]),
         { label: tr('DTXMania風プレビュー（全画面）', 'DTXMania-style preview (full screen)'), key: 'Shift+P', run: () => togglePreview('full') },
+        // 参照映像（YouTube）を上のバーの下いっぱいに。動画が無い・隠している・別の窓に出しているときは押せない
+        {
+          label: tr('参照映像を大きく', 'Enlarge the reference video'),
+          checked: useYtView.getState().big,
+          key: 'Y',
+          disabled: !useSidecar.getState().youtube || useYt.getState().hidden || useYtView.getState().win,
+          run: () => setYtBig(),
+        },
         '-',
         // 画面の言語。名前はその言語自身で書く（どちらの言語の画面でも見つけられるように）
         ...(['en', 'ja'] as const).map((l) => ({ label: LANG_NAMES[l], checked: getLang() === l, run: () => setLang(l) })),

@@ -2322,22 +2322,329 @@ input[type='range'] {
   transition: width 0.2s;
 }
 
-.yt-box {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
+/* ---- 参照映像（YouTube）：置き場所の枠と、枠に重ねるプレーヤーの層（src/ui/YtView.tsx・ytLayer.ts） ---- */
+
+/* プレーヤーは 1 つだけで、body の直下の層に置き、置き場所の枠に毎フレーム合わせる（iframe を動かすと読み込み直しになる） */
+.yt-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
   overflow: hidden;
   background: #000;
 }
 
-.yt-box > div,
-.yt-box iframe {
+.yt-layer > div,
+.yt-layer iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* 境目をドラッグしている間は、動画（iframe）がマウスを取らないように */
+body.resizing-x .yt-layer,
+body.resizing-y .yt-layer {
+  pointer-events: none;
+}
+
+.yt-slot {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+/* 動画の上のバー：参照映像 · 同期中 · 小節 · 置き場所 · 大きく */
+.yt-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  flex: none;
+  min-width: 0;
+}
+
+.yt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  white-space: nowrap;
+}
+
+.yt-title svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.yt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.yt-chip.ok {
+  color: var(--ok);
+}
+
+.yt-chip.ok::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.yt-chip.err {
+  color: var(--amber);
+}
+
+.yt-measure {
+  font-size: 11.5px;
+  color: var(--text3);
+  background: var(--bg);
+  border: 1px solid var(--line3);
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.yt-note {
+  font-size: 11.5px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.yt-places button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.yt-places.icons button {
+  padding: 0 6px;
+}
+
+.yt-bar .btn.small {
+  height: 24px;
+  gap: 5px;
+}
+
+.yt-bar .btn.small.icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.yt-bar kbd {
+  padding: 0 4px;
+  font-size: 10.5px;
+}
+
+/* PC：右のパネルのいちばん上に留める（スクロールしても見える） */
+.yt-ptop {
+  position: sticky;
+  top: -12px;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -12px -12px 0;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 16px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* PC：譜面の横の列（譜面の右の空き） */
+.yt-dock {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.yt-dock-grip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.yt-dock-grip i {
+  width: 3px;
+  height: 44px;
+  border-radius: 2px;
+  background: #2c3440;
+}
+
+.yt-dock-grip:hover i,
+body.resizing-x .yt-dock-grip i {
+  background: var(--accent);
+}
+
+/* 譜面の横の動画の下：聴く音源・ずれ */
+.yt-tune {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.yt-tune .grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 大きく（Y）：上のバー・再生のバーの下を全部動画に */
+.yt-big {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  background: #05070a;
+}
+
+.yt-big > .yt-bar {
+  padding: 6px 14px;
+  min-height: 40px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.yt-big-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 置き場所ごとの幅で、バーの中身を詰める（ラベル → 「大きく」の字 → 小節の順に消す） */
+.yt-dock,
+.yt-ptop,
+.yt-big,
+.yt-pip-bar,
+.yt-tcol,
+.yt-srctop,
+.yt-top {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .yt-places span,
+  .yt-note {
+    display: none;
+  }
+
+  .yt-places button {
+    padding: 0 6px;
+  }
+}
+
+@container (max-width: 440px) {
+  .yt-bar .yt-bigbtn span,
+  .yt-bar .yt-bigbtn kbd,
+  .yt-bar .yt-backbtn span,
+  .yt-bar .yt-backbtn kbd {
+    display: none;
+  }
+
+  .yt-bar .yt-bigbtn {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@container (max-width: 350px) {
+  .yt-measure {
+    display: none;
+  }
+}
+
+/* 動画をほかの所に出しているときの、カードの札 */
+.yt-elsewhere {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line3);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text3);
+}
+
+.yt-elsewhere svg {
+  color: var(--accent);
+  flex: none;
+}
+
+/* 別の窓（Document Picture-in-Picture）の中 */
+body.yt-pip {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #05070a;
+}
+
+.yt-pip-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.yt-pip-stage iframe {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.yt-pip-bar {
+  flex: none;
+}
+
+.yt-pip-bar > .yt-bar {
+  padding: 6px 12px;
+  min-height: 40px;
+  background: var(--bar);
+  border-top: 1px solid var(--line);
 }
 
 .tempo-link {

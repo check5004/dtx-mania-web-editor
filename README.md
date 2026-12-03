@@ -101,7 +101,7 @@ Everything starts checked, so just uncheck what you want to skip. While you wait
 - **Waveform and spectrum**  Shows the waveform or the spectrum of the original on the same time ruler as the chart.
 - **Watches the timing**  Tells you when the chips you placed are off from the hits in the original, and whether it's the start position or a different BPM.
 - **Tempo matching**  BPM estimation, tap tempo, and lining up the start of measure 1. For songs whose tempo changes along the way, drag the bar lines to match.
-- **A YouTube video alongside**  Plays a performance video in sync with the chart (in Chrome or Edge, it also lines it up with the original automatically).
+- **A YouTube video alongside**  Plays a performance video in sync with the chart (in Chrome or Edge, it also lines it up with the original automatically). To read the score in a drum-cover video, put it beside the chart, enlarge it (Y), or pop it out into an always-on-top window (Chrome and Edge).
 
 <details>
 <summary><b>The Tempo & start position screen</b></summary>

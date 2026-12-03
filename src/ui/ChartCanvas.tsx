@@ -308,6 +308,15 @@ function deskVelW(v: { mode: boolean; lanes: readonly unknown[] }): number {
   return v.mode ? DESK_GEO.velGap + v.lanes.length * DESK_GEO.velW : 0;
 }
 
+/**
+ * PC で譜面を狭めずに出せる列の幅（譜面の横に参照映像を置けるかを決める）。
+ * specialCols: 特殊ノーツの列の数、velLanes: ベロシティのレーンの数（編集していなければ 0）、bga: 「出す」に決めた BGA の列の幅（0 は数えない）
+ */
+export function deskChartNeed(specialCols: number, audioCols: boolean, velLanes: number, bga: number): number {
+  const vel = velLanes > 0 ? DESK_GEO.velGap + velLanes * DESK_GEO.velW : 0;
+  return deskCoreW(specialCols, audioCols) + (bga > 0 ? bga + BGA_GAP : 0) + vel + DESK_GEO.miniW + 16;
+}
+
 /** ベロシティのレーンをいちばん狭めたときの幅 */
 const VEL_W_MIN = 60;
 /** PC で原曲の波形の列をいちばん狭めたときの幅 */

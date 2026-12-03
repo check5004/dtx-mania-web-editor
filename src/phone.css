@@ -3831,3 +3831,18 @@ html.phone-port .nx-overlay .nx-head > b {
 html.phone-port .nx-overlay .nx-head input[type='range'] {
   width: 56px !important;
 }
+
+/* ---- 参照映像（YouTube）の「大きく」：横は切り欠きの内側、下はホームバーの上に（src/ui/YtView.tsx） ---- */
+html.phone .yt-big {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+html.phone .yt-top {
+  padding: 6px 8px 0;
+  gap: 4px;
+}
+
+html.phone .yt-bar.touch .seg.small button {
+  height: 30px;
+  padding: 0 8px;
+}

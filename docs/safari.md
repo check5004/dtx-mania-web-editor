@@ -56,6 +56,8 @@ Safari（WebKit）のときだけ動きます。PC の Chrome・Edge の動き�
 | `AudioContext.outputLatency` | 無い版がある | 無ければ 0 とみなす |
 | `<audio>`・`<video>` の `play()` | 操作の中でしか鳴らない | 音は Web Audio で鳴らす。作る所は `MEDIA_OK` |
 | YouTube の埋め込み | 音ありの再生は、映像を一度タップするまで始まらないことがある | 参照映像は消音が基本 |
+| 参照映像を押して再生（YouTube の中のタップ） | 埋め込みの中のタップはこのページの操作にならず、音の出力が寝ていると鳴らし始められない | 出力が動いていなければ動画を止め直し、▶ か Space を案内する（`src/ui/youtube.ts` の `playFromVideo`） |
+| いつも手前に出る別の窓（`documentPictureInPicture`） | 無い（iPad・iPhone も） | `canYtWindow()` で有無を見て、無ければ参照映像の「別の窓」を出さない |
 | サイトの保存データ | 7 日使わないと消えることがある（ホーム画面のアプリは別） | [Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/) |
 
 JavaScript の機能は `tsconfig.json` の `lib`（ES2023 = Safari 16.4 以降で動く範囲）までにする。上げない（`Object.groupBy`・`Promise.withResolvers` は Safari 17.4、Iterator helpers は 18.4 から）。
@@ -73,7 +75,7 @@ JavaScript の機能は `tsconfig.json` の `lib`（ES2023 = Safari 16.4 以降�
 - スマホの縦では、`src/App.tsx` が置く `.p-edge-top`（`src/phone.css`）がこの帯。上のバーと同じ色で、画面の上へはみ出させて高さ 22px（見えるのは上の 6px）、指は下へ通す。ダイアログやメニューの暗い幕はこの上に重なる（そのときは Safari が幕の色を伸ばす）。
 - そのため、スマホの縦の全画面の画面は、上のバーの中身を上から 6px より下に置く（`.p-top`・`.ph-top` は `padding-top: max(env(safe-area-inset-top), 4px)`）。Safari のタブの縦では `env(safe-area-inset-top)` は 0 になる（ページはステータスバーの下から始まる）。
 - ホーム画面のアプリは `apple-mobile-web-app-status-bar-style` を `black` にしている（ステータスバーは黒で、ページはその下から始まる）。`black-translucent` にすると、iOS 26 以降はページの上の方に大きくぼかしがかかる報告があるので変えない。この設定はホーム画面に追加したときに読まれるので、変えたら追加し直してもらう必要がある。
-- 横向きでは左右に切り欠き（ノッチ・Dynamic Island）が来る。全画面の画面は `env(safe-area-inset-left)`・`env(safe-area-inset-right)` の内側に中身を置く（`src/phone.css` の `html.phone-land` の各ページの並び、ホームの `.ph-top`・`.ph-main`、譜面の `.p-editor.land`）。スマホの全画面の画面を足したら、ここに足す。
+- 横向きでは左右に切り欠き（ノッチ・Dynamic Island）が来る。全画面の画面は `env(safe-area-inset-left)`・`env(safe-area-inset-right)` の内側に中身を置く（`src/phone.css` の `html.phone-land` の各ページの並び、ホームの `.ph-top`・`.ph-main`、譜面の `.p-editor.land`、参照映像の「大きく」の `.yt-big`）。スマホの全画面の画面を足したら、ここに足す。
 - キーボード：iPhone・iPad の Safari は、キーボードが出てもページの高さ（レイアウトの viewport）を変えず、見える高さ（`visualViewport`）だけを縮めて、入力欄の所までページをずらして見せる。この画面の高さ `--app-h` は `visualViewport` で測っているので、そのまま縮めると横向きのスマホでは上の帯だけで埋まり、入力欄が見えなくなる（v0.44.0 で直した）。`src/store/device.ts` は、文字を打つ欄にフォーカスがある間（`opensKeyboard`）は高さを打ち始めのままにし、閉じたらずれたページを戻す。画面の高さを自分で測るときも `useDevice` の `vh` を使い、`visualViewport` を直接見ない。数字だけの欄は `inputMode="decimal"` と `font-size: 16px`（16px より小さいと Safari が拡大する）。
 - 大きさ：iPhone 17（幅 402）だけでなく、幅 390（iPhone 12〜16・16e）と 375（SE・mini）の縦、横の低い高さ（iPhone 17 は 352 からホームバーの分を引いて 331、16e は 319）でも、帯と列のボタンが画面の外に切れないようにする。`src/phone.css` の `@media (max-width: 400px)`（再生の帯・道具の帯を詰める）と `@media (max-height: 380px)`（横の右の列・左の道具を詰める）。帯や列にボタンを足したら、この大きさで確かめる。横の画面の幅は、`viewport-fit=cover` なので切り欠きの分も含む（iPhone 17 は 874、左右の切り欠き 62 ずつ）。
 - 確かめ方: Playwright（Chromium）で CDP の `Emulation.setSafeAreaInsetsOverride` を使い、iPhone 17 の縦（上 62・下 34）・横（左右 62・下 21）と、Safari のタブの縦（上 0）を入れて撮る。上端の真ん中・上から 4px で一番上にあるのが `.p-edge-top` かは、帯の `pointer-events` を一時的に戻して `document.elementFromPoint` で見る。ぼかしそのものは実機でしか見えない。

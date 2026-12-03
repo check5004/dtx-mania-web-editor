@@ -18,6 +18,7 @@ import { bgmSource } from '../store/derived';
 import { stop as stopPlayback, useEditor } from '../store/editor';
 import { setYoutube, useSidecar, type YoutubeRef } from '../store/sidecar';
 import { holdSync, useYt, ytDuration, ytPlayer, type YTPlayer } from './youtube';
+import { closeYtWindow } from './ytWindow';
 
 export type AlignPhase = 'idle' | 'asking' | 'prep' | 'calib' | 'listen' | 'think' | 'done' | 'failed';
 
@@ -210,6 +211,8 @@ export async function startAutoAlign(): Promise<void> {
   const bgm = bgmSource(useEditor.getState().doc)!;
   const ref = engine.buffer(bgm.wav)!;
   const ctx = engine.ensure();
+  // 別の窓に出していたら、合わせるあいだはエディタに戻す（このタブの音として聞き取るため）
+  closeYtWindow();
   running = true;
   abortReason = null;
   abortByUser = false;

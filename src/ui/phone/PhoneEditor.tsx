@@ -34,6 +34,8 @@ import { PhoneGenDock, PhonePhraseDock, PhoneTabBar, usePhoneDock } from './Phon
 import { DiffMenu, GridPick, MetronomeButton, PosBox, SpeedPick, StrengthPick, VolumeButton } from './PhoneParts';
 import { KIND_ROW_H, kindRows, PhonePads, PhoneTracks, PhoneVelocity, usePadKinds } from './PhoneSheets';
 import { SetupReady } from '../SetupReady';
+import { YtTopSpot } from '../YtView';
+import { useYtView } from '../../store/ytView';
 
 /** 下のタブ（デザインの並び） */
 function phoneTabs(): { id: PhoneTab; label: string }[] {
@@ -266,8 +268,10 @@ function PSheet() {
   const velMode = useVel((s) => s.mode);
   const kinds = usePadKinds().length;
   const [drag, setDrag] = useState<number | null>(null);
+  // 譜面の上に参照映像を出しているときは、そのぶん低く（譜面が見えるように）
+  const ytH = useYtView((s) => s.topDockH);
   if (!tab && !velMode) return null;
-  const maxH = Math.min(PHONE_SHEET.high, sheetMax(vh));
+  const maxH = Math.min(PHONE_SHEET.high, Math.max(120, sheetMax(vh) - ytH));
   // パッドは譜面を見ながら叩くので、いつも低いまま（特殊ノーツの種類があれば、その段の分だけ高く）
   const canHigh = tab !== 'pad' || velMode;
   const lowH = tab === 'pad' && !velMode && kinds ? PHONE_SHEET.low + kindRows(kinds) * (KIND_ROW_H + 6) : PHONE_SHEET.low;
@@ -570,6 +574,8 @@ export function PhoneEditor({ folderInput }: { folderInput: React.RefObject<HTML
       {portrait ? (
         <>
           <PTop />
+          {/* 参照映像を「譜面の上」に置いたとき */}
+          <YtTopSpot />
           {chart}
           {docks}
           {/* 選んでいる間は、道具の帯の代わりに選んだチップのバー（高さは同じ 44 なので譜面は動かない） */}

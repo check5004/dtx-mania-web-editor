@@ -655,6 +655,103 @@ html.t-left .t-more-pop {
   position: relative;
 }
 
+/* 譜面の列（縦では上に参照映像を出す） */
+.t-chart-col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- 参照映像（YouTube）：右の列の上・原曲のパネルの上・譜面の上（src/ui/YtView.tsx） ---- */
+
+.yt-bar.touch {
+  gap: 8px;
+  min-height: 36px;
+}
+
+.yt-bar.touch .yt-title {
+  font-size: 13.5px;
+}
+
+.yt-bar.touch .seg.small button {
+  height: 32px;
+  padding: 0 9px;
+}
+
+.yt-bar.touch .btn.small {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.yt-bar.touch .btn.small.icon {
+  width: 38px;
+  padding: 0;
+}
+
+.yt-tcol {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.yt-tcol > .yt-bar {
+  padding: 0 10px;
+}
+
+.yt-srctop {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.yt-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.yt-top-video {
+  display: flex;
+  justify-content: center;
+}
+
+/* 動画の高さを変えるつまみ（下へ引くと高く） */
+.yt-top-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  touch-action: none;
+  cursor: row-resize;
+}
+
+.yt-top-grip i {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #3a4452;
+}
+
+.yt-big.touch > .yt-bar {
+  padding: 6px 10px;
+  min-height: 52px;
+}
+
 /* 右のレール（76） */
 .t-rail {
   display: flex;

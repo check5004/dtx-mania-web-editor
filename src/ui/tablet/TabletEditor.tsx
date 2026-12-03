@@ -57,6 +57,8 @@ import { SelectionBar } from './SelectionBar';
 import { tabletPanels, tabletSave } from './shared';
 import { LogoMark } from '../LogoMark';
 import { SetupReady } from '../SetupReady';
+import { YtColSpot, YtTopSpot } from '../YtView';
+import { useYtView } from '../../store/ytView';
 
 const TOP_H = 56;
 const TRANSPORT_H = 60;
@@ -604,6 +606,7 @@ function PanelHost({ overlay }: { overlay: boolean }) {
   if (fxOpen) {
     return (
       <aside className={`t-panel vel fx ${overlay ? 'overlay' : ''}`}>
+        <YtColSpot />
         <div className="t-panel-head">
           <b>{tr('エフェクトの編集', 'Effect editing')}</b>
           <span className="grow" />
@@ -620,6 +623,7 @@ function PanelHost({ overlay }: { overlay: boolean }) {
   if (velMode) {
     return (
       <aside className={`t-panel vel ${overlay ? 'overlay' : ''}`}>
+        <YtColSpot />
         <div className="t-panel-head">
           <b>{tr('ベロシティの道具', 'Velocity tools')}</b>
           <span className="grow" />
@@ -637,6 +641,7 @@ function PanelHost({ overlay }: { overlay: boolean }) {
   const def = tabletPanels().find((p) => p.id === panel)!;
   return (
     <aside className={`t-panel p-${panel} ${overlay ? 'overlay' : ''}`} aria-label={def.title}>
+      <YtColSpot />
       <div className="t-panel-head">
         <b>{def.title}</b>
         <span className="grow" />
@@ -757,7 +762,9 @@ function SheetT() {
   const length = useSongLength(doc);
   const span = useSongSpan(doc);
   const [drag, setDrag] = useState<number | null>(null);
-  const maxH = Math.max(SHEET_H.tabs, vh - TOP_H - TRANSPORT_H - 160);
+  // 譜面の上に参照映像を出しているときは、そのぶん低く（譜面が見えるように）
+  const ytH = useYtView((s) => s.topDockH);
+  const maxH = Math.max(SHEET_H.tabs, vh - TOP_H - TRANSPORT_H - 160 - ytH);
   const target = Math.min(maxH, SHEET_H[size]);
   const height = drag ?? target;
   const toggle = () => (size === 'tabs' ? openSheet(tab) : setSheetSize('tabs'));
@@ -941,13 +948,17 @@ export function TabletEditor({ folderInput }: { folderInput: React.RefObject<HTM
       <TransportT />
       <div className="t-main">
         <Palette />
-        <section className="chart-area t-chart">
-          <ChartCanvas />
-          <SetupReady />
-          <SelectionBar />
-          {findOpen && <FindPanel />}
-          {phraseOpen && !findOpen && <PhrasePanel />}
-        </section>
+        {/* 縦：参照映像は譜面の上（道具の列は高いまま） */}
+        <div className="t-chart-col">
+          {portrait && <YtTopSpot />}
+          <section className="chart-area t-chart">
+            <ChartCanvas />
+            <SetupReady />
+            <SelectionBar />
+            {findOpen && <FindPanel />}
+            {phraseOpen && !findOpen && <PhrasePanel />}
+          </section>
+        </div>
         {!portrait && <PanelHost overlay={overlay} />}
         {!portrait && <Rail />}
       </div>

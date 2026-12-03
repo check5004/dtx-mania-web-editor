@@ -547,4 +547,46 @@ export const Icon = {
       <path d="M9.5 2.5h4v4M13.5 2.5 7.8 8.2M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
     </Svg>
   ),
+  /** 参照映像の置き場所：パネル */
+  placePanel: (s?: number) => (
+    <Svg size={s}>
+      <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.5" />
+      <path d="M10 2.8v10.4M11.6 5.5h1M11.6 7.5h1" />
+    </Svg>
+  ),
+  /** 参照映像の置き場所：譜面の横 */
+  placeSide: (s?: number) => (
+    <Svg size={s}>
+      <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.5" />
+      <path d="M6.5 2.8v10.4" />
+      <path d="M9.3 6.4v3.2L11.9 8z" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  /** 参照映像の置き場所：譜面の上 */
+  placeTop: (s?: number) => (
+    <Svg size={s}>
+      <rect x="1.8" y="1.8" width="12.4" height="12.4" rx="1.5" />
+      <path d="M1.8 7.6h12.4" />
+      <path d="M7 3.6v2.4L9 4.8z" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  /** 参照映像の置き場所：別の窓 */
+  placeWin: (s?: number) => (
+    <Svg size={s}>
+      <rect x="1.8" y="4.8" width="9.4" height="8.4" rx="1.4" />
+      <path d="M6 2.2h7.8V9.4M13.6 2.4 8.6 7.4" />
+    </Svg>
+  ),
+  /** 大きく */
+  enlarge: (s?: number) => (
+    <Svg size={s}>
+      <path d="M2.2 6V2.2H6M10 2.2h3.8V6M13.8 10v3.8H10M6 13.8H2.2V10" />
+    </Svg>
+  ),
+  /** 戻す（大きくをやめる・別の窓から戻す） */
+  placeBack: (s?: number) => (
+    <Svg size={s}>
+      <path d="M6 2.2H2.2V6M2.4 2.4l4.2 4.2M10 13.8h3.8V10M13.6 13.6 9.4 9.4" />
+    </Svg>
+  ),
 };

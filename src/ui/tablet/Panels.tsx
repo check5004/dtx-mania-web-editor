@@ -9,6 +9,7 @@ import { NxPreview } from '../NxPreview';
 import { ReferenceCard } from '../ReferenceCard';
 import { AssistCard, CheckCard, CompleteCard, MeasureCard, NoticeCard, SelectionCard, StatsCard } from '../RightPanel';
 import { SourceCard } from '../SourceCard';
+import { YtSrcTop } from '../YtView';
 import { PadPanel } from './Pads';
 
 export function panelIcon(id: PanelId | 'trk', size = 20): ReactNode {
@@ -43,10 +44,14 @@ export function PanelContent({ id, where }: { id: PanelId; where: 'panel' | 'she
         </div>
       );
     case 'src':
+      // 参照映像の置き場所が「パネル」なら、いちばん上に留める（スクロールしても隠れない）
       return (
-        <div className="t-pane t-cards scroll">
-          <SourceCard />
-          <ReferenceCard />
+        <div className="t-pane">
+          <YtSrcTop />
+          <div className="t-pane t-cards scroll">
+            <SourceCard />
+            <ReferenceCard />
+          </div>
         </div>
       );
     case 'asst':

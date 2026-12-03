@@ -8,6 +8,8 @@ import { setLoopPoint, toggleLoop, useAssist } from '../store/assist';
 import { stopAudition } from '../store/audition';
 import { tempoOf } from '../store/derived';
 import { keyHit } from '../store/hits';
+import { useSidecar } from '../store/sidecar';
+import { useYt } from './youtube';
 import {
   copySelection,
   cutSelection,
@@ -70,6 +72,9 @@ import { PhoneEditor } from './phone/PhoneEditor';
 import { LandscapeOnly } from './phone/LandscapeOnly';
 import { tabletSave } from './tablet/shared';
 import { hasUnsaved } from '../store/unsaved';
+import { setYtBig, useYtView } from '../store/ytView';
+import { useDeskYt, useYtShown, YtBig, YtDock, YtHost } from './YtView';
+import { YtDockTune } from './ReferenceCard';
 
 function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
@@ -90,6 +95,19 @@ function bracketDir(e: KeyboardEvent): 1 | -1 | 0 {
 /** E をエフェクトの編集に使うか（マウスで置くときで、E を自分でレーンにも種類にも決めていない） */
 function fxKey(): boolean {
   return useAssist.getState().inputMode === 'mouse' && useInputSettings.getState().keys.KeyE === undefined && !kindKeyChosen('KeyE');
+}
+
+/** Y を参照映像の「大きく」に使うか（マウスで置くときで、Y を自分でレーンにも種類にも決めていない） */
+function yKey(): boolean {
+  return useAssist.getState().inputMode === 'mouse' && useInputSettings.getState().keys.KeyY === undefined && !kindKeyChosen('KeyY');
+}
+
+/** 参照映像を大きく・戻す（Y）。動画が無い・隠している・別の窓に出しているときは何もしない */
+function toggleBigVideo(): boolean {
+  const yt = useSidecar.getState().youtube;
+  if (!yt || useYt.getState().hidden || useYtView.getState().win) return false;
+  setYtBig();
+  return true;
 }
 
 function onKey(e: KeyboardEvent, folderInput: HTMLInputElement | null) {
@@ -227,6 +245,11 @@ function onKey(e: KeyboardEvent, folderInput: HTMLInputElement | null) {
     if (!e.repeat) openFx();
     return;
   }
+  // Y：参照映像を大きく・戻す。キー入力・録音のときと、Y を自分でレーンか種類に決めたときは叩く音が先
+  if (!e.altKey && !e.shiftKey && e.code === 'KeyY' && yKey()) {
+    if (!e.repeat && toggleBigVideo()) e.preventDefault();
+    return;
+  }
   // ドラムのキー（試し打ち・キー入力・録音）
   if (!e.altKey && keyHit(e)) {
     e.preventDefault();
@@ -235,6 +258,10 @@ function onKey(e: KeyboardEvent, folderInput: HTMLInputElement | null) {
   if (!e.altKey && !e.shiftKey && e.code === 'KeyE') {
     e.preventDefault();
     if (!e.repeat) openFx();
+    return;
+  }
+  if (!e.altKey && !e.shiftKey && e.code === 'KeyY') {
+    if (!e.repeat && toggleBigVideo()) e.preventDefault();
     return;
   }
   // I・O：今の位置をループの A・B に。/：ループのオン・オフ
@@ -287,6 +314,8 @@ function onKey(e: KeyboardEvent, folderInput: HTMLInputElement | null) {
       deleteSelection();
       return;
     case 'Escape':
+      // 参照映像の「大きく」をやめる
+      if (setYtBig(false)) return;
       // 試聴（WAV・キットのタブの ▶）を止める
       if (stopAudition()) return;
       if (usePreview.getState().mode === 'full') {
@@ -363,7 +392,13 @@ export function Editor() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const hasLeft = !velMode && !fxOpen;
-  const cols = effectiveColumns(layout, width, hasLeft);
+  // 参照映像：譜面の右に空きがあれば譜面の横の列に、なければ右のパネルのいちばん上（そのときは右のパネルを 420 以上に）
+  const ytDesk = useDeskYt(width);
+  const ytShown = useYtShown();
+  const ytWin = useYtView((s) => s.win);
+  const cols = effectiveColumns(ytDesk.rightMin ? { ...layout, rightW: Math.max(layout.rightW, ytDesk.rightMin) } : layout, width, hasLeft);
+  const dockW = ytDesk.dockW;
+  const dockCol = dockW !== null ? `${dockW}px ` : '';
   const rightLabel = velMode ? tr('ベロシティの道具', 'Velocity tools') : fxOpen ? tr('エフェクトの編集', 'Effect editing') : previewMode === 'side' ? tr('DTXMania風プレビュー', 'DTXMania-style preview') : tr('原曲・耳コピアシスト・確かめる', 'Original, transcription assist, checks');
   useEffect(() => {
     const h = (e: KeyboardEvent) => onKey(e, folderInput.current);
@@ -423,8 +458,8 @@ export function Editor() {
             className={`main ${velMode ? 'vel-mode' : ''} ${fxOpen ? 'fx-mode' : ''}`}
             style={{
               gridTemplateColumns: hasLeft
-                ? `${cols.left}px 0px minmax(0, 1fr) 0px ${cols.right}px`
-                : `minmax(0, 1fr) 0px ${cols.right}px`,
+                ? `${cols.left}px 0px minmax(0, 1fr) ${dockCol}0px ${cols.right}px`
+                : `minmax(0, 1fr) ${dockCol}0px ${cols.right}px`,
             }}
           >
             {hasLeft && (cols.leftOpen ? <LeftPanel /> : <PanelRail side="left" label={tr('キット・WAV・曲情報', 'Kit, WAV, song info')} />)}
@@ -435,6 +470,11 @@ export function Editor() {
               {findOpen && <FindPanel />}
               {phraseOpen && !findOpen && <PhrasePanel />}
             </section>
+            {dockW !== null && (
+              <YtDock w={dockW}>
+                <YtDockTune />
+              </YtDock>
+            )}
             <VSplitter side="right" open={cols.rightOpen} />
             {!cols.rightOpen ? (
               <PanelRail side="right" label={rightLabel} />
@@ -445,7 +485,7 @@ export function Editor() {
             ) : previewMode === 'side' ? (
               <NxPreview />
             ) : (
-              <RightPanel />
+              <RightPanel videoTop={ytShown && !ytWin && dockW === null} />
             )}
           </div>
           <Footer />
@@ -460,6 +500,9 @@ export function Editor() {
       )}
       <FolderInput inputRef={folderInput} />
       <CutDialogHost />
+      {/* 参照映像のプレーヤー（1 つだけ。置き場所の枠に重ねる）と「大きく」 */}
+      <YtHost />
+      <YtBig />
     </div>
   );
 }

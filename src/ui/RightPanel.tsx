@@ -32,11 +32,14 @@ import { Icon } from './icons';
 import { AiButton, KeyGateLink } from './aiGuide/KeyGate';
 import { useDevice } from '../store/device';
 import { ReferenceCard } from './ReferenceCard';
+import { YtPanelTop } from './YtView';
 import { SourceCard } from './SourceCard';
 
-export function RightPanel() {
+/** videoTop: 参照映像をいちばん上に留めて出す（譜面の横に空きが無いとき。YtView） */
+export function RightPanel({ videoTop = false }: { videoTop?: boolean }) {
   return (
     <aside className="right-panel scroll">
+      {videoTop && <YtPanelTop />}
       <SourceCard />
       <ReferenceCard />
       <AssistCard />
