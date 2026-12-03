@@ -204,7 +204,7 @@ async function onToken(r: TokenResponse) {
     return;
   }
   setToken(r.access_token, Number(r.expires_in ?? 3600));
-  await afterToken();
+  await afterToken(picking);
   finish(true);
 }
 
@@ -219,10 +219,10 @@ function noDrivePermission() {
   );
 }
 
-/** 初めてつないだとき：アカウントの名前を覚える */
-async function afterToken() {
+/** 初めてつないだとき・アカウントを選び直したとき（picked）：アカウントの名前を覚える */
+async function afterToken(picked = false) {
   const s = get();
-  if (s.connected && s.email) return;
+  if (s.connected && s.email && !picked) return;
   try {
     const u = await about();
     setPrefs({ connected: true, email: u.email, name: u.name });
@@ -261,12 +261,17 @@ function onPopupError(type: string) {
 
 /** ページを切り替えてログインしたあと、戻ってきてから続ける事 */
 export interface Resume {
-  action: 'connect' | 'open' | 'push';
+  /** sync：PC どうしの同期をはじめる窓を開き直す */
+  action: 'connect' | 'open' | 'push' | 'sync';
   /** 開いていた曲（最近の曲の id）。戻ってきたら開き直す */
   recentId?: string;
+  /** アカウントを選び直した（戻ってきたら、アカウントの名前を読み直す） */
+  pick?: boolean;
 }
 
 let lastResume: Resume | null = null;
+/** いま開いている小窓は、アカウントを選び直す物 */
+let picking = false;
 let beforeRedirect: (() => Promise<void>) | null = null;
 
 /** ページを切り替える前にすること（自動保存を書き切る）。画面の側で決める */
@@ -285,7 +290,7 @@ export function canRedirect(): boolean {
 
 /**
  * Google にログインしてトークンを取る。タップ・クリック・キーの操作の中で、最初の await より前に呼ぶ（小窓を開くため）。
- * ページを切り替えるログインのときは戻ってこない（戻ったら resume を続ける）
+ * ページを切り替えるログインのときは戻ってこない（戻ったら resume を続ける）。resume.pick なら、アカウントを選ぶ所から
  */
 export function signIn(resume: Resume = { action: 'connect' }): Promise<boolean> {
   lastResume = resume;
@@ -309,7 +314,8 @@ export function signIn(resume: Resume = { action: 'connect' }): Promise<boolean>
     waiters.push(resolve);
     if (waiters.length > 1) return; // もう小窓を開いている
     useDriveAuth.setState({ signingIn: true });
-    client!.requestAccessToken({ prompt: s.connected ? '' : 'select_account', ...(s.email ? { login_hint: s.email } : {}) });
+    picking = !!resume.pick;
+    client!.requestAccessToken({ prompt: s.connected && !resume.pick ? '' : 'select_account', ...(s.email && !resume.pick ? { login_hint: s.email } : {}) });
   });
 }
 
@@ -330,7 +336,7 @@ export async function redirectSignIn(resume: Resume) {
     // 覚えられなくてもログインはできる
   }
   const p = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state });
-  if (s.email) p.set('login_hint', s.email);
+  if (s.email && !resume.pick) p.set('login_hint', s.email);
   else p.set('prompt', 'select_account');
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${p}`);
 }
@@ -360,7 +366,7 @@ export function takeRedirectResult(): Resume | null {
     return null;
   }
   setToken(p.get('access_token'), Number(p.get('expires_in') ?? 3600));
-  void afterToken();
+  void afterToken(!!saved.pick);
   return { action: saved.action, recentId: saved.recentId };
 }
 

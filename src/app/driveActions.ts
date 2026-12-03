@@ -38,12 +38,14 @@ import { dismissToast, isDirty, toast, useEditor } from '../store/editor';
 import { bumpLocal, initLocalSongs, refreshLocalSongs } from '../store/localSongs';
 import { chooseDialog, confirmDialog } from '../ui/dialogs';
 import { askDriveFirst } from '../ui/DriveFirstDialog';
-import { noteSavedNxFolder, useNxLib } from '../nxlib/store';
+import { openNxSong } from '../nxlib/actions';
+import { ensureNxPerm, noteSavedNxFolder, songDirOf, useNxLib } from '../nxlib/store';
 import { kindOf } from '../sync/kind';
-import { addSyncSong, onPcSyncReport, pcSyncPlace, syncSaved, syncTake, usePcSync } from '../sync/store';
+import { addSyncSong, onPcSyncReport, openSyncPanel, pcSyncPlace, syncSaved, syncTake, usePcSync } from '../sync/store';
+import { songAt, syncedPlaceOf } from '../sync/where';
 import type { RunReport } from '../sync/types';
 import { formatLevel } from '../ui/format';
-import { autosaveNow, autosaveSnapshot, confirmDiscard, moveToOwnSongFolder, openFolder, openRecent, recentIdFor, reopenFromFolder, save, setBeforeSave } from './fileActions';
+import { autosaveNow, autosaveSnapshot, confirmDiscard, moveToOwnSongFolder, openFolder, openRecent, openSongDir, recentIdFor, reopenFromFolder, save, setBeforeSave } from './fileActions';
 import { fewText } from './songPlace';
 
 export type DriveStatus = 'none' | 'busy' | 'ok' | 'auth' | 'error' | 'conflict' | 'newer';
@@ -526,6 +528,9 @@ async function chooseAndOpen() {
   }
   const here = new Set((await listLocalSongs()).map((l) => l.drive).filter(Boolean));
   for (const e of await listRecent()) if (e.drive && e.dir) here.add(e.drive);
+  // PC どうしの同期で DTXMania に入っている曲（開くと DTXMania の曲を開く）
+  const sync = usePcSync.getState().state;
+  const inNx = (id: string) => !!useNxLib.getState().place && !!syncedPlaceOf(id, sync);
   const picked = await chooseDialog<DriveSong>({
     title: tr('Google Drive から開く', 'Open from Google Drive'),
     body: tr('この端末に無い曲は、音ごと取ってきてから開きます。この端末にある曲は、変わったファイルだけ取ります。', 'Songs not on this device are downloaded with their audio first. Songs already here only get the files that changed.'),
@@ -538,7 +543,7 @@ async function chooseAndOpen() {
         i.l ? `Lv ${formatLevel(i.l)}` : '',
         when ? new Date(when).toLocaleString(locale(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
         i.s ? sizeText(i.s) : '',
-        here.has(s.id) ? tr('この端末にもあります', 'Also on this device') : '',
+        inNx(s.id) ? tr('DTXMania にあります', 'In DTXMania') : here.has(s.id) ? tr('この端末にもあります', 'Also on this device') : '',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -548,8 +553,31 @@ async function chooseAndOpen() {
   if (picked) await openDriveSong(picked);
 }
 
+/**
+ * PC どうしの同期で DTXMania の曲と合わせている Drive の曲なら、DTXMania の曲を開く（このブラウザの中に 2 つ目を作らない）。
+ * 開いた・開こうとした（許可されなかった）なら true、合わせていない・フォルダが無いなら false
+ */
+async function openSyncedNxSong(driveId: string): Promise<boolean> {
+  const nx = useNxLib.getState();
+  const at = nx.place ? syncedPlaceOf(driveId, usePcSync.getState().state) : null;
+  if (!at) return false;
+  const s = songAt(nx.songs, at);
+  if (s) {
+    await openNxSong(s);
+    return true;
+  }
+  // 一覧にまだ出ていない（同期で取ったばかり）：曲のフォルダを開く
+  if (!(await ensureNxPerm())) return true;
+  const dir = await songDirOf(at);
+  if (!dir) return false;
+  await openSongDir(dir);
+  return true;
+}
+
 /** Drive の曲を開く：この端末にあれば変わったファイルだけ取り、無ければ本体に音ごと取ってくる */
 export async function openDriveSong(song: DriveSong) {
+  // PC どうしの同期で DTXMania に入っている曲は、DTXMania の曲を開く
+  if (await openSyncedNxSong(song.id)) return;
   // PC は曲フォルダの許可を聞くことがある（操作の中で）
   if (!(await confirmDiscard({ gesture: true }))) return;
   let folder: SongFolder | null = null;
@@ -884,6 +912,11 @@ async function notePcRun(rep: RunReport) {
 
 async function continueAfterRedirect(r: Resume) {
   await initLocalSongs();
+  if (r.action === 'sync') {
+    // PC どうしの同期をはじめる窓の途中（ログインのあいだ、このページを離れた）
+    if (!usePcSync.getState().settings.on) openSyncPanel('wizard');
+    return;
+  }
   if (r.action === 'open') {
     await chooseAndOpen();
     return;

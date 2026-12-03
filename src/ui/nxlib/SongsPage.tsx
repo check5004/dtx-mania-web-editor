@@ -21,9 +21,9 @@ import { LogoMark } from '../LogoMark';
 import { NxDetail, NxScanInfo } from './NxDetail';
 import { removeNxSong } from '../../app/removeSong';
 import { songPills, SlotChips, Thumb, updText } from './parts';
-import { songKey, syncedSongs, usePcSync } from '../../sync/store';
+import { songKey, syncNow, syncedSongs, usePcSync } from '../../sync/store';
 import { recentChanges, scopeName, type RecentChange } from '../sync/common';
-import { SyncChip, SyncSideCard, syncedFolders, withSyncPills } from '../sync/parts';
+import { openSetup, SyncChip, SyncSideCard, syncedFolders, withSyncPills } from '../sync/parts';
 
 const ROW = 62;
 
@@ -270,7 +270,9 @@ export function SongsPage() {
         </div>
         {list.length === 0 && !scan ? (
           <div className="nx-empty">
-            {songs.length === 0 ? (
+            {songs.length === 0 && perm === 'granted' && place && freshGame(place) ? (
+              <NxEmptyGame />
+            ) : songs.length === 0 ? (
               <>
                 <b>{tr('曲がまだありません', 'No songs yet')}</b>
                 <span className="lbl">
@@ -370,6 +372,59 @@ function NxNoSel() {
   );
 }
 
+/** 曲が 0 でもふつうの場所（ゲームのフォルダか DTXFiles。入れたばかりの DTXMania） */
+export function freshGame(place: Pick<NonNullable<NxState['place']>, 'kind' | 'name'>): boolean {
+  return place.kind === 'game' || /^dtxfiles$/i.test(place.name);
+}
+
+/** 入れたばかりの DTXMania（曲が 0）：叱らずに、同期で Drive の曲を取ってくる道と、自分で入れたときの「読み直す」 */
+function NxEmptyGame() {
+  const syncOn = usePcSync((s) => s.settings.on);
+  const scan = useNxLib((s) => s.scan);
+  return (
+    <div className="wz-empty">
+      <span className="big">{Icon.cloud(26)}</span>
+      <h3>{tr('DTXMania に曲がまだありません', 'No songs in DTXMania yet')}</h3>
+      <p>
+        {syncOn
+          ? tr('入れたばかりの DTXMania のようです（DTXFiles が空）。PC どうしの同期で、Google Drive の曲をここに取ってきます。', 'This looks like a fresh DTXMania (DTXFiles is empty). PC sync brings the songs on Google Drive here.')
+          : tr('入れたばかりの DTXMania のようです（DTXFiles が空）。ほかの PC と同期すると、Google Drive の曲をここに取ってきます。', 'This looks like a fresh DTXMania (DTXFiles is empty). Sync with your other PCs to bring the songs on Google Drive here.')}
+      </p>
+      <div className="row">
+        {syncOn ? (
+          <button className="btn primary" onClick={syncNow}>
+            {Icon.refresh(14)} {tr('今すぐ同期', 'Sync now')}
+          </button>
+        ) : (
+          <button className="btn primary" onClick={openSetup}>
+            {Icon.cloud(15)} {tr('同期をはじめる…', 'Start syncing…')}
+          </button>
+        )}
+        <button className="btn" disabled={!!scan} onClick={() => void rescanNx()}>
+          {Icon.refresh(14)} {tr('読み直す', 'Reload')}
+        </button>
+      </div>
+      <span className="lbl">{tr('自分で曲を DTXFiles に入れたときは「読み直す」を押します。', 'If you put songs into DTXFiles yourself, press "Reload".')}</span>
+    </div>
+  );
+}
+
+/** 同期をはじめる（ほかの PC でも使うなら。フォルダも同期をはじめる窓の中で選べる）。始めていれば出さない */
+export function NxSyncButton() {
+  const on = usePcSync((s) => s.settings.on);
+  if (on) return null;
+  return (
+    <div className="nx-pick">
+      <button className="btn wz-sync" onClick={openSetup}>
+        {Icon.cloud(15)} {tr('同期をはじめる…', 'Start syncing…')}
+      </button>
+      <span className="lbl">
+        {tr('ほかの PC でも使うなら。Google Drive を通して曲と成績を合わせます（フォルダもこの中で選べます）', 'If you use other PCs too. Songs and records are kept in step through Google Drive (the folder can be chosen there too)')}
+      </span>
+    </div>
+  );
+}
+
 /** 場所をまだ選んでいない（ホームのカードからも同じことができる） */
 function NxFirst() {
   return (
@@ -384,6 +439,7 @@ function NxFirst() {
           )}
         </p>
         <NxPickButton />
+        <NxSyncButton />
         <NxPromises />
       </div>
     </div>
@@ -430,7 +486,12 @@ export function NxPromises() {
       </li>
       <li>
         {Icon.cloud(14)}
-        <span>{tr('Google Drive には、読み込みでも開いただけでも送りません。保存した曲だけ、その曲のフォルダを送ります。', 'Nothing goes to Google Drive when reading or just opening. Only a song you save is sent, as that song’s folder.')}</span>
+        <span>
+          {tr(
+            'Google Drive には、読み込みでも開いただけでも送りません。送るのは、保存した曲と、PC どうしの同期で選んだ曲と成績だけです。',
+            'Nothing goes to Google Drive when reading or just opening. Only songs you save, and the songs and records you choose for PC sync, are sent.',
+          )}
+        </span>
       </li>
     </ul>
   );

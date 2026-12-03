@@ -13,8 +13,15 @@ import { Icon } from '../icons';
 import { updText, type Pill } from '../nxlib/parts';
 import { agoText, changePill, chartName, hm, newsText, otherPcs, pcNames, progressText, scopeName, songSyncView, useNow, type RecentChange } from './common';
 
-/** 設定の画面を開く（操作の中で。DTXMania のフォルダの許可が要れば一緒に聞く） */
+/**
+ * PC どうしの同期の入口（右上・DTXMania のカード・Google Drive のカード・設定）。まだなら同期をはじめる窓、
+ * 始めていれば設定の画面（操作の中で。設定の画面は、DTXMania のフォルダの許可が要れば一緒に聞く）
+ */
 export function openSetup() {
+  if (!usePcSync.getState().settings.on) {
+    openSyncPanel('wizard');
+    return;
+  }
   const nx = useNxLib.getState();
   if (nx.place && nx.perm !== 'granted') void ensureNxPerm();
   openSyncPanel('setup');
@@ -59,7 +66,10 @@ export function withSyncPills(pills: Pill[], s: LibSong, change?: RecentChange):
 
 // ---- 上の帯 ----------------------------------------------------------------------------
 
-/** 上の帯の同期の様子。押すと記録（ログインが切れた・許可が要るときは同期） */
+/**
+ * 上の帯の同期の様子。押すと記録（ログインが切れた・許可が要るときは同期）。
+ * まだ同期していなければ「はじめる…」（PC の Chrome・Edge だけ。押すと同期をはじめる窓）
+ */
 export function SyncChip() {
   const on = usePcSync((s) => s.settings.on);
   const status = usePcSync((s) => s.status);
@@ -69,8 +79,17 @@ export function SyncChip() {
   const asks = usePcSync((s) => s.log[0]?.asks.length ?? 0);
   const error = usePcSync((s) => s.error);
   const place = useNxLib((s) => !!s.place);
+  const supported = useNxLib((s) => s.supported && s.ready);
   const now = useNow();
-  if (!on) return null;
+  if (!on) {
+    if (!supported) return null;
+    return (
+      <button className="ps-chip off" onClick={openSetup} title={tr('PC どうしの同期をはじめます', 'Start syncing between PCs')}>
+        {Icon.cloud(14)}
+        <span className="ellipsis">{tr('PC どうしの同期 · はじめる…', 'PC sync · Set up…')}</span>
+      </button>
+    );
+  }
   const log = () => openSyncPanel('log');
   let cls = '';
   let icon = Icon.cloud(13);
@@ -84,18 +103,18 @@ export function SyncChip() {
     text = progressText(p);
     if (p && p.total && p.phase !== 'list') bar = Math.min(100, (p.done / p.total) * 100);
     title = p?.song ? `${p.song}${p.file ? ` · ${p.file}` : ''}` : title;
-  } else if (status === 'auth') {
-    cls = 'warn';
-    icon = Icon.warn(13);
-    text = tr('Drive のログインが切れました · 押すと同期', 'Drive sign-in expired · press to sync');
-    title = tr('Google のログインは 1 時間ほどで切れます。押すとログインして同期します', 'Google sign-in lasts about an hour. Press to sign in and sync');
+  } else if (status === 'auth' || (status === 'perm' && place)) {
+    // 開いたときのいつものこと（ログインが切れた・フォルダの許可）：押すと同期する
+    cls = 'wz-press';
+    icon = Icon.refresh(13);
+    text = tr('同期 · 押すと始めます', 'Sync · press to start');
+    title = tr('押すと同期します（Google のログインと、フォルダの許可）', 'Press to sync (Google sign-in and folder access)');
     run = syncNow;
   } else if (status === 'perm') {
     cls = 'warn';
     icon = Icon.warn(13);
-    text = place ? tr('DTXMania のフォルダの許可 · 押すと同期', 'DTXMania folder access · press to sync') : tr('DTXMania のフォルダを選んでください', 'Choose the DTXMania folder');
-    title = place ? tr('Chrome が読み書きの許可を聞きます。「毎回許可する」を選ぶと、次からは聞かれません', 'Chrome asks for read and write access. "Allow on every visit" stops it asking') : title;
-    run = place ? syncNow : () => void openNxPage();
+    text = tr('DTXMania のフォルダを選んでください', 'Choose the DTXMania folder');
+    run = () => void openNxPage();
   } else if (status === 'error') {
     cls = 'err';
     icon = Icon.warn(13);
@@ -145,7 +164,7 @@ export function SyncSideCard() {
         <p>{tr('DTXMania の曲と成績を、ほかの PC と Google Drive で合わせます。PC は何台でも、どれでも作れて遊べます。', 'Keeps DTXMania songs and records in step with your other PCs through Google Drive. Any number of PCs, and each can make and play.')}</p>
         <div>
           <button className="btn small" onClick={openSetup}>
-            {tr('はじめる…', 'Set up…')}
+            {tr('同期をはじめる…', 'Start syncing…')}
           </button>
         </div>
       </div>

@@ -1,15 +1,15 @@
-// 初めての同期の前の確認（画面 5）：Drive の曲とこの PC の曲を比べた下見（まだ何も書いていない）。
-// 取る・送る・まとめる・新しい方にする・確かめてほしいこと（おすすめを選んである）と、曲ごとの表。
-import { useMemo, useState } from 'react';
+// 初めての同期の前の確認（同期をはじめる窓の 4 段目）：Drive の曲とこの PC の曲を比べた下見（まだ何も書いていない）。
+// 取る・送る・まとめる・新しい方にする・確かめてほしいこと（おすすめを選んである）と、曲ごとの表。聞くことの部品は記録でも使う。
+import { useState } from 'react';
 import { pl, tr } from '../../i18n';
 import { useNxLib } from '../../nxlib/store';
 import { bytesText } from '../../nxlib/view';
 import { BACKUP_NAME } from '../../sync/engine';
-import { openSyncPanel, pcsOf, startFirst, usePcSync } from '../../sync/store';
+import { usePcSync } from '../../sync/store';
 import type { Ask, RunReport, SongReport } from '../../sync/types';
 import { Icon } from '../icons';
 import { updText } from '../nxlib/parts';
-import { chartName, libSongOf, otherPcs, pcNames, progressText } from './common';
+import { chartName, libSongOf } from './common';
 
 /** 聞くことの、おすすめの答え */
 export function recommended(a: Ask): string {
@@ -276,64 +276,32 @@ export function previewSum(rep: RunReport) {
   };
 }
 
-export function FirstPanel() {
-  const preview = usePcSync((s) => s.preview);
-  const previewing = usePcSync((s) => s.previewing);
-  const progress = usePcSync((s) => s.progress);
-  const error = usePcSync((s) => s.error);
+/** 答え（おすすめのまま・変えた物） */
+export function previewAnswers(preview: RunReport, answers: Record<string, string>): Record<string, string> {
+  const ans: Record<string, string> = {};
+  for (const a of preview.asks) ans[a.id] = answers[a.id] ?? recommended(a);
+  return ans;
+}
+
+/** 「同期を始める（5.8 MB を取る）」の括弧の中（取る・送る物が無ければ ''） */
+export function previewWhat(preview: RunReport): string {
+  const sum = previewSum(preview);
+  return [
+    sum.gotBytes ? tr(`${bytesText(sum.gotBytes)} を取る`, `get ${bytesText(sum.gotBytes)}`) : '',
+    sum.sentBytes ? tr(`${bytesText(sum.sentBytes)} を送る`, `send ${bytesText(sum.sentBytes)}`) : '',
+  ]
+    .filter(Boolean)
+    .join(tr('・', ', '));
+}
+
+/**
+ * 初めての同期の下見の中身（同期をはじめる窓の 4 段目）：取る・送る・まとめる・新しい方にする・確かめてほしいこと（おすすめを選んである）と、
+ * 曲ごとの表。まだ何も書いていない
+ */
+export function PreviewBody({ preview, answers, onAnswer }: { preview: RunReport; answers: Record<string, string>; onAnswer: (id: string, v: string) => void }) {
   const pc = usePcSync((s) => s.settings.pc);
-  const pcId = usePcSync((s) => s.settings.pcId);
-  const pcs = usePcSync(pcsOf);
-  const others = otherPcs(pcs, { pc, pcId }).map((p) => p.name);
   const songs = useNxLib((s) => s.songs);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>('all');
-  const folders = useMemo(() => new Set(songs.map((s) => `${s.root}:${s.path.join('/')}`)).size, [songs]);
-
-  const close = () => openSyncPanel(null);
-  const back = () => openSyncPanel('setup');
-
-  if (previewing || (!preview && !error)) {
-    return (
-      <div className="ps-modal wide" role="dialog" aria-modal="true" aria-busy="true">
-        <div className="ps-wait">
-          <span className="ps-spin">{Icon.refresh(22)}</span>
-          <b>{tr('Drive の曲とこの PC の曲を比べています…', 'Comparing the songs on Drive with this PC…')}</b>
-          <span className="lbl">
-            {progressText(progress)}
-            {progress?.song ? ` · ${progress.song}` : ''}
-          </span>
-          <span className="lbl">{tr('まだ何も書き換えません。', 'Nothing is changed yet.')}</span>
-          <button className="btn ghost" onClick={close}>
-            {tr('やめる', 'Cancel')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-  if (!preview) {
-    return (
-      <div className="ps-modal" role="dialog" aria-modal="true">
-        <div className="ps-mh">
-          <span className="ps-mi bad">{Icon.warn(20)}</span>
-          <div className="grow">
-            <h2>{tr('比べられませんでした', "Couldn't compare")}</h2>
-            <p>{error}</p>
-          </div>
-        </div>
-        <div className="ps-foot">
-          <span className="lbl" />
-          <button className="btn ghost" onClick={close}>
-            {tr('やめる', 'Cancel')}
-          </button>
-          <button className="btn" onClick={back}>
-            {tr('設定に戻る', 'Back to settings')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const sum = previewSum(preview);
   const value = (a: Ask) => answers[a.id] ?? recommended(a);
   const songName = (lib: string, path: string) => {
@@ -442,37 +410,8 @@ export function FirstPanel() {
       s: sum.asks ? tr('おすすめを選んであります。左で変えられます', 'Recommended answers are chosen. Change them on the left') : tr('ありません', 'Nothing'),
     },
   ];
-  const start = () => {
-    const ans: Record<string, string> = {};
-    for (const a of preview.asks) ans[a.id] = value(a);
-    void startFirst(ans);
-  };
-  const what = [
-    sum.gotBytes ? tr(`${bytesText(sum.gotBytes)} を取る`, `get ${bytesText(sum.gotBytes)}`) : '',
-    sum.sentBytes ? tr(`${bytesText(sum.sentBytes)} を送る`, `send ${bytesText(sum.sentBytes)}`) : '',
-  ]
-    .filter(Boolean)
-    .join(tr('・', ', '));
   return (
-    <div className="ps-modal wide" role="dialog" aria-modal="true" aria-label={tr('初めての同期', 'First sync')}>
-      <div className="ps-mh">
-        <span className="ps-mi">{Icon.cloud(20)}</span>
-        <div className="grow">
-          <h2>{tr('初めての同期：始める前に、何が起きるかを確かめてください', 'First sync: check what will happen before it starts')}</h2>
-          <p>
-            {tr(
-              `この PC の DTXMania の曲（${folders} 曲）と Google Drive の曲を比べました。まだ何も書き換えていません。`,
-              `Compared this PC's DTXMania songs (${folders}) with the songs on Google Drive. Nothing has been changed yet.`,
-            )}
-            {others.length > 0 &&
-              tr(
-                ` Drive には、ほかの PC（${pcNames(others, 3)}）が同期した曲と成績があります。`,
-                ` Drive holds the songs and records your other ${pl(others.length, 'PC')} (${pcNames(others, 3)}) synced.`,
-              )}
-          </p>
-        </div>
-        {pc && <span className="ps-me">{tr(`この PC：${pc}`, `This PC: ${pc}`)}</span>}
-      </div>
+    <>
       <div className="ps-tiles">
         {tiles.map((t) => (
           <div key={t.h} className={`ps-tl ${t.cls}`}>
@@ -496,7 +435,7 @@ export function FirstPanel() {
               <span className="lbl">{tr('おすすめを選んであります。変えるときだけ押してください', 'Recommended answers are chosen. Press only to change them')}</span>
             </div>
             {preview.asks.map((a) => (
-              <AskCard key={a.id} a={a} value={value(a)} onChange={(v) => setAnswers((x) => ({ ...x, [a.id]: v }))} pc={pc} songName={songName} />
+              <AskCard key={a.id} a={a} value={value(a)} onChange={(v) => onAnswer(a.id, v)} pc={pc} songName={songName} />
             ))}
           </div>
         )}
@@ -572,20 +511,6 @@ export function FirstPanel() {
           </span>
         </div>
       </div>
-      <div className="ps-foot">
-        <span className="lbl">
-          {tr('このあとは、アプリを開いたときと、開いている間 5 分ごとに合わせます。', 'After this, syncing happens when the app opens and every 5 minutes while it is open.')}
-        </span>
-        <button className="btn ghost" onClick={close}>
-          {tr('やめる', 'Cancel')}
-        </button>
-        <button className="btn" onClick={back}>
-          {tr('設定に戻る', 'Back to settings')}
-        </button>
-        <button className="btn primary" onClick={start}>
-          {what ? tr(`同期を始める（${what}）`, `Start syncing (${what})`) : tr('同期を始める', 'Start syncing')}
-        </button>
-      </div>
-    </div>
+    </>
   );
 }

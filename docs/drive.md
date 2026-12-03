@@ -61,6 +61,12 @@ DTXMania の DTXFiles のように曲を集めたフォルダを曲フォルダ�
   - 5 分ごとの同期は、どれかの窓が 5 分以内に全部の曲を同期していればしない（`SyncState.full`）。開いたときの同期は 1 分以内ならしない。
   - エディタで開いている DTXMania の曲は、共有の鍵 `dtxe-open:<場所の鍵>:<並びの小文字>` を持つ。同期はそれも見て（`LibAccess.isOpen` の `at`）、ほかの窓で開いている曲の作るファイルを書きかえない（`wait`）。
 - 大きさ: 設定の画面で、合わせる曲の大きさを数え（`measureSongs`）、Drive の空き（`about.storageQuota`）と比べる。全部の曲が空きに入らなければ選べない。
+- 同期をはじめる窓（v0.64.0〜。`src/ui/sync/wizard.tsx`。入口はどこからもこれで、始めたあとの「設定」は `setup.tsx`）: ① Google にログイン → ② DTXMania のフォルダ → ③ この PC の名前と、送る曲 → ④ 下見して始める。
+  - ① のあと `driveOverview`（`src/sync/engine.ts`。読むだけで何も書かない）で、Drive で同期している PC と曲（曲ごとに BOX の並びと大きさ。前の版で同じ所に 2 つできた曲は 1 曲と数える）を読む。`loadDriveOverview`（`src/sync/store.ts`）はアカウントごとに覚え、読んでいる間にアカウントを変えたら読み直す。
+  - ③ の名前は `src/sync/names.ts`（ほかの PC が使っていない名前から）。取る・送るの見積もりは `src/sync/firstPlan.ts`（この PC の曲の並びと、Drive の曲の BOX の並びを比べるだけ。ファイルの中は ④ で比べる）。
+  - ④ は今までの `previewFirst`・`startFirst`。ログインしたアカウントが前と違えば、前の記録（`SyncState`）を使わずに比べる。窓を開いている間は、終わりの知らせを出さずに窓に出す。
+  - 「Drive から開く」で、同期で合わせている曲は DTXMania の曲を開く（`src/sync/where.ts`。同期の記録の場所から一覧の曲を探す）。
+  - 1 曲のフォルダを読み直すとき（同期で取った曲も）、途中の BOX が一覧に無ければ足す（`newBoxesAlong`。この PC に無かった BOX に曲を取ったとき、読み直さなくても左の BOX に出る）。
 
 | 何 | どこ |
 | --- | --- |
@@ -72,10 +78,11 @@ DTXMania の DTXFiles のように曲を集めたフォルダを曲フォルダ�
 | いつ動かすか・状態・記録・設定 | `src/sync/store.ts` |
 | 窓・タブをまたいだ順番・開いている曲の印 | `src/sync/lock.ts` |
 | 同期の記録に足す決まり | `src/sync/runlog.ts` |
-| 画面（設定・容量の警告・初めての確認・記録・帯・一覧の印・曲の「同期」） | `src/ui/sync/`、`src/sync.css` |
+| 同期をはじめる窓の名前・見積もり・Drive の曲がこの PC のどの曲か | `src/sync/names.ts`・`src/sync/firstPlan.ts`・`src/sync/where.ts` |
+| 画面（同期をはじめる窓 `wizard.tsx`・始めたあとの設定と容量の警告 `setup.tsx`・下見 `first.tsx`・記録・帯とホームの行 `home.tsx`・一覧の印・曲の「同期」） | `src/ui/sync/`、`src/sync.css` |
 | エディタで開いている曲との行き来（「取り込む」） | `src/app/driveActions.ts` |
 
-試験: `src/sync/plan.test.ts`・`src/sync/scoreIni.test.ts`・`src/sync/engine.test.ts`（偽の Drive と、メモリの中のフォルダ `src/sync/memfs.testutil.ts` で 2 台・3 台の PC。3 台での行き来と成績の足し算・同じ名前の PC・名前を変えた PC・PC の一覧と外す・同期の途中でほかの PC が送ったとき）・`src/sync/lock.test.ts`（窓をまたいだ順番）・`src/sync/runlog.test.ts`（記録の決まり）・`src/pcRoles.test.ts`（画面・説明書で PC を役割で呼ばない）。窓 2 つは、Playwright の 1 つのブラウザ（同じ IndexedDB・localStorage・OPFS・navigator.locks）にページを 2 つ開いて、前の版と比べて確かめた（答えた確かめがまた出る・同時に同期すると Drive に同じ曲を 2 つ作る・ほかの窓で開いている曲を書きかえる、が直ったこと）。画面は、Playwright で 2 つのブラウザ（別々の OPFS に偽の DTXMania のフォルダ）と、Node の偽の Drive 1 つをつないで確かめた（初めての同期・成績の行き来・両方で直した譜面・容量の警告・ログイン切れ・開いている曲の「取り込む」）。
+試験: `src/sync/plan.test.ts`・`src/sync/scoreIni.test.ts`・`src/sync/engine.test.ts`（偽の Drive と、メモリの中のフォルダ `src/sync/memfs.testutil.ts` で 2 台・3 台の PC。3 台での行き来と成績の足し算・同じ名前の PC・名前を変えた PC・PC の一覧と外す・同期の途中でほかの PC が送ったとき）・`src/sync/lock.test.ts`（窓をまたいだ順番）・`src/sync/runlog.test.ts`（記録の決まり）・`src/sync/wizardPlan.test.ts`（同期をはじめる窓の名前・取る／送るの見積もり・Drive の曲がこの PC のどの曲か）・`src/pcRoles.test.ts`（画面・説明書で PC を役割で呼ばない）。窓 2 つは、Playwright の 1 つのブラウザ（同じ IndexedDB・localStorage・OPFS・navigator.locks）にページを 2 つ開いて、前の版と比べて確かめた（答えた確かめがまた出る・同時に同期すると Drive に同じ曲を 2 つ作る・ほかの窓で開いている曲を書きかえる、が直ったこと）。画面は、Playwright で 2 つのブラウザ（別々の OPFS に偽の DTXMania のフォルダ）と、Node の偽の Drive 1 つをつないで確かめた（初めての同期・成績の行き来・両方で直した譜面・容量の警告・ログイン切れ・開いている曲の「取り込む」）。
 
 ## コードの場所
 

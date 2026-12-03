@@ -185,6 +185,41 @@ function dayText(ms: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Drive の BOX のフォルダ（DTXFiles の中のフォルダ） */
+const BOX_QUERY = `appProperties has { key='dtxe' and value='dir' } and mimeType = '${FOLDER_MIME}' and trashed = false`;
+
+/** BOX のフォルダの id → DTXFiles からの並び（元の綴り）。DTXFiles の中でなければ null */
+function boxPaths(libId: string | null, dirs: readonly DriveFile[]): (id: string) => string[] | null {
+  const meta = new Map(dirs.map((d) => [d.id, { name: d.name, parent: d.parents?.[0] ?? '' }]));
+  return (id) => {
+    const segs: string[] = [];
+    let p: string | undefined = id;
+    for (let n = 0; p && n < 16; n++) {
+      if (p === libId) return segs;
+      const m = meta.get(p);
+      if (!m) return null;
+      segs.unshift(m.name);
+      p = m.parent;
+    }
+    return null;
+  };
+}
+
+/** Drive の曲のフォルダ（印 dtxe=song）の中身の説明と並び */
+function driveSongOf(f: DriveFile, libId: string | null, pathOf: (id: string) => string[] | null): DriveSongRef {
+  const parent = f.parents?.[0] ?? '';
+  const up = libId && parent === libId ? [] : pathOf(parent);
+  // 「DTX Web Editor」の直下（iPad・前の版）は null。どこでもない所（ほかの「DTX Web Editor」など）も直下と同じにする
+  const lib = up ? [...up, f.name] : null;
+  let info: SongInfo = {};
+  try {
+    info = f.description ? (JSON.parse(f.description) as SongInfo) : {};
+  } catch {
+    // 説明が JSON でない
+  }
+  return { id: f.id, name: f.name, parent, lib, info, time: Date.parse(f.modifiedTime ?? '') || 0, play: f.appProperties?.play === '1', dev: f.appProperties?.dev, devId: f.appProperties?.devId };
+}
+
 export class SyncRun {
   readonly report: RunReport;
   private readonly st: SyncState;
@@ -329,39 +364,13 @@ export class SyncRun {
 
   /** Drive の曲（印 dtxe=song）と、その並び（BOX のフォルダ dtxe=dir をたどる） */
   private async listDriveSongs(): Promise<DriveSongRef[]> {
-    const [songs, dirs] = await Promise.all([listFiles(SONG_QUERY), this.libId ? listFiles(`appProperties has { key='dtxe' and value='dir' } and mimeType = '${FOLDER_MIME}' and trashed = false`) : Promise.resolve([] as DriveFile[])]);
-    const meta = new Map(dirs.map((d) => [d.id, { name: d.name, parent: d.parents?.[0] ?? '' }]));
-    const pathOf = (id: string): string[] | null => {
-      const segs: string[] = [];
-      let p: string | undefined = id;
-      for (let n = 0; p && n < 16; n++) {
-        if (p === this.libId) return segs;
-        const m = meta.get(p);
-        if (!m) return null;
-        segs.unshift(m.name);
-        p = m.parent;
-      }
-      return null;
-    };
+    const [songs, dirs] = await Promise.all([listFiles(SONG_QUERY), this.libId ? listFiles(BOX_QUERY) : Promise.resolve([] as DriveFile[])]);
+    const pathOf = boxPaths(this.libId, dirs);
     for (const d of dirs) {
       const p = pathOf(d.id);
       if (p) this.dirIds.set(libKey(p), d.id);
     }
-    const out: DriveSongRef[] = [];
-    for (const f of songs) {
-      const parent = f.parents?.[0] ?? '';
-      const up = parent === this.libId ? [] : pathOf(parent);
-      // 「DTX Web Editor」の直下（iPad・前の版）は null。どこでもない所（ほかの「DTX Web Editor」など）も直下と同じにする
-      const lib = up ? [...up, f.name] : null;
-      let info: SongInfo = {};
-      try {
-        info = f.description ? (JSON.parse(f.description) as SongInfo) : {};
-      } catch {
-        // 説明が JSON でない
-      }
-      out.push({ id: f.id, name: f.name, parent, lib, info, time: Date.parse(f.modifiedTime ?? '') || 0, play: f.appProperties?.play === '1', dev: f.appProperties?.dev, devId: f.appProperties?.devId });
-    }
-    return out;
+    return songs.map((f) => driveSongOf(f, this.libId, pathOf));
   }
 
   /** Drive の BOX のフォルダを作る（DTXFiles/<BOX>/…）。local は、この PC の BOX のフォルダ（box.def を送る） */
@@ -1591,6 +1600,45 @@ export async function forgetPc(p: Pick<PcInfo, 'file'>): Promise<void> {
   await trashFile(p.file).catch((e) => {
     if (!(e instanceof DriveError && e.status === 404)) throw e;
   });
+}
+
+// ---- Drive の様子（同期をはじめる窓） --------------------------------------------------------
+
+/** Drive の曲 1 つ（同期をはじめる窓の「何が来るか」） */
+export interface DriveSongInfo {
+  id: string;
+  /** フォルダの名前 */
+  name: string;
+  /** 曲名（分からなければフォルダの名前） */
+  title: string;
+  /** DTXFiles からの並び（元の綴り）。「DTX Web Editor」の直下（iPad などで作った曲）なら null */
+  lib: string[] | null;
+  /** ファイルの大きさの合計（送ったときに記した物。分からなければ 0） */
+  bytes: number;
+}
+
+/** Drive の様子：同期している PC と、曲（成績だけの曲は除く） */
+export interface DriveOverview {
+  pcs: PcInfo[];
+  songs: DriveSongInfo[];
+}
+
+/** Drive の様子を読む（何も作らない・書かない。まだ何も無ければ空） */
+export async function driveOverview(): Promise<DriveOverview> {
+  const root = await appRoot(false);
+  if (!root) return { pcs: [], songs: [] };
+  const tagged = (tag: string) => listFiles(`'${q(root)}' in parents and appProperties has { key='dtxe' and value='${tag}' } and mimeType = '${FOLDER_MIME}' and trashed = false`);
+  const [libs, syncs, songs] = await Promise.all([tagged('lib'), tagged('sync'), listFiles(SONG_QUERY)]);
+  const libId = libs[0]?.id ?? null;
+  const [dirs, pcs] = await Promise.all([libId ? listFiles(BOX_QUERY) : Promise.resolve([] as DriveFile[]), syncs[0] ? readPcList(syncs[0].id) : Promise.resolve([] as PcInfo[])]);
+  const pathOf = boxPaths(libId, dirs);
+  const out: DriveSongInfo[] = [];
+  for (const f of songs) {
+    const d = driveSongOf(f, libId, pathOf);
+    if (d.play) continue;
+    out.push({ id: d.id, name: d.name, title: d.info.t || d.name, lib: d.lib, bytes: Number(d.info.s) || 0 });
+  }
+  return { pcs, songs: out };
 }
 
 export type { BaseRec };

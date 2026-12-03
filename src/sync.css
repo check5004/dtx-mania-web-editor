@@ -1709,3 +1709,602 @@
   background: #2a2213;
   color: var(--amber);
 }
+
+/* ---- 同期をはじめる窓・次の日の帯・Drive のカード・曲が 0 の DTXMania（src/ui/sync/wizard.tsx・home.tsx、src/ui/DriveUi.tsx） ---- */
+/* 右上の印：同期していないとき */
+.ps-chip.off {
+  border-color: var(--line3);
+  background: #12161d;
+  color: var(--text2);
+}
+.ps-chip.off svg {
+  color: #7fdcae;
+}
+
+/* DTXMania のカード：ボタン 2 つ */
+.nx-pick .btn.wz-sync {
+  border-color: #1f4a35;
+  background: #0f1c16;
+  color: #bdebd2;
+}
+
+/* 窓 */
+.ps-modal.wz {
+  width: min(880px, 100%);
+  gap: 16px;
+}
+.ps-modal.wz > * {
+  flex: none;
+}
+.ps-modal.wz.wide {
+  width: min(1180px, 100%);
+}
+.wz-steps {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f1319;
+}
+.wz-st {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line2);
+  align-items: flex-start;
+}
+.wz-st:first-child {
+  border-top: 0;
+}
+.wz-st.now {
+  background: #111922;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.wz-n {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #1c222b;
+  border: 1px solid var(--line3);
+  color: var(--mute);
+  margin-top: 1px;
+}
+.wz-st.done .wz-n {
+  background: #0f1c16;
+  border-color: #1f4a35;
+  color: var(--ok);
+}
+.wz-st.now .wz-n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.wz-b {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wz-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 26px;
+}
+.wz-h > b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.wz-st.todo .wz-h > b {
+  color: var(--mute);
+  font-weight: 600;
+}
+.wz-h .sum {
+  font-size: 12.5px;
+  color: var(--text2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wz-st.todo .wz-h .sum {
+  color: var(--dim);
+}
+.wz-h .sum .ok {
+  color: var(--ok);
+  display: inline-flex;
+}
+.wz-h .act {
+  margin-left: auto;
+}
+.wz-p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text2);
+  line-height: 1.7;
+}
+.wz-p b {
+  color: var(--text);
+}
+.wz-acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wz-acts .btn.primary {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.wz-acts .lbl {
+  font-size: 11.5px;
+}
+.wz-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wz-line {
+  display: flex;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text3);
+  line-height: 1.6;
+}
+.wz-line svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.wz-line.amber {
+  color: var(--amber);
+}
+.wz-line.amber svg {
+  color: var(--amber);
+}
+.wz-line b {
+  color: var(--text2);
+  font-weight: 600;
+}
+
+/* Drive の様子（① のあと） */
+.wz-drive {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text3);
+}
+.wz-pcb {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: #161b22;
+  border: 1px solid var(--line3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--text2);
+}
+.wz-pcb b {
+  color: var(--text);
+  font-weight: 600;
+}
+.wz-pcb .w {
+  color: var(--mute);
+  font-size: 11px;
+}
+.wz-pcb.drive {
+  border-color: #1f4a35;
+  background: #0f1c16;
+  color: #bdebd2;
+}
+.wz-pcb.me {
+  background: #132331;
+  border-color: var(--accent);
+}
+.wz-num {
+  font-family: var(--mono);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ③ 名前と、取る・送る */
+.wz-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wz-name .k {
+  font-size: 12px;
+  color: var(--text3);
+  width: 44px;
+  flex: none;
+}
+.wz-name .taken {
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-left: 4px;
+}
+.wz-dirs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.wz-dir {
+  border: 1px solid var(--line3);
+  border-radius: 10px;
+  background: #141a21;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.wz-dh {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.wz-dh .ar {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: #12261c;
+  color: var(--ok);
+}
+.wz-dir.up .wz-dh .ar {
+  background: #11223a;
+  color: #8dbbff;
+}
+.wz-dh .sz {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wz-dh .fixed {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #1c222b;
+  color: var(--text3);
+}
+.wz-dir > p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text3);
+  line-height: 1.65;
+}
+.wz-dir > p b {
+  color: var(--text2);
+  font-weight: 600;
+}
+.wz-dir .ps-opt {
+  background: #12161d;
+}
+.wz-dir .ps-opt.on {
+  background: #0f1923;
+}
+.wz-with {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 2px;
+}
+.wz-with .ps-check {
+  font-size: 12px;
+}
+.wz-space {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+.wz-space .ps-track {
+  flex: 1;
+  height: 8px;
+}
+.wz-space b {
+  color: var(--text2);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+.wz-hint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #101b24;
+  border: 1px solid #24435a;
+  font-size: 11.5px;
+  color: #cfe6f5;
+  line-height: 1.6;
+}
+.wz-hint svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.wz-hint.amber {
+  background: var(--amber-bg);
+  border-color: var(--amber-line);
+  color: #f3dcb0;
+}
+.wz-hint.amber svg {
+  color: var(--amber);
+}
+.wz-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text3);
+}
+.wz-sel {
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line3);
+  background: #0e1217;
+  color: var(--text);
+  padding: 0 28px 0 10px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+.wz-sel::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--mute);
+  border-bottom: 1.5px solid var(--mute);
+  transform: rotate(45deg);
+}
+
+/* 終わり */
+.wz-done {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wz-res {
+  border: 1px solid var(--line2);
+  background: #161b22;
+  border-radius: 10px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wz-res .h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+}
+.wz-res .v {
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text);
+}
+.wz-res .v small {
+  font-family: 'IBM Plex Sans JP', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text3);
+  margin-left: 4px;
+}
+.wz-res .s {
+  font-size: 11.5px;
+  color: var(--mute);
+  line-height: 1.55;
+}
+.wz-next {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wz-next > div {
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #0f1319;
+}
+.wz-next h4 {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wz-next h4 svg {
+  color: var(--accent);
+}
+.wz-next p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text3);
+  line-height: 1.65;
+}
+.wz-next p b {
+  color: var(--text2);
+}
+
+/* 次の日の帯（いつものこと：落ち着いた青） */
+.ps-ban.wz-daily {
+  background: #0f1923;
+  border-color: #24435a;
+}
+.ps-ban.wz-daily .ps-bi {
+  background: #11223a;
+  color: var(--accent);
+}
+.ps-ban.wz-daily .ps-howto {
+  background: #0d151d;
+  border-color: #1d3446;
+}
+.ps-chip.wz-press {
+  border-color: #24435a;
+  background: #0f1923;
+  color: #cfe6f5;
+}
+.ps-chip.wz-press .pc {
+  color: #7fa9c4;
+  border-color: #24435a;
+}
+
+/* Drive のカード：同期が主、1 曲ずつが下 */
+.wz-dc .ps-home-row {
+  padding: 11px 12px;
+}
+.wz-dc .ps-home-row .ps-hr-t .lbl {
+  white-space: normal;
+}
+.wz-dc .ps-home-row.main {
+  border-color: #1f4a35;
+  background: #0d1712;
+}
+.wz-dc .ps-home-row.sub .ps-hr-i {
+  background: #12273a;
+  color: #8ad8ff;
+}
+.wz-dc .ps-home-row.na {
+  background: transparent;
+  border-style: dashed;
+}
+.wz-dc .ps-home-row.na .ps-hr-i {
+  background: #1c222b;
+  color: var(--mute);
+}
+.wz-dc .local-foot {
+  font-size: 11.5px;
+}
+
+/* 曲が 0 の DTXMania */
+.wz-empty {
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.wz-empty .big {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f1c16;
+  border: 1px solid #1f4a35;
+  color: var(--ok);
+}
+.wz-empty h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.wz-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text3);
+  line-height: 1.7;
+}
+.wz-empty .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wz-empty .row .btn.primary {
+  height: 36px;
+  padding: 0 16px;
+}
+.wz-empty .lbl {
+  font-size: 11.5px;
+}
+
+.ps-ob .d .ps-c.add {
+  height: 22px;
+  margin-left: 6px;
+  vertical-align: middle;
+  font-size: 11.5px;
+}
+
+/* 窓：一緒に合わせるもの・終わりの並びは、狭い画面で 1 列 */
+.wz-space .bad {
+  color: #ff9a9a;
+  font-weight: 600;
+}
+.wz-drive .arr {
+  color: var(--dim);
+}
+.wz-h .sum .ellipsis {
+  min-width: 0;
+}
+.ps-modal.wz .ps-wait {
+  padding: 24px 0;
+}
+@media (max-width: 760px) {
+  .wz-with,
+  .wz-done,
+  .wz-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wz-name .k {
+    width: auto;
+  }
+}
+
+/* 取り込む BOX の選び方（iPad などで作った曲を入れる所） */
+.ps-sel {
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line3);
+  background: #0e1217;
+  color: var(--text);
+  padding: 0 8px;
+  font-size: 12px;
+  max-width: 100%;
+}
+.ps-import {
+  align-items: center;
+  gap: 8px;
+}

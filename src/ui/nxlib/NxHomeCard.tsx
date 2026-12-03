@@ -11,7 +11,8 @@ import { addableSlots, bgmCheckedCount, canAddLevel, canSeparate, chartCount, ch
 import { shelfPerPage, shelfStart } from '../../nxlib/viewPrefs';
 import { usePlayLevel } from '../../store/playLevel';
 import { Icon } from '../icons';
-import { FILTER_COLOR, NxPickButton, NxPromises, SORTS, filterName, sortName, useSyncedSet } from './SongsPage';
+import { FILTER_COLOR, NxPickButton, NxPromises, NxSyncButton, SORTS, filterName, sortName, useSyncedSet } from './SongsPage';
+import { usePcSync } from '../../sync/store';
 import { SLOT_CLASS } from './parts';
 
 export function NxHomeCard() {
@@ -71,6 +72,7 @@ function NxHomeFirst() {
           )}
         </p>
         <NxPickButton after={() => void openNxPage()} />
+        <NxSyncButton />
         <NxPromises />
       </div>
       <div className="nx-home-sample" aria-hidden="true">
@@ -106,6 +108,8 @@ function NxHomeReady() {
   const perm = useNxLib((s) => s.perm);
   const scan = useNxLib((s) => s.scan);
   const drafts = useNxLib((s) => s.drafts);
+  // PC どうしの同期が「押すと同期」を上の帯に出しているときは、許可の知らせを重ねない（同期するで一緒に聞く）
+  const syncAsks = usePcSync((s) => s.settings.on && (s.status === 'auth' || s.status === 'perm'));
   const bgm = useNxLib((s) => s.bgm);
   const q = useNxLib((s) => s.q);
   const sort = useNxLib((s) => s.sort);
@@ -159,7 +163,7 @@ function NxHomeReady() {
           </button>
         </div>
       </div>
-      {perm !== 'granted' && (
+      {perm !== 'granted' && !syncAsks && (
         <div className="nx-home-perm">
           {Icon.info(14)}
           <span className="grow">

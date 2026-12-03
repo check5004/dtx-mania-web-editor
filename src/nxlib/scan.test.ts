@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deepCheck, dirAt, fileAt, listSongFiles, unreadableName } from './check';
-import { assignSlots, boxKeyOf, chartsSig, markDuplicates, scanLibrary, songIdOf, type LibChart, type LibSong } from './scan';
+import { assignSlots, boxKeyOf, chartsSig, markDuplicates, newBoxesAlong, scanLibrary, songIdOf, type LibChart, type LibSong } from './scan';
 
 // ---- 偽のフォルダ（File System Access の読むところだけ） ----------------------------------
 
@@ -205,6 +205,20 @@ describe('DTXMania の曲を探す（NX と同じ探し方）', () => {
     const list = [c('x1.dtx', 'NOVICE', 1, 2), c('x2.dtx', 'MASTER', 2, 9), c('x3.dtx', 'DTXMANIA', 5, 9.5), c('ext.dtx', '', 0, 7), c('x4.dtx', 'HARD', 3, 6)];
     assignSlots(list);
     expect(list.map((x) => x.slot)).toEqual(['BSC', 'MAS', null, 'EXT', 'ADV']);
+  });
+
+  it('1 曲のフォルダを読み直すとき、途中の BOX で一覧に無い物を足す（同期で取った曲が、この PC に無かった BOX に入った）', async () => {
+    const lib = library();
+    const r = await scanLibrary([{ dir: lib, key: '' }]);
+    const rock = r.boxes.filter((b) => b.key === ':rock');
+    const edm = r.boxes.filter((b) => b.key === ':dtxfiles.edm');
+    // 読み込みと同じ BOX（box.def の名前・外の BOX・深さ）
+    expect(await newBoxesAlong(lib, '', ['Rock', 'Glass Bridge', 'Glass Bridge'], edm)).toEqual(rock);
+    expect(await newBoxesAlong(lib, '', ['DTXFiles.EDM', 'Neon Rain'], rock)).toEqual(edm);
+    // 一覧にある BOX・BOX でないフォルダ・曲のフォルダそのもの・無いフォルダは足さない
+    expect(await newBoxesAlong(lib, '', ['DTXFiles.EDM', 'Neon Rain'], r.boxes)).toEqual([]);
+    expect(await newBoxesAlong(lib, '', ['Loose', 'Paper Moon'], [])).toEqual([]);
+    expect(await newBoxesAlong(lib, '', ['DTXFiles.Anime', 'Summer Sketch'], [])).toEqual([]);
   });
 
   it('id と BOX の鍵は小文字・\'/\' 区切り', () => {

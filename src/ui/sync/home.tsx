@@ -2,8 +2,8 @@
 // 設定の「Google Drive」の PC どうしの同期。
 import { useMemo, useState } from 'react';
 import { pl, tr } from '../../i18n';
-import { openNxPage } from '../../nxlib/actions';
-import { useNxLib } from '../../nxlib/store';
+import { tokenValid, useDriveAuth } from '../../drive/auth';
+import { pickNxPlace, useNxLib } from '../../nxlib/store';
 import { openSyncPanel, pcsOf, stopPcSync, syncNow, usePcSync } from '../../sync/store';
 import { confirmDialog } from '../dialogs';
 import { Icon } from '../icons';
@@ -14,7 +14,10 @@ import { openSetup, syncedFolders } from './parts';
 /** 帯を閉じた（その同期より新しい同期まで出さない） */
 let hiddenAt = 0;
 
-/** ホーム（PC）の上の帯：開いたときの同期の結果・同期中・ログインが切れた・確かめてほしいこと */
+/**
+ * ホーム（PC）の上の帯：開いたときの同期の結果・同期中・押すと同期（ログインが切れた・フォルダの許可）・確かめてほしいこと。
+ * 押すと同期は、開いたときのいつものことなので、落ち着いた青で 1 つにまとめ、「同期する」1 回でログインと許可を続けて聞く
+ */
 export function PcSyncBanner() {
   const on = usePcSync((s) => s.settings.on);
   const status = usePcSync((s) => s.status);
@@ -22,6 +25,13 @@ export function PcSyncBanner() {
   const progress = usePcSync((s) => s.progress);
   const at = usePcSync((s) => s.state.at);
   const error = usePcSync((s) => s.error);
+  const pc = usePcSync((s) => s.settings.pc);
+  const pcId = usePcSync((s) => s.settings.pcId);
+  const pcs = usePcSync(pcsOf);
+  const place = useNxLib((s) => !!s.place);
+  const perm = useNxLib((s) => s.perm);
+  const email = useDriveAuth((a) => a.email);
+  const token = useDriveAuth((a) => a.token);
   const [hidden, setHidden] = useState(hiddenAt);
   const now = useNow();
   if (!on) return null;
@@ -65,33 +75,69 @@ export function PcSyncBanner() {
     );
   }
   if ((status === 'auth' || status === 'perm') && hidden !== -1) {
-    const auth = status === 'auth';
+    if (!place) {
+      // DTXMania のフォルダを覚えていない（忘れた）：選び直すと続ける
+      return (
+        <section className="ps-ban wz-daily">
+          <div className="ps-bh">
+            <span className="ps-bi">{Icon.folder(18)}</span>
+            <span className="ps-bt">
+              <b>{tr('DTXMania のフォルダを選ぶと、同期を続けます', 'Choose the DTXMania folder to keep syncing')}</b>
+              <span>
+                {prev}
+                {tr('この PC の DTXMania のフォルダ（.exe のある所）か DTXFiles を選んでください。', 'Choose the DTXMania folder on this PC (where its .exe is) or DTXFiles.')}
+              </span>
+            </span>
+            <button className="btn ghost" onClick={() => hide(-1)}>
+              {tr('あとで', 'Later')}
+            </button>
+            <button className="btn primary" onClick={() => void pickNxPlace()}>
+              {Icon.folder(14)}
+              {tr('フォルダを選ぶ…', 'Choose the folder…')}
+            </button>
+          </div>
+        </section>
+      );
+    }
+    const needAuth = !token || !tokenValid();
+    const needPerm = perm !== 'granted';
+    const login = email ? tr(`Google のログイン（${email}）`, `Google sign-in (${email})`) : tr('Google のログイン', 'Google sign-in');
+    const what =
+      needAuth && needPerm
+        ? tr(`${login}と、DTXMania のフォルダの許可が続けて出ます。`, `${login} and access to the DTXMania folder are asked one after the other.`)
+        : needAuth
+          ? tr(`${login}が出ます。`, `${login} is asked.`)
+          : tr('DTXMania のフォルダの許可が出ます。', 'Access to the DTXMania folder is asked.');
+    const nOther = otherPcs(pcs, { pc, pcId }).length;
+    const last = at
+      ? nOther
+        ? tr(`前の同期は${updText(at)}（ほかの PC ${nOther} 台）。`, `Last sync: ${updText(at)} (${nOther} other ${pl(nOther, 'PC')}). `)
+        : tr(`前の同期は${updText(at)}。`, `Last sync: ${updText(at)}. `)
+      : '';
     return (
-      <section className="ps-ban warn">
+      <section className="ps-ban wz-daily">
         <div className="ps-bh">
-          <span className="ps-bi">{Icon.warn(18)}</span>
+          <span className="ps-bi">{Icon.refresh(18)}</span>
           <span className="ps-bt">
-            <b>
-              {auth
-                ? tr('Google Drive のログインが切れています · 押すと同期します', 'Your Google Drive sign-in expired · press to sync')
-                : tr('DTXMania のフォルダの許可が要ります · 押すと同期します', 'Access to the DTXMania folder is needed · press to sync')}
-            </b>
+            <b>{tr('押すと同期します', 'Press to sync')}</b>
             <span>
-              {prev}
-              {auth
-                ? tr('Google のログインは 1 時間ほどで切れるので、開いたときに 1 回押してください。', 'Google sign-in lasts about an hour, so press once when you open the app.')
-                : tr('Chrome が読み書きの許可を 1 回聞きます。', 'Chrome asks once for read and write access.')}
+              {last}
+              {what}
             </span>
           </span>
           <button className="btn ghost" onClick={() => hide(-1)}>
             {tr('あとで', 'Later')}
           </button>
-          <button className="btn ps-amber" onClick={syncNow}>
-            {auth ? tr('ログインして同期', 'Sign in and sync') : tr('許可して同期', 'Allow and sync')}
+          <button className="btn primary" onClick={syncNow}>
+            {Icon.refresh(14)}
+            {tr('同期する', 'Sync')}
           </button>
         </div>
         <div className="ps-howto">
-          {tr('Chrome で「毎回許可する」を選ぶと、DTXMania のフォルダの許可は次から聞かれません。', 'Choose "Allow on every visit" in Chrome and the DTXMania folder access won’t be asked again.')}
+          {tr(
+            'Chrome で「毎回許可する」を選ぶと、フォルダの許可は次から聞かれません。Google のログインはしばらくすると切れるので、そのときはここで 1 回押します。',
+            'Choose "Allow on every visit" in Chrome and folder access won’t be asked again. Google sign-in expires after a while; when it does, press here once.',
+          )}
         </div>
       </section>
     );
@@ -258,74 +304,97 @@ export function PcSyncBanner() {
 }
 
 /**
- * ホームの「Google Drive」のカードの 1 行：PC どうしの同期の様子（同期した・次・止まっている・確かめてほしいこと）と記録。
- * まだなら「はじめる…」（DTXMania の曲を使っているときだけ）。同期で何が変わったかは、上の帯（同期したあと）と記録で見る
+ * ホームの「Google Drive」のカードのいちばん上の行：PC どうしの同期（今日 16:07 に同期 · PC 2 台 · 合わせている曲 3、押すと同期、止まっている、
+ * 確かめてほしいこと）と、今すぐ同期・記録・設定。まだなら「同期をはじめる…」（フォルダは同期をはじめる窓の中で選ぶ）。
+ * PC の Chrome・Edge でなければ、使える所を書いた点線の行。同期で何が変わったかは、上の帯（同期したあと）と記録で見る
  */
 export function PcSyncHomeRow() {
   const supported = useNxLib((s) => s.supported);
+  const ready = useNxLib((s) => s.ready);
   const place = useNxLib((s) => !!s.place);
   const songs = useNxLib((s) => s.songs);
   const on = usePcSync((s) => s.settings.on);
   const pc = usePcSync((s) => s.settings.pc);
   const pcId = usePcSync((s) => s.settings.pcId);
   const pcs = usePcSync(pcsOf);
-  const scope = usePcSync((s) => s.settings.scope);
   const status = usePcSync((s) => s.status);
-  const next = usePcSync((s) => s.next);
   const at = usePcSync((s) => s.state.at);
   const progress = usePcSync((s) => s.progress);
   const asks = usePcSync((s) => s.log[0]?.asks.length ?? 0);
   const n = useMemo(() => (on ? syncedFolders(songs).n : 0), [on, songs]);
-  const now = useNow();
-  if (!supported) return null;
-  if (!on) {
-    if (!place) return null;
+  // 「今日 16:07」を、日が変わったら「昨日」に書き直す
+  useNow();
+  if (!ready) return null;
+  if (!supported) {
     return (
-      <div className="ps-home-row">
+      <div className="ps-home-row na">
         <span className="ps-hr-i">{Icon.pc(15)}</span>
         <span className="ps-hr-t">
           <b>{tr('PC どうしの同期', 'PC sync')}</b>
-          <span className="lbl">{tr('DTXMania の曲と成績を、ほかの PC と Google Drive で合わせます（PC は何台でも）', 'Keeps DTXMania songs and records in step with your other PCs through Google Drive (any number of PCs)')}</span>
+          <span className="lbl">
+            {tr(
+              'PC の Chrome・Edge で使えます（DTXMania のフォルダを読み書きするため）。この端末では、曲を 1 曲ずつ Drive から開けます。',
+              'Works in Chrome or Edge on a PC (it reads and writes the DTXMania folder). On this device, open songs one at a time from Drive.',
+            )}
+          </span>
         </span>
-        <button className="btn small" onClick={openSetup}>
-          {Icon.cloud(13)}
-          {tr('はじめる…', 'Set up…')}
+      </div>
+    );
+  }
+  if (!on) {
+    return (
+      <div className="ps-home-row main">
+        <span className="ps-hr-i">{Icon.pc(15)}</span>
+        <span className="ps-hr-t">
+          <b>{tr('PC どうしの同期', 'PC sync')}</b>
+          <span className="lbl">
+            {tr(
+              'DTXMania の曲と成績を、ほかの PC と合わせます（PC は何台でも）。Google のログインから順に案内します。',
+              'Keeps your DTXMania songs and records in step with your other PCs (any number). It guides you step by step, starting with Google sign-in.',
+            )}
+          </span>
+        </span>
+        <button className="btn small primary" onClick={openSetup}>
+          {tr('同期をはじめる…', 'Start syncing…')}
         </button>
       </div>
     );
   }
-  /** 同期している PC の数（この PC も） */
-  const nPc = otherPcs(pcs, { pc, pcId }).length + 1;
-  let cls = '';
-  let icon: React.ReactNode = Icon.checkCircle(15);
+  const others = otherPcs(pcs, { pc, pcId });
+  /** 同期している PC の数（この PC も）と、ほかの PC の名前 */
+  const pcText = others.length
+    ? tr(`ほかの PC ${others.length} 台（${pcNames(others.map((p) => p.name || '—'))}）`, `${others.length} other ${pl(others.length, 'PC')} (${pcNames(others.map((p) => p.name || '—'))})`)
+    : '';
+  const press = status === 'auth' || (status === 'perm' && place);
+  let cls = 'main';
+  let icon: React.ReactNode = Icon.pc(15);
   let text: string;
-  let act: { label: string; run: () => void } | null = null;
+  let act: { label: string; run: () => void; cls: string; icon?: React.ReactNode } | null = null;
   if (status === 'busy') {
-    cls = 'run';
+    cls = 'main run';
     icon = <span className="ps-spin">{Icon.refresh(15)}</span>;
     text = progressText(progress);
-  } else if (status === 'auth') {
-    cls = 'warn';
-    icon = Icon.warn(15);
-    text = tr('Google Drive のログインが切れています', 'Your Google Drive sign-in expired');
-    act = { label: tr('ログインして同期', 'Sign in and sync'), run: syncNow };
+  } else if (press) {
+    text = [tr('押すと同期します', 'Press to sync'), at ? tr(`前の同期は${updText(at)}`, `last sync ${updText(at)}`) : '', others.length ? tr(`ほかの PC ${others.length} 台`, `${others.length} other ${pl(others.length, 'PC')}`) : ''].filter(Boolean).join(' · ');
+    act = { label: tr('同期する', 'Sync'), run: syncNow, cls: 'primary' };
   } else if (status === 'perm') {
     cls = 'warn';
     icon = Icon.warn(15);
-    text = tr('DTXMania のフォルダの許可が要ります', 'Access to the DTXMania folder is needed');
-    act = { label: tr('許可して同期', 'Allow and sync'), run: syncNow };
+    text = tr('DTXMania のフォルダを選ぶと、同期を続けます', 'Choose the DTXMania folder to keep syncing');
+    act = { label: tr('フォルダを選ぶ…', 'Choose the folder…'), run: () => void pickNxPlace(), cls: 'ps-amber' };
   } else if (status === 'error') {
     cls = 'warn';
     icon = Icon.warn(15);
     text = tr('同期できませんでした', "Couldn't sync");
-    act = { label: tr('もう一度', 'Try again'), run: syncNow };
+    act = { label: tr('もう一度', 'Try again'), run: syncNow, cls: 'ps-amber' };
   } else if (asks) {
     cls = 'warn';
     icon = Icon.info(15);
     text = tr(`確かめてほしいことが ${asks} 件あります`, `${asks} ${pl(asks, 'thing')} to check`);
+    act = { label: tr('記録で答える', 'Answer in the log'), run: () => openSyncPanel('log'), cls: 'ps-amber' };
   } else {
-    text = at ? tr(`同期しました · ${agoText(at, now)}`, `Synced · ${agoText(at, now)}`) : tr('同期を待っています', 'Waiting to sync');
-    if (next > now) text += tr(` · 次は ${hm(next)}`, ` · next at ${hm(next)}`);
+    text = [at ? tr(`${updText(at)} に同期`, `Synced ${updText(at)}`) : tr('同期を待っています', 'Waiting to sync'), pcText, tr(`合わせている曲 ${n}`, `${n} ${pl(n, 'song')} synced`)].filter(Boolean).join(' · ');
+    act = { label: tr('今すぐ同期', 'Sync now'), run: syncNow, cls: '', icon: Icon.refresh(13) };
   }
   return (
     <div className={`ps-home-row ${cls}`}>
@@ -335,19 +404,19 @@ export function PcSyncHomeRow() {
           {tr('PC どうしの同期', 'PC sync')}
           {pc && <span className="pc">{pc}</span>}
         </b>
-        <span className="lbl">
-          {text}
-          {tr(` · ${scopeName({ scope })} ${n} 曲`, ` · ${scopeName({ scope })}: ${n}`)}
-          {nPc > 1 && tr(` · PC ${nPc} 台`, ` · ${nPc} PCs`)}
-        </span>
+        <span className="lbl">{text}</span>
       </span>
       {act && (
-        <button className="btn small ps-amber" onClick={act.run}>
+        <button className={`btn small ${act.cls}`} onClick={act.run}>
+          {act.icon}
           {act.label}
         </button>
       )}
-      <button className="btn small" onClick={() => openSyncPanel('log')}>
-        {asks && !act ? tr('記録で答える', 'Answer in the log') : tr('記録を見る', 'See the log')}
+      <button className="btn small ghost" onClick={() => openSyncPanel('log')}>
+        {tr('記録', 'Log')}
+      </button>
+      <button className="btn small ghost" onClick={openSetup}>
+        {tr('設定', 'Settings')}
       </button>
     </div>
   );
@@ -360,7 +429,6 @@ export function PcSyncSettingsCard() {
   const pcs = usePcSync(pcsOf);
   const others = otherPcs(pcs, set).map((p) => p.name);
   const supported = useNxLib((s) => s.supported);
-  const place = useNxLib((s) => s.place);
   const songs = useNxLib((s) => s.songs);
   const now = useNow();
   const synced = useMemo(() => syncedFolders(songs), [songs]);
@@ -411,18 +479,11 @@ export function PcSyncSettingsCard() {
               {tr('同期をやめる', 'Stop syncing')}
             </button>
           </>
-        ) : place ? (
+        ) : (
           <button className="btn small primary" onClick={openSetup}>
             {Icon.cloud(14)}
-            {tr('はじめる…', 'Set up…')}
+            {tr('同期をはじめる…', 'Start syncing…')}
           </button>
-        ) : (
-          <>
-            <span className="lbl">{tr('「DTXMania の曲」で DTXMania のフォルダを選ぶと使えます。', 'Choose your DTXMania folder in "DTXMania songs" to use this.')}</span>
-            <button className="btn small" onClick={() => void openNxPage()}>
-              {tr('DTXMania の曲を開く', 'Open DTXMania songs')}
-            </button>
-          </>
         )}
       </div>
     </section>

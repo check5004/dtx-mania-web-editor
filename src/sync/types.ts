@@ -22,7 +22,7 @@ export interface SyncSettings {
   scores: boolean;
   /** 同期しない曲も、成績だけ合わせる */
   scoresOnly: boolean;
-  /** Drive の BOX の外にある曲（iPad で作った曲など）を入れる BOX（Drive での並びの小文字。'' は BOX の外） */
+  /** Drive の BOX の外にある曲（iPad で作った曲など）を入れる BOX（DTXFiles からの並び。'' は DTXFiles の直下） */
   importBox: string;
 }
 
