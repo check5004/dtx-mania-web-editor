@@ -55,7 +55,7 @@ text{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Yu 
 <rect x="28" y="22" width="240" height="104" rx="8" fill="#0F1621" stroke="#2A3850"/>
 <path d="M28 30 a8 8 0 0 1 8 -8 h224 a8 8 0 0 1 8 8 v10 h-240 z" fill="#1A2434"/>
 <circle cx="38" cy="31" r="2.6" fill="#FF5F57"/><circle cx="47" cy="31" r="2.6" fill="#FEBC2E"/><circle cx="56" cy="31" r="2.6" fill="#28C840"/>
-<rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/><text x="73" y="33.6" font-size="7.4" fill="#93A1B3" class="mono"><tspan x="73">check5004.github.io/dtx-mania-web-editor</tspan></text>
+<rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/><text x="73" y="33.6" font-size="7.4" fill="#93A1B3" class="mono"><tspan x="73">dtxeditor.tates.app</tspan></text>
 <g transform="translate(37 46) scale(0.22)">
 <defs>
   <linearGradient id="s1-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2839"/><stop offset="1" stop-color="#07090D"/></linearGradient>

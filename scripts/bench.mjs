@@ -51,7 +51,7 @@ for (const d of dirs) if (!statSync(d).isDirectory()) throw new Error(`フォル
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const addr = server.httpServer.address();
-const base = `http://127.0.0.1:${addr.port}/dtx-mania-web-editor/`;
+const base = `http://127.0.0.1:${addr.port}/`;
 // 採譜モデルを Hugging Face から読むので、プロキシの内側ではプロキシを通す（手元のサーバーは通さない）
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch(proxy ? { proxy: { server: proxy, bypass: '127.0.0.1,localhost' } } : {});

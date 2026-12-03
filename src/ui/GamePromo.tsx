@@ -1,19 +1,17 @@
 // ホームの DTXManiaST のカード（このエディタの作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフトの紹介。2026-12-03 楯さん「ゲームのほうの宣伝も入れたい」）。
 // PC は演奏画面の写真・特長 3 つ・ダウンロードのボタン。たたむと 1 行の帯になり、このブラウザに覚える（帯からひらき直せる）。
 // iPad・iPhone では遊べない（PC のゲーム）ので、写真を小さくして「くわしく」だけ。ダウンロードのボタンは PC の OS で出し分ける（src/platform.ts の PC_OS）。
-// 書いてよいことはゲームの README（https://github.com/check5004/DTXManiaST）にある物だけ。ゲームの名前は DTXManiaST（src/gameName.test.ts が見張る）。
+// 「くわしく」はゲームの紹介サイト（https://dtxmaniast.tates.app/、日本語は /ja/）。ダウンロードはリリースから。
+// 書いてよいことはゲームの README（https://github.com/check5004/DTXManiaST）と紹介サイトにある物だけ。ゲームの名前は DTXManiaST（src/gameName.test.ts が見張る）。
+// DTXMania の作者への敬意から、ほかのソフトと比べる書き方（ゼロから・正確な判定など）をしない（2026-12-03 楯さん。同じ所が見張る）。
 // 写真は scripts/readme/game-shots.mjs でゲームの README の写真から作る（public/promo/game-play.webp、日本語の画面は game-play.ja.webp）。
 import { useState } from 'react';
 import { getLang, tr } from '../i18n';
 import { PC_OS } from '../platform';
-import { GAME_URL } from './HomeLinks';
+import { GAME_URL, gameSiteUrl } from './HomeLinks';
 import { Icon } from './icons';
 import './gamePromo.css';
 
-/** ゲームの README（画面の言語の方） */
-export function gameReadmeUrl(): string {
-  return getLang() === 'ja' ? `${GAME_URL}/blob/main/README.ja.md` : GAME_URL;
-}
 /** Windows のインストーラー（いちばん新しいリリース） */
 export const GAME_SETUP_URL = `${GAME_URL}/releases/latest/download/DTXManiaST-Setup.exe`;
 /** いちばん新しいリリース（macOS・Linux の版もここ） */
@@ -87,10 +85,10 @@ function DownloadButton({ cls }: { cls: string }) {
   return null;
 }
 
-function MoreLink({ cls, short = false }: { cls: string; short?: boolean }) {
+function MoreLink({ cls }: { cls: string }) {
   return (
-    <a className={cls} href={gameReadmeUrl()} target="_blank" rel="noreferrer">
-      {short ? tr('くわしく', 'Learn more') : tr('くわしく（GitHub）', 'Learn more (GitHub)')}
+    <a className={cls} href={gameSiteUrl()} target="_blank" rel="noreferrer">
+      {tr('くわしく', 'Learn more')}
       {Icon.external(13)}
     </a>
   );
@@ -106,10 +104,10 @@ export function GamePromoCard({ tablet = false, phone = false }: { tablet?: bool
   const btn = tablet || phone ? 't-btn' : 'btn';
   const label = tr('DTXManiaST（作者のドラムのゲーム）', 'DTXManiaST (the author’s drum game)');
 
-  // スマホ：写真の小さい 1 枚と名前・一言。押すとゲームの README（たたまない）
+  // スマホ：写真の小さい 1 枚と名前・一言。押すとゲームの紹介サイト（たたまない）
   if (phone)
     return (
-      <a className="gp gp-phone" href={gameReadmeUrl()} target="_blank" rel="noreferrer" aria-label={label}>
+      <a className="gp gp-phone" href={gameSiteUrl()} target="_blank" rel="noreferrer" aria-label={label}>
         <Shot caption={false} />
         <span className="gp-phone-text">
           <span className="gp-eyebrow">{tr('作った譜面で遊ぶ', 'Play your charts')}</span>
@@ -127,7 +125,7 @@ export function GamePromoCard({ tablet = false, phone = false }: { tablet?: bool
         <GameName />
         <span className="lbl ellipsis">{tr('作った譜面で遊べる、作者のドラムのゲーム（無料・ベータ版）', 'Play your charts in the author’s drum game (free, beta)')}</span>
         <span className="grow" />
-        <MoreLink cls={`${btn} ${tablet ? '' : 'small'} ghost`} short />
+        <MoreLink cls={`${btn} ${tablet ? '' : 'small'} ghost`} />
         <button className={`${btn} ${tablet ? 'icon' : 'small'} ghost`} onClick={() => fold(false)} title={tr('ひらく', 'Expand')} aria-label={tr('ひらく', 'Expand')}>
           {Icon.chevronDown(tablet ? 20 : 14)}
         </button>
@@ -152,8 +150,8 @@ export function GamePromoCard({ tablet = false, phone = false }: { tablet?: bool
         </div>
         <p className="gp-lead">
           {tr(
-            'このエディタの作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフトです。ここで保存した曲のフォルダが、そのまま遊べます。',
-            'A drum game and practice app for DTX charts, made by the author of this editor. Song folders you save here play there as they are.',
+            'DTX 譜面で遊べる、ドラム専用の無料のゲーム兼練習ソフトです。このエディタの作者が作っていて、ここで保存した曲のフォルダが、そのまま遊べます。',
+            'A free, drums-only game and practice app for DTX charts, made by the author of this editor. Song folders you save here play there as they are.',
           )}
         </p>
         <ul className="gp-feats">
@@ -174,7 +172,7 @@ export function GamePromoCard({ tablet = false, phone = false }: { tablet?: bool
           <DownloadButton cls={`${btn} primary`} />
           <MoreLink cls={`${btn} ghost`} />
           {PC_OS === 'windows' ? (
-            <a className="gp-sub" href={GAME_RELEASES_URL} target="_blank" rel="noreferrer">
+            <a className="gp-sub" href={GAME_RELEASES_URL} target="_blank" rel="noreferrer" title={tr('macOS 版と Linux 版は、今のところ自動テストで確かめているだけです', 'The macOS and Linux builds have only been checked by automated tests so far')}>
               {tr('macOS・Linux 版も', 'macOS and Linux too')}
             </a>
           ) : PC_OS === null ? (
@@ -182,7 +180,9 @@ export function GamePromoCard({ tablet = false, phone = false }: { tablet?: bool
           ) : null}
         </div>
         <p className="gp-fine">
-          {tr('DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています。', 'An unofficial fan project in the DTXMania family, written from scratch in Rust.')}
+          {tr('DTXMania のファンが個人で作っている、非公式のサイドプロジェクトです。', 'An unofficial side project made by a fan of DTXMania.')}
+          {(PC_OS === 'mac' || PC_OS === 'linux') &&
+            tr('macOS 版と Linux 版は、今のところ自動テストで確かめているだけです。', ' The macOS and Linux builds have only been checked by automated tests so far.')}
           {PC_OS === 'windows' &&
             tr(
               'インストーラーにはまだ署名が無いので、Windows に止められたら「詳細情報」→「実行」で始まります。',

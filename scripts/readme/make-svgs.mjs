@@ -383,7 +383,7 @@ ${text(W - 22 - fw / 2, cy + 4.6, free, { size: 13, weight: 700, fill: '#9EEBF0'
   const ill1 = `<rect x="28" y="22" width="240" height="104" rx="8" fill="#0F1621" stroke="#2A3850"/>
 <path d="M28 30 a8 8 0 0 1 8 -8 h224 a8 8 0 0 1 8 8 v10 h-240 z" fill="#1A2434"/>
 <circle cx="38" cy="31" r="2.6" fill="#FF5F57"/><circle cx="47" cy="31" r="2.6" fill="#FEBC2E"/><circle cx="56" cy="31" r="2.6" fill="#28C840"/>
-<rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/>${text(73, 33.6, 'check5004.github.io/dtx-mania-web-editor', { size: 7.4, cls: 'mono', fill: C.sub })}
+<rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/>${text(73, 33.6, 'dtxeditor.tates.app', { size: 7.4, cls: 'mono', fill: C.sub })}
 <g transform="translate(37 46) scale(0.22)">${markInner.replace(/mk-/g, 's1-')}</g>${text(55, 57, 'DTX Web Editor', { size: 9, weight: 700 })}
 ${tile(37, t('原曲から', 'From audio'), noteIcon)}${tile(109, t('曲フォルダ', 'Song folder'), folderIcon)}${tile(181, t('空の譜面', 'Empty chart'), fileIcon)}
 <rect class="tsel" x="37" y="70" width="66" height="44" rx="6" fill="${C.accent}" fill-opacity="0.14" stroke="${C.accent}" stroke-width="1.6"/>

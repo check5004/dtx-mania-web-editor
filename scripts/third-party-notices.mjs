@@ -150,7 +150,7 @@ export function buildNotices(dir = root) {
     'DTX Web Editor - サードパーティーのライセンス / Third-party notices',
     '='.repeat(68),
     '',
-    'このアプリ（https://check5004.github.io/dtx-mania-web-editor/）と一緒に配っているライブラリの、著作権の表示とライセンスです。',
+    'このアプリ（https://dtxeditor.tates.app/）と一緒に配っているライブラリの、著作権の表示とライセンスです。',
     'These are the copyright notices and licenses of the libraries distributed with this app.',
     '',
     'DTX Web Editor 自身は MIT ライセンスです（https://github.com/check5004/dtx-mania-web-editor/blob/main/LICENSE）。',
