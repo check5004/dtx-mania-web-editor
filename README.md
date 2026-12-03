@@ -320,6 +320,7 @@ DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affil
 - **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en), [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en)).
 - **What you bring in**  Original songs, videos and sounds taken from other songs belong to their rights holders, so respect their rights when you share charts. The built-in kit sounds can go into shared charts as they are.
 - **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
+- **DTXManiaST pictures**  The gameplay pictures of DTXManiaST, in this README and on the app's home screen, are made from the screenshots in [DTXManiaST's README](https://github.com/check5004/DTXManiaST). The game's artwork is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (credit: DTXManiaST).
 
 If you hold rights to anything here and want it changed or removed, please open an [Issue](https://github.com/check5004/dtx-mania-web-editor/issues).
 

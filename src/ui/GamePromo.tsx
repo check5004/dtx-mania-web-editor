@@ -2,7 +2,7 @@
 // PC は演奏画面の写真・特長 3 つ・ダウンロードのボタン。たたむと 1 行の帯になり、このブラウザに覚える（帯からひらき直せる）。
 // iPad・iPhone では遊べない（PC のゲーム）ので、写真を小さくして「くわしく」だけ。ダウンロードのボタンは PC の OS で出し分ける（src/platform.ts の PC_OS）。
 // 書いてよいことはゲームの README（https://github.com/check5004/DTXManiaST）にある物だけ。ゲームの名前は DTXManiaST（src/gameName.test.ts が見張る）。
-// 写真は scripts/readme/game-shots.mjs でゲームの README の写真から作る（public/promo/game-play.webp）。
+// 写真は scripts/readme/game-shots.mjs でゲームの README の写真から作る（public/promo/game-play.webp、日本語の画面は game-play.ja.webp）。
 import { useState } from 'react';
 import { getLang, tr } from '../i18n';
 import { PC_OS } from '../platform';
@@ -37,7 +37,8 @@ function saveFolded(folded: boolean) {
   }
 }
 
-const SHOT = `${import.meta.env.BASE_URL}promo/game-play.webp`;
+/** 演奏画面の写真（ゲームの README と同じく、画面の言語の方。日本語は判定のずれの目盛りが「早・遅」） */
+const shotUrl = () => `${import.meta.env.BASE_URL}promo/game-play${getLang() === 'ja' ? '.ja' : ''}.webp`;
 
 /** 名前（ST だけゲームの色に） */
 function GameName() {
@@ -52,7 +53,7 @@ function Shot({ caption = true }: { caption?: boolean }) {
   return (
     <figure className="gp-shot">
       <img
-        src={SHOT}
+        src={shotUrl()}
         width={800}
         height={450}
         loading="lazy"

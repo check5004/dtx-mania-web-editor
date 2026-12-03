@@ -213,7 +213,7 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 ## DTXManiaST：作った譜面で遊ぶ
 
 <p align="center">
-  <a href="https://github.com/check5004/DTXManiaST/blob/main/README.ja.md"><img src="docs/readme/game/play.webp" width="800" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出て、コンボが伸びていく"></a>
+  <a href="https://github.com/check5004/DTXManiaST/blob/main/README.ja.md"><img src="docs/readme/game/play.ja.webp" width="800" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出て、コンボが伸びていく"></a>
   <br>
   <sub>この README のデモ曲「Neon Skyline」を DTXManiaST で遊んでいる所</sub>
 </p>
@@ -320,6 +320,7 @@ DTX Web Editor は、ファンが作った DTXMania の非公式のツールで�
 - **ほかのサービス**　Google Drive・YouTube・OpenRouter・Apple の iTunes Search API は、それを使う機能のときだけ、それぞれの規約に従って使います（[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)・[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)）。
 - **取り込む物**　取り込んだ原曲・動画や、ほかの曲から取り込んだ音の権利は、それぞれの権利を持つ人にあります。譜面を配るときは、その権利を守ってください。標準キットの音は、そのまま譜面に入れて配れます。
 - **デモ曲**　README の画面に出てくる「Neon Skyline」とそのジャケットは、この README のために作ったものです（実在の曲ではありません）。
+- **DTXManiaST の画面写真**　この README とアプリのホームに出す DTXManiaST の演奏画面は、[DTXManiaST の README](https://github.com/check5004/DTXManiaST/blob/main/README.ja.md) の画面写真から作りました。ゲームの絵は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（表記：DTXManiaST）です。
 
 ここに載っている物の権利をお持ちで、直してほしい・外してほしいときは、[Issue](https://github.com/check5004/dtx-mania-web-editor/issues) で知らせてください。
 
