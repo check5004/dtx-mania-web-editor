@@ -7,18 +7,23 @@ import { describe, expect, it } from 'vitest';
 // ゲームの名前は「DTXMania」と書く（2026-11-13 楯さん「NX って呼んでるとこ、DTXMania って呼んで欲しい」）。
 // 画面に出る文（src の文字列・テンプレート・JSX の文字。AI へのプロンプトも）と、README（英語・日本語）・説明書・README の図・ページの説明に
 // 「NX」「DTXManiaNX」が無いかを npm test のたびに調べる。コードの名前（nxlib・NxPreview など）とコメントは見ない。
-// 楯さんのゲーム DTXmaniaNXT（https://github.com/check5004/DTXmaniaNXT）は、名前とリンクだけその綴りのまま書いてよい（2026-11-22 楯さん）。
+// 楯さんのゲームは DTXManiaST（https://github.com/check5004/DTXManiaST）と、この綴りで書く（2026-12-03 楯さん）。
+// 2026-12-01 に前の名前（DTX・mania・NXT）から改名した。前の名前は NX を含むので、NX の見張りが止める。
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** 楯さんのゲームの名前（リポジトリの名前と同じ綴りだけ。DTXManiaNXT・dtxmanianxt などは見逃さない） */
-const GAME_NXT = /DTXmaniaNXT/g;
+/** 「NX」とだけ書いた所（ONNX・NX_FILTERS・save-nx は除く）と「DTXManiaNX」（楯さんのゲームの前の名前も） */
+const callsItNx = (text: string) => /(?<![A-Za-z0-9_])NX(?![A-Za-z0-9_])/.test(text) || /DTX\s*Mania\s*NX/i.test(text);
 
-/** 「NX」とだけ書いた所（ONNX・NX_FILTERS・save-nx は除く）と「DTXManiaNX」。DTXmaniaNXT の名前とリンクは除く */
-const callsItNx = (text: string) => {
-  const s = text.replace(GAME_NXT, '');
-  return /(?<![A-Za-z0-9_])NX(?![A-Za-z0-9_])/.test(s) || /DTX\s*Mania\s*NX/i.test(s);
-};
+/** 楯さんのゲームの名前（リポジトリの名前と同じ綴り） */
+const GAME = 'DTXManiaST';
+/** 楯さんのゲームの名前の書き違い（DTXmaniaST・dtxmaniast・DTXMania ST など）。「DTXMania style」のような語は見ない */
+const misspellsGame = (text: string) => [...text.matchAll(/DTX\s*Mania\s*ST(?![A-Za-z0-9_])/gi)].some((m) => m[0] !== GAME);
+
+/** 見張る物：NX と呼んでいるか、楯さんのゲームの名前を書き違えているか */
+type Check = { test: (text: string) => boolean; quick: RegExp };
+const NX: Check = { test: callsItNx, quick: /NX/i };
+const GAME_NAME: Check = { test: misspellsGame, quick: /Mania\s*ST/i };
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -29,12 +34,12 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** src の文字列・テンプレート・JSX の文字のうち、NX と呼んでいる物（ファイル:行: 文） */
-function nxInSources(): string[] {
+/** src の文字列・テンプレート・JSX の文字のうち、check に当たる物（ファイル:行: 文） */
+function inSources(check: Check): string[] {
   const found: string[] = [];
   for (const file of sources(join(root, 'src'))) {
     const src = readFileSync(file, 'utf8');
-    if (!/NX/i.test(src)) continue;
+    if (!check.quick.test(src)) continue;
     const lineOf = (pos: number) => src.slice(0, pos).split('\n').length;
     const visit = (node: unknown): void => {
       if (!node || typeof node !== 'object') return;
@@ -48,7 +53,7 @@ function nxInSources(): string[] {
             : n.type === 'JSXText'
               ? String(n.value)
               : null;
-      if (text !== null && callsItNx(text)) found.push(`${relative(root, file)}:${lineOf(n.start ?? 0)}: ${text.trim().slice(0, 80)}`);
+      if (text !== null && check.test(text)) found.push(`${relative(root, file)}:${lineOf(n.start ?? 0)}: ${text.trim().slice(0, 80)}`);
       for (const v of Object.values(node)) if (v && typeof v === 'object') visit(v);
     };
     visit(parseAst(src, { lang: file.endsWith('.tsx') ? 'tsx' : 'ts' }));
@@ -56,8 +61,8 @@ function nxInSources(): string[] {
   return found;
 }
 
-/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図・ページの説明の、NX と呼んでいる行 */
-function nxInDocs(): string[] {
+/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図・ページの説明の、check に当たる行 */
+function inDocs(check: Check): string[] {
   const files = [
     ...readdirSync(root).filter((f) => /^README(\.[a-z]{2})?\.md$/.test(f)),
     'index.html',
@@ -69,7 +74,7 @@ function nxInDocs(): string[] {
   return files.flatMap((f) =>
     readFileSync(join(root, f), 'utf8')
       .split('\n')
-      .flatMap((l, i) => (callsItNx(l) ? [`${f}:${i + 1}: ${l.trim().slice(0, 80)}`] : [])),
+      .flatMap((l, i) => (check.test(l) ? [`${f}:${i + 1}: ${l.trim().slice(0, 80)}`] : [])),
   );
 }
 
@@ -77,12 +82,12 @@ describe('ゲームの名前は DTXMania（NX と書かない）', () => {
   const hint = '（ゲームは「DTXMania」と書きます。NX・DTXManiaNX と書かない。README の図は scripts/readme/make-svgs.mjs で作り直す）';
 
   it('画面に出る文に NX が無い', () => {
-    const found = nxInSources().join('\n');
+    const found = inSources(NX).join('\n');
     expect(found, `\n${found}\n${hint}`).toBe('');
   });
 
   it('README・説明書・README の図・ページの説明に NX が無い', () => {
-    const found = nxInDocs().join('\n');
+    const found = inDocs(NX).join('\n');
     expect(found, `\n${found}\n${hint}`).toBe('');
   });
 
@@ -91,8 +96,28 @@ describe('ゲームの名前は DTXMania（NX と書かない）', () => {
     expect(['DTXMania風プレビュー', 'ONNX Runtime', 'NX_FILTERS', 'NxPreview', 'save-nx.svg', 'src/nxlib/'].map(callsItNx)).toEqual([false, false, false, false, false, false]);
   });
 
-  it('見つけ方：楯さんのゲーム DTXmaniaNXT の名前とリンクは通し、ほかの NX は見つける', () => {
-    expect(['DTXmaniaNXT', '[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)', 'DTXmaniaNXT は DTXMania のフォーク'].map(callsItNx)).toEqual([false, false, false]);
-    expect(['DTXmaniaNXT は DTXManiaNX のフォーク', 'DTXmaniaNXT（NX の作り直し）', 'DTXManiaNXT', 'github.com/check5004/dtxmanianxt'].map(callsItNx)).toEqual([true, true, true, true]);
+  it('見つけ方：楯さんのゲームの前の名前は NX として見つけ、DTXManiaST は通す', () => {
+    expect(['DTXmaniaNXT', '[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)', 'DTXManiaNXT', 'github.com/check5004/dtxmanianxt'].map(callsItNx)).toEqual([true, true, true, true]);
+    expect(['DTXManiaST', '[DTXManiaST](https://github.com/check5004/DTXManiaST)', 'DTXManiaST-Setup.exe'].map(callsItNx)).toEqual([false, false, false]);
+  });
+});
+
+describe('楯さんのゲームは DTXManiaST と書く（2026-12-03 楯さん）', () => {
+  const hint = '（楯さんのゲームは「DTXManiaST」と、この綴りで書きます。リンクは https://github.com/check5004/DTXManiaST）';
+
+  it('画面に出る文で、名前を書き違えていない', () => {
+    const found = inSources(GAME_NAME).join('\n');
+    expect(found, `\n${found}\n${hint}`).toBe('');
+  });
+
+  it('README・説明書・README の図・ページの説明で、名前を書き違えていない', () => {
+    const found = inDocs(GAME_NAME).join('\n');
+    expect(found, `\n${found}\n${hint}`).toBe('');
+  });
+
+  it('見つけ方：DTXManiaST は通し、ほかの綴りは見つけ、DTXMania style などの語は見ない', () => {
+    expect(['DTXManiaST', '[DTXManiaST](https://github.com/check5004/DTXManiaST/releases/latest)', 'DTXManiaST-Setup.exe', 'DTXManiaST で遊ぶ'].map(misspellsGame)).toEqual([false, false, false, false]);
+    expect(['DTXmaniaST', 'dtxmaniast', 'DTXMania ST', 'DTXMANIAST', 'github.com/check5004/dtxmaniast'].map(misspellsGame)).toEqual([true, true, true, true, true]);
+    expect(['DTXMania style', 'DTXMania風', 'DTXMania stores', 'DTXMania Studio'].map(misspellsGame)).toEqual([false, false, false, false]);
   });
 });

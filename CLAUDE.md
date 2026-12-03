@@ -1,7 +1,7 @@
 # このリポジトリで作業するとき
 
 - 画面に出す文は `tr('日本語', 'English')` で両方書き、`node scripts/i18n-check.mjs` を 0 件にする。
-- ゲームは「DTXMania」と呼ぶ。画面の文・README・説明書・README の図に「NX」「DTXManiaNX」と書かない（楯さんの決め。`npm test` の `src/gameName.test.ts` が見張る）。コードの名前（nxlib など）とコメントはそのままでよい。楯さんのゲーム DTXmaniaNXT（https://github.com/check5004/DTXmaniaNXT）だけは、名前とリンクをこの綴りのまま書いてよい（2026-11-22 楯さん。ほかの綴りや、その横に書いた「NX」は見張りが止める）。
+- ゲームは「DTXMania」と呼ぶ。画面の文・README・説明書・README の図に「NX」「DTXManiaNX」と書かない（楯さんの決め。`npm test` の `src/gameName.test.ts` が見張る）。コードの名前（nxlib など）とコメントはそのままでよい。楯さんのゲームは「DTXManiaST」（https://github.com/check5004/DTXManiaST）と、この綴りで書く（2026-12-03 楯さん。2026-12-01 に DTXmaniaNXT から改名した。前の名前とほかの綴りは見張りが止める）。
 - PC どうしの同期は PC が何台でもよく、PC に役割は無い（どの PC も作れて遊べる）。画面の文・README・説明書で PC を役割の名前（作る PC・遊ぶ PC・エディタ PC など）や「2 台目」「両方の PC」で呼ばず、「この PC」「ほかの PC」と書く（楯さんの決め。`npm test` の `src/pcRoles.test.ts` が見張る）。
 - 確かめは `npx tsc -b` と `npm test`。公開は `npm run deploy`（テストとビルドを通してから gh-pages に置く）。
 - アプリに入る依存（package.json の dependencies）を足した・替えたら、`node scripts/third-party-notices.mjs` でライブラリのライセンスの一覧（public/THIRD-PARTY-NOTICES.txt）を作り直す（`npm test` の `src/thirdParty.test.ts` が見張る）。

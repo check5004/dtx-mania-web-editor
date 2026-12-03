@@ -206,16 +206,16 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 - In Chrome or Edge on a PC, let it remember your DTXMania folder (where the .exe is, or DTXFiles) and you can open and fix the songs in your game from a list with images, difficulties and levels. It also reads songs whose title folder is doubled, and checks for things that trouble DTXMania, such as a missing set.def or missing files. New songs can be saved into a BOX you choose. Only the folders of songs you save go to Google Drive (details in the [manual (Japanese)](docs/manual.md#dtxmania-の曲pc)).
 - If you play DTXMania on more than one PC, Google Drive can sync them. Any number of PCs works, and every PC can both make charts and play them. Charts fixed on any PC and records from any PC reach DTXMania on your other PCs, and work done at the same time is merged automatically (if the same chart was fixed in two places, the newer one is kept and the other is saved as a backup). Before you start, you can see what will happen and check your Drive space (details in the [manual (Japanese)](docs/manual.md#pc-どうしの同期google-drive)).
 
-## DTXmaniaNXT: play your charts
+## DTXManiaST: play your charts
 
-[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) is a free drum game and practice app for DTX charts, made by the author of this editor. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
+[DTXManiaST](https://github.com/check5004/DTXManiaST) is a free drum game and practice app for DTX charts, made by the author of this editor. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
 
 - **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, snare rim shots and velocity are read, and the keyboard works too.
 - **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits.
 - **Fair timing**  Each hit is judged by when it arrived, against where the music actually is.
-- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXmaniaNXT can also open this editor from Config › Songs › Open Chart Editor.
+- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXManiaST can also open this editor from Config › Songs › Open Chart Editor.
 
-The Windows installer and the macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXmaniaNXT/releases/latest). There's also a link to DTXmaniaNXT at the very bottom of the app's home screen.
+The Windows installer and the macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest). There's also a link to DTXManiaST at the very bottom of the app's home screen.
 
 ## iPad and iPhone too
 
@@ -290,7 +290,7 @@ Put the saved song folder as it is into DTXMania's song folder (such as DTXFiles
 - [Notes on Safari and iPad (Japanese)](docs/safari.md)
 - [How saving to Google Drive works (Japanese)](docs/drive.md)
 - [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en) · [Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en)
-- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … the author's drum game and practice app for DTX charts (Windows, macOS and Linux)
+- [DTXManiaST](https://github.com/check5004/DTXManiaST) … the author's drum game and practice app for DTX charts (Windows, macOS and Linux)
 - [Third-party notices](public/THIRD-PARTY-NOTICES.txt) … the copyright notices and licenses of the libraries in the app
 
 ## Credits and rights

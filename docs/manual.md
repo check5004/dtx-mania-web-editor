@@ -6,7 +6,7 @@ DTXMania 向けの、ブラウザで動くドラム譜面エディタの、す�
 
 曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません（AI・曲情報の検索・YouTube など、ほかのサービスを使う機能のときは、その機能に要る物だけをそのサービスに送ります）。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)と[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
 
-アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT)（DTX の譜面で遊べるゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
+アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXManiaST](https://github.com/check5004/DTXManiaST)（DTX の譜面で遊べるゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています）へのリンク、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
 
 ## 言語（日本語 / English）
 

@@ -206,16 +206,16 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 - PC の Chrome・Edge では、DTXMania のフォルダ（.exe のある所か DTXFiles）を覚えると、ゲームに入っている曲を、画像・難易度・レベルの一覧から開いて直せます。曲名のフォルダが二重になった曲も読み、set.def が無い・ファイルが足りないなど DTXMania で困る所も点検します。新しい曲は BOX を選んでその中に保存できます。Google Drive には、保存した曲のフォルダだけを送ります（くわしくは[説明書](docs/manual.md#dtxmania-の曲pc)）。
 - DTXMania を何台かの PC で使うなら、Google Drive で PC どうしを同期できます。PC は何台でもよく、どの PC でも作れて遊べます。どの PC で直した譜面も、どの PC で遊んだ成績も、ほかの PC の DTXMania へ届き、同時に進めても自動でまとめます（同じ譜面を 2 か所で直していたら新しい方を残し、もう一方は控えに）。始める前に、何が起きるかと Drive の空きを確かめられます（くわしくは[説明書](docs/manual.md#pc-どうしの同期google-drive)）。
 
-## DTXmaniaNXT：作った譜面で遊ぶ
+## DTXManiaST：作った譜面で遊ぶ
 
-[DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
+[DTXManiaST](https://github.com/check5004/DTXManiaST) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
 
 - **電子ドラムにしっかり対応**　USB-MIDI でつないで叩けます。ハイハットの開き具合・シンバルのチョーク・スネアのリム・ベロシティを読み取り、キーボードでも遊べます。
 - **苦手な所を練習**　数小節をくり返し、70% から 100% まで速さを上げていきます。叩いた音はすべて記録し、リザルトで苦手な小節・フレーズと叩き方のくせを出します。
 - **正確な判定**　叩いた瞬間の時刻を、曲が実際に鳴っている所と比べて判定します。
-- **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。DTXmaniaNXT の設定の「曲」›「譜面エディタを開く」からも、このエディタを開けます。
+- **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。DTXManiaST の設定の「曲」›「譜面エディタを開く」からも、このエディタを開けます。
 
-Windows のインストーラーと macOS（Apple シリコン）・Linux の版は、[リリース](https://github.com/check5004/DTXmaniaNXT/releases/latest)からダウンロードできます。アプリのホームのいちばん下にも、DTXmaniaNXT へのリンクがあります。
+Windows のインストーラーと macOS（Apple シリコン）・Linux の版は、[リリース](https://github.com/check5004/DTXManiaST/releases/latest)からダウンロードできます。アプリのホームのいちばん下にも、DTXManiaST へのリンクがあります。
 
 ## iPad・iPhone でも
 
@@ -290,7 +290,7 @@ PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保
 - [Safari・iPad のメモ](docs/safari.md)
 - [Google Drive への保存のしくみ](docs/drive.md)
 - [プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)・[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)
-- [DTXmaniaNXT](https://github.com/check5004/DTXmaniaNXT) … 作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト（Windows・macOS・Linux）
+- [DTXManiaST](https://github.com/check5004/DTXManiaST) … 作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト（Windows・macOS・Linux）
 - [ライブラリのライセンスの一覧](public/THIRD-PARTY-NOTICES.txt) … アプリに入っているライブラリの著作権の表示とライセンス
 
 ## クレジットと権利
