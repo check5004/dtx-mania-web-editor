@@ -16,6 +16,7 @@ import { Icon } from '../icons';
 import { LangSwitch } from '../LangSwitch';
 import { LocalStorageCard } from '../LocalStorage';
 import { InstallCard } from '../pwa/InstallCard';
+import { MovedNotice } from '../MovedNotice';
 import { ago, artColor } from '../tablet/HomeTablet';
 import { openFilesPicker } from '../tablet/shared';
 import { LogoMark } from '../LogoMark';
@@ -234,6 +235,7 @@ export function HomePhone() {
         <LangSwitch />
       </header>
       <main className="ph-main">
+        <MovedNotice />
         {hasDoc && (
           <button className="ph-back" onClick={() => useEditor.setState({ screen: 'editor' })}>
             {Icon.back(16)}

@@ -13,6 +13,7 @@ import { FolderInput } from './Editor';
 import { formatLevel } from './format';
 import { Icon } from './icons';
 import { LangSwitch } from './LangSwitch';
+import { MovedNotice } from './MovedNotice';
 import { SafariNotice } from './SafariNotice';
 import { HomeTablet } from './tablet/HomeTablet';
 import { HomePhone } from './phone/HomePhone';
@@ -176,6 +177,7 @@ function HomeDesktop() {
         )}
       </header>
       <main className="home-main">
+        <MovedNotice />
         <SafariNotice />
         <PcSyncBanner />
         <div>

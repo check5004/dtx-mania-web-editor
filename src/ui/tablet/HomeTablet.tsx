@@ -14,6 +14,7 @@ import { FolderInput } from '../Editor';
 import { formatLevel } from '../format';
 import { Icon } from '../icons';
 import { LangSwitch } from '../LangSwitch';
+import { MovedNotice } from '../MovedNotice';
 import { SafariNotice } from '../SafariNotice';
 import { openFilesPicker } from './shared';
 import { InstallCard, useInstallHint } from '../pwa/InstallCard';
@@ -101,6 +102,7 @@ export function HomeTablet() {
         )}
       </header>
       <main className="th-main">
+        <MovedNotice />
         <SafariNotice />
         <div>
           <h1>{tr('新しい譜面をつくる・続きを編集する', 'Start a new chart or continue editing')}</h1>
