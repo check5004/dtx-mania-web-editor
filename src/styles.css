@@ -2136,15 +2136,26 @@ input[type='range'] {
   font-size: 12px;
 }
 
-.home-links a {
+.home-links a,
+.home-links-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: inherit;
 }
 
+/* データの書き出し・読み込み（リンクと同じ見た目のボタン） */
+.home-links-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 @media (hover: hover) {
-  .home-links a:hover {
+  .home-links a:hover,
+  .home-links-btn:hover {
     color: var(--text2);
     text-decoration: underline;
     text-underline-offset: 3px;

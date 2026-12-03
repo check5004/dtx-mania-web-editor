@@ -1,0 +1,146 @@
+/* 設定 ›「データの書き出し」（src/ui/BackupSettings.tsx） */
+.bk-lead {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.bk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bk-card h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.bk-card p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.bk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bk-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bk-check input {
+  margin-top: 3px;
+}
+
+.bk-check > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bk-warn {
+  color: var(--amber);
+  font-size: 12px;
+}
+
+.bk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--text3);
+  font-size: 12px;
+}
+
+.bk-note svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.bk-songs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.bk-songs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.bk-songs li + li {
+  border-top: 1px solid var(--line);
+}
+
+.bk-song-name {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.bk-size {
+  flex: none;
+}
+
+.bk-unsaved {
+  color: var(--amber);
+}
+
+.bk-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text2);
+}
+
+html.tablet .bk-card h3 {
+  font-size: 16px;
+}
+
+html.tablet .bk-card .lbl,
+html.tablet .bk-note,
+html.tablet .bk-list,
+html.tablet .bk-songs li {
+  font-size: 14px;
+}
+
+/* ホームのいちばん下から開く小窓 */
+.modal.bk-modal {
+  width: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bk-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bk-modal-head h2 {
+  flex: 1;
+  margin: 0;
+}
+
+.modal.bk-modal p.bk-lead,
+.modal.bk-modal .bk-card p {
+  margin: 0;
+}

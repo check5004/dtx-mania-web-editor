@@ -1,4 +1,4 @@
-// 設定画面: 言語、電子ドラム（MIDI）、キーボード、入力の遅れの補正、AI、アプリ（追加・オフライン・更新）。ブラウザに保存する。
+// 設定画面: 言語、電子ドラム（MIDI）、キーボード、入力の遅れの補正、AI、データの書き出し、アプリ（追加・オフライン・更新）。ブラウザに保存する。
 import { tr, pl, isJa, LANG_NAMES } from '../i18n';
 import { useLang } from '../i18n/useLang';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -31,8 +31,9 @@ import { MidiUnavailableNote, PadSettings, TouchSettings } from './tablet/TouchS
 import { padKey } from './tablet/Pads';
 import { AppSettings } from './pwa/AppSettings';
 import { DriveSettings } from './DriveUi';
+import { BackupSettings } from './BackupSettings';
 
-type Section = 'lang' | 'touch' | 'pads' | 'midi' | 'keys' | 'lanes' | 'latency' | 'sound' | 'velocity' | 'ai' | 'drive' | 'app';
+type Section = 'lang' | 'touch' | 'pads' | 'midi' | 'keys' | 'lanes' | 'latency' | 'sound' | 'velocity' | 'ai' | 'drive' | 'backup' | 'app';
 
 /** MIDI の割り当て先（名前は今の言語で） */
 const targets = (): { t: LaneTarget; key: string; name: string; color: string }[] =>
@@ -110,6 +111,7 @@ function SectionBody({ sec }: { sec: Section }) {
       {sec === 'velocity' && <VelocitySettings />}
       {sec === 'ai' && <AiSettings />}
       {sec === 'drive' && <DriveSettings />}
+      {sec === 'backup' && <BackupSettings />}
       {sec === 'app' && <AppSettings />}
     </>
   );
@@ -186,6 +188,7 @@ function PhoneSettings() {
             <span className="ps-chev">{Icon.chevronRight(18)}</span>
           </button>
           {row('drive')}
+          {row('backup')}
           {row('app')}
         </div>
         {NO_MIDI && <p className="lbl ps-note">{tr('電子ドラムをつなぐ・曲フォルダを開くは PC の Chrome・Edge で使えます。', 'E-drums and song folders work in Chrome or Edge on a PC.')}</p>}
@@ -210,11 +213,12 @@ function navItems(tablet: boolean): [Section, string][] {
   const ai: [Section, string] = ['ai', tr('AI（OpenRouter）', 'AI (OpenRouter)')];
   const app: [Section, string] = ['app', tr('アプリとして使う', 'Use as an app')];
   const drive: [Section, string] = ['drive', 'Google Drive'];
+  const backup: [Section, string] = ['backup', tr('データの書き出し', 'Back up your data')];
   if (tablet) {
     const [midi, keys, ...others] = rest;
-    return [lang, touch, ['pads', tr('入力パッド', 'Pads')], keys, midi, ...others, ai, drive, app];
+    return [lang, touch, ['pads', tr('入力パッド', 'Pads')], keys, midi, ...others, ai, drive, backup, app];
   }
-  return [lang, ...rest, touch, ai, drive, app];
+  return [lang, ...rest, touch, ai, drive, backup, app];
 }
 
 function LanguageSettings() {

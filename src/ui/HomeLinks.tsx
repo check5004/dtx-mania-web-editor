@@ -1,9 +1,10 @@
-// ホームのいちばん下に目立たせずに置く、説明書（README）と GitHub のリンク、楯さんのゲーム DTXManiaST、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
+// ホームのいちばん下に目立たせずに置く、説明書（README）と GitHub のリンク、楯さんのゲーム DTXManiaST、データの書き出し・読み込み、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
 // README は使う人向けの入口（図と画面写真）で、すべての機能の説明 docs/manual.md へもそこから行ける。README は英語（README.md）と日本語（README.ja.md）で、画面の言語の方を開く
 // プライバシーポリシー・利用規約は public/privacy.html・public/terms.html（日本語と English の 1 枚ずつ）。Google の OAuth 同意画面に同じ URL を書いていて、
 // Google はアプリのホームからリンクしていることを求めるので、ここから外さない（docs/drive.md の「Google Cloud の設定」）
 import { getLang, tr } from '../i18n';
 import { APP_VERSION } from '../store/pwa';
+import { openBackupDialog } from './BackupSettings';
 import { Icon } from './icons';
 
 /** このアプリのリポジトリ */
@@ -50,6 +51,14 @@ export function HomeLinks() {
         {Icon.drum(14)}
         DTXManiaST
       </a>
+      <button
+        className="home-links-btn"
+        onClick={openBackupDialog}
+        title={tr('設定・このブラウザの曲・音源ライブラリを書き出す（ほかのブラウザ・アドレスへ移すとき）と、読み込む', 'Export settings, songs kept in this browser and the sound library (to move to another browser or address), and load them back')}
+      >
+        {Icon.download(14)}
+        {tr('データの書き出し・読み込み', 'Back up and restore')}
+      </button>
       <a href={privacyUrl()} target="_blank" rel="noreferrer" title={tr('このアプリがデータをどう扱うか（Google Drive につないだときも）', 'How this app handles your data (including when you connect Google Drive)')}>
         {tr('プライバシーポリシー', 'Privacy Policy')}
       </a>

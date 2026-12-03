@@ -76,8 +76,8 @@ function InstallCardSection() {
             {IS_IOS
               ? iosName(
                   tr(
-                    'ホーム画面のアプリと Safari は保存が別です（最近の曲・iPad 本体に保存した曲と音・音源ライブラリ・設定・AI のキー）。Safari で使っていた分は移らないので、どちらか一方で使ってください。',
-                    'The Home Screen app and Safari keep separate storage (recent songs, songs kept on the iPad with their audio, the sound library, settings, the AI key). Nothing carries over from Safari, so stick to one of them.',
+                    'ホーム画面のアプリと Safari は保存が別です（最近の曲・iPad 本体に保存した曲と音・音源ライブラリ・設定・AI のキー）。Safari で使っていた分は移らないので、どちらか一方で使ってください（移すときは設定の「データの書き出し」で書き出して、もう一方で読み込みます）。',
+                    'The Home Screen app and Safari keep separate storage (recent songs, songs kept on the iPad with their audio, the sound library, settings, the AI key). Nothing carries over from Safari, so stick to one of them (to move, export in Settings › Back up your data and load it on the other side).',
                   ),
                 )
               : tr(

@@ -284,6 +284,7 @@ export function useEditorMenus(folderInput: React.RefObject<HTMLInputElement | n
         { label: tr('AIの設定（OpenRouter）…', 'AI settings (OpenRouter)…'), run: () => openSettings('ai') },
         { label: tr('AI を使う準備（OpenRouter のはじめかた）…', 'Set up AI (getting started with OpenRouter)…'), run: () => openAiGuide() },
         { label: tr('アプリとして使う（追加・オフライン・更新）…', 'Use as an app (install, offline, updates)…'), run: () => openSettings('app') },
+        { label: tr('データの書き出し（ほかのブラウザ・アドレスへ移す）…', 'Back up your data (move to another browser or address)…'), run: () => openSettings('backup') },
       ],
     },
   ];
