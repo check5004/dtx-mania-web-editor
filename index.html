@@ -3,15 +3,47 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>DTX Web Editor</title>
+    <!-- 検索とリンクの共有のための説明（英語。日本語は紹介ページ public/ja/about/）。アドレスを変えたら canonical・og:url・og:image・JSON-LD も直す -->
+    <title>DTX Web Editor – free drum chart editor for DTXMania, in your browser</title>
+    <meta name="description" content="A free drum chart editor for DTXMania that runs in your browser. Transcribe by ear with loops, slow playback and an AI that finds the drum hits in the original song, then save a song folder DTXMania plays as is. No install, no sign-up." />
+    <link rel="canonical" href="https://dtxeditor.tates.app/" />
     <meta name="theme-color" content="#0b0e13" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="DTX Editor" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DTX Web Editor" />
+    <meta property="og:title" content="DTX Web Editor – write drum charts by ear, right in your browser" />
+    <meta property="og:description" content="A free drum chart editor for DTXMania. Loops, slow playback and a transcription AI help you write by ear, and it saves a song folder DTXMania plays as is. No install, no sign-up." />
+    <meta property="og:url" content="https://dtxeditor.tates.app/" />
+    <meta property="og:image" content="https://dtxeditor.tates.app/site/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="DTX Web Editor: a 10-lane drum chart with the drum hits and spectrum of the original song beside it" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "DTX Web Editor",
+        "alternateName": "DTX Editor",
+        "url": "https://dtxeditor.tates.app/",
+        "description": "A free drum chart editor for DTXMania that runs in your browser. It helps you transcribe songs by ear and saves song folders that DTXMania plays as they are.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (in a web browser)",
+        "browserRequirements": "Requires JavaScript. Chrome or Edge recommended on a PC; Safari on iPad and iPhone.",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "inLanguage": ["en", "ja"],
+        "image": "https://dtxeditor.tates.app/site/og.jpg",
+        "screenshot": "https://dtxeditor.tates.app/site/shots/editor.webp"
+      }
+    </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="description" content="A drum chart editor for DTXMania. Make charts in your browser while listening to the original song." />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/svg+xml" href="/icons/mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
@@ -19,6 +51,17 @@
     <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
   </head>
   <body>
+    <noscript>
+      <div style="max-width: 640px; margin: 48px auto; padding: 0 16px; font-family: system-ui, sans-serif; line-height: 1.7; color: #c9d1dc">
+        <h1 style="color: #e7ebf1">DTX Web Editor</h1>
+        <p>A free drum chart editor for DTXMania that runs in your browser. Turn on JavaScript to use it.</p>
+        <p lang="ja">ブラウザで使える、DTXMania 向けの無料のドラム譜面エディタです。使うには JavaScript を有効にしてください。</p>
+        <p>
+          <a style="color: #4cc2ff" href="about/">About this app</a> · <a style="color: #4cc2ff" href="ja/about/" lang="ja">紹介ページ（日本語）</a> ·
+          <a style="color: #4cc2ff" href="privacy.html">Privacy Policy</a> · <a style="color: #4cc2ff" href="terms.html">Terms of Use</a>
+        </p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -6,7 +6,7 @@ import { buildMeasureContext, measurePrompt, measureSchema } from '../ai/measure
 import { phraseSchema } from '../ai/phrase';
 import { agentSystemPrompt } from '../ai/songAgent';
 import { songInfoSchema } from '../ai/songInfo';
-import { aiLangRule, aiTextLimit, getLang, pl, setLang, tr, withTr } from './index';
+import { aiLangRule, aiTextLimit, getLang, pl, setLang, takeLangFromUrl, tr, withTr } from './index';
 
 // テストは日本語で動かしている（src/test-setup.ts）。ここで英語にしたら必ず戻す
 afterEach(() => setLang('ja', false));
@@ -22,6 +22,31 @@ describe('言語の切り替え', () => {
     expect(o.label).toBe('All');
     expect(`3 ${pl(3, 'note')}`).toBe('3 notes');
     expect(`1 ${pl(1, 'note')}`).toBe('1 note');
+  });
+});
+
+describe('アドレスの ?lang（紹介ページの「アプリを開く」から）', () => {
+  const hist = () => {
+    const calls: { state: unknown; url: string }[] = [];
+    return { calls, state: { page: 'home' }, replaceState: (state: unknown, _t: string, url?: string | URL | null) => void calls.push({ state, url: String(url) }) };
+  };
+
+  it('?lang=ja|en を読み、アドレスからは消す（ほかの問い合わせ・# と、履歴の状態は残す）', () => {
+    const h = hist();
+    expect(takeLangFromUrl({ search: '?lang=ja', pathname: '/', hash: '' }, h)).toBe('ja');
+    expect(h.calls).toEqual([{ state: { page: 'home' }, url: '/' }]);
+    const h2 = hist();
+    expect(takeLangFromUrl({ search: '?x=1&lang=en', pathname: '/', hash: '#a' }, h2)).toBe('en');
+    expect(h2.calls[0].url).toBe('/?x=1#a');
+  });
+
+  it('?lang が無い・ほかの言語のときは何もしない', () => {
+    for (const search of ['', '?lang=fr', '?x=1']) {
+      const h = hist();
+      expect(takeLangFromUrl({ search, pathname: '/', hash: '' }, h)).toBeNull();
+      expect(h.calls).toEqual([]);
+    }
+    expect(takeLangFromUrl(undefined, undefined)).toBeNull();
   });
 });
 

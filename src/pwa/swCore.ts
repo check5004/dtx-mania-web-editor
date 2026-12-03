@@ -10,7 +10,7 @@
 
 /** 入れるときに取ってくるファイル */
 export interface SwEntry {
-  /** スコープ（/dtx-mania-web-editor/）からの相対パス */
+  /** スコープ（アプリの置き場所。いまはドメインのいちばん上の /）からの相対パス */
   path: string;
   /** 中身の SHA-256（16 進の先頭 16 文字） */
   rev: string;

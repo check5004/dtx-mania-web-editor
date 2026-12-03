@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://check5004.github.io/dtx-mania-web-editor/"><img src="docs/readme/open.svg" alt="Open the app (free)" width="300"></a>
+  <a href="https://dtxeditor.tates.app/"><img src="docs/readme/open.svg" alt="Open the app (free)" width="300"></a>
 </p>
 
 <p align="center">
@@ -63,7 +63,7 @@ The DTX files (Shift_JIS), set.def and the sounds you used go into the song fold
 
 <p align="center"><img src="docs/readme/steps.svg" alt="1. Open it in your browser 2. Add a song 3. Write and save"></p>
 
-1. **[Open it in your browser](https://check5004.github.io/dtx-mania-web-editor/)**  The app starts in English. To switch to Japanese, use “日本語” at the top right of the home screen (or View in the menu, or Language in Settings).
+1. **[Open it in your browser](https://dtxeditor.tates.app/)**  The app starts in English. To switch to Japanese, use “日本語” at the top right of the home screen (or View in the menu, or Language in Settings).
 2. **Add a song**  Drop the audio of the original song (WAV, OGG or MP3; for a video such as an MP4, its audio is used) onto the home screen and press “Set it up”. The title, tempo and start of the song, the song select preview (chorus), a BGM without drums and the hits of the original are all prepared, and a chart opens ready for you to place notes. If you drop stems split with an app like Moises all together (finer splits such as kick, snare or two vocal stems work too), stem separation is skipped and it's ready in about 30 seconds. For a song you already have, “Open a song folder” loads the DTX together with its sounds.
 3. **Write and save**  <kbd>Ctrl</kbd>+<kbd>S</kbd> saves to the song folder. Put it in DTXMania's song folder (such as DTXFiles) and play.
 
@@ -213,7 +213,7 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 ## Play your charts in DTXManiaST
 
 <p align="center">
-  <a href="https://github.com/check5004/DTXManiaST"><img src="docs/readme/game/play.webp" width="800" alt="DTXManiaST playing “Neon Skyline”: notes come down ten coloured lanes onto the judgement line, PERFECT pops up as they are hit and the combo counts up"></a>
+  <a href="https://dtxmaniast.tates.app/"><img src="docs/readme/game/play.webp" width="800" alt="DTXManiaST playing “Neon Skyline”: notes come down ten coloured lanes onto the judgement line, PERFECT pops up as they are hit and the combo counts up"></a>
   <br>
   <sub>“Neon Skyline”, the demo song of this README, played in DTXManiaST</sub>
 </p>
@@ -222,14 +222,13 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
   <a href="https://github.com/check5004/DTXManiaST/releases/latest/download/DTXManiaST-Setup.exe"><img src="docs/readme/game-download.svg" alt="Download DTXManiaST for Windows (free)"></a>
 </p>
 
-[DTXManiaST](https://github.com/check5004/DTXManiaST) is a free drum game and practice app for DTX charts, made by the author of this editor. Song folders you save here play there as they are. It's a beta until version 1.0, in English and Japanese. It's an unofficial fan project in the DTXMania family, written from scratch in Rust (it contains no DTXMania code).
+[DTXManiaST](https://dtxmaniast.tates.app/) is a free, drums-only game and practice app for DTX charts. An unofficial side project made by a fan of DTXMania, the author of this editor. Song folders you save here play there as they are. It's a beta until version 1.0, in English and Japanese, and it contains no DTXMania code.
 
 - **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, rim shots, cross-sticks and velocity are read, and the keyboard works too.
 - **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits. There are ten ways to practise a song, and 118 short drills that need no song.
-- **Fair timing**  Each hit is judged by when it arrived, against where the music actually is.
 - **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXManiaST can also open this editor from Config › Songs › Open Chart Editor.
 
-The installer is for Windows (64-bit). It isn't code-signed yet, so if Windows says it protected your PC, click More info, then Run anyway. The macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest). The app's home screen has a card for DTXManiaST too.
+The installer is for Windows (64-bit). It isn't code-signed yet, so if Windows says it protected your PC, click More info, then Run anyway. The macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest), but so far they have only been checked by automated tests. The app's home screen has a card for DTXManiaST too.
 
 ## iPad and iPhone too
 
@@ -272,7 +271,7 @@ It's free. Songs, charts and sounds are handled only in your browser, in the fol
 - **YouTube**  When you enter a YouTube URL, its player and the video's title and thumbnail are loaded.
 - **Hugging Face**  The models for transcription and stem separation are downloaded from there the first time you use them. None of your data is sent.
 
-The screen fonts come from Google Fonts, and the app is served from GitHub Pages. Details are in the [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en).
+The screen fonts come from Google Fonts, and the app is served from GitHub Pages. Details are in the [Privacy Policy](https://dtxeditor.tates.app/privacy.html?lang=en).
 
 </details>
 
@@ -303,13 +302,13 @@ Put the saved song folder as it is into DTXMania's song folder (such as DTXFiles
 - [How transcription accuracy is measured, and the results (Japanese)](docs/bench.md)
 - [Notes on Safari and iPad (Japanese)](docs/safari.md)
 - [How saving to Google Drive works (Japanese)](docs/drive.md)
-- [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en) · [Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en)
-- [DTXManiaST](https://github.com/check5004/DTXManiaST) … the author's drum game and practice app for DTX charts (Windows, macOS and Linux)
+- [Privacy Policy](https://dtxeditor.tates.app/privacy.html?lang=en) · [Terms of Use](https://dtxeditor.tates.app/terms.html?lang=en)
+- [DTXManiaST](https://dtxmaniast.tates.app/) … the author's free, drums-only game and practice app for DTX charts (Windows, macOS and Linux)
 - [Third-party notices](public/THIRD-PARTY-NOTICES.txt) … the copyright notices and licenses of the libraries in the app
 
 ## Credits and rights
 
-DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affiliated with or endorsed by the developers of DTXMania.
+DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affiliated with or endorsed by the developers of DTXMania. Thanks to FROM, who made DTXMania and the DTX format, and to everyone who has kept DTXMania going.
 
 - **The code**  Under the [MIT License](LICENSE). The models, kit sounds and libraries below have their own licenses.
 - **Drum transcription**  A model that converts [ADTOF](https://github.com/MZehren/ADTOF) (M. Zehren, M. Alunno, P. Bientinesi) to ONNX ([thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx), CC BY-NC-SA 4.0). Its license is non-commercial only, so turn transcription off for commercial use.
@@ -317,7 +316,7 @@ DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affil
 - **Built-in kit sounds**  GeneralUser GS (S. Christian Collins), CC0 sound sources (Karoryfer Samples, FreePats, Sonic Pi and others) and sounds synthesized by this editor (CC0). Where each sound comes from is listed in [public/kits/CREDITS.txt](public/kits/CREDITS.txt).
 - **Libraries**  React, Zustand, Immer, fflate, ONNX Runtime Web and wasm-media-encoders (with Xiph.Org's libvorbis and libogg for Ogg Vorbis), under the MIT, BSD, Apache 2.0 and other licenses. Their notices are in [public/THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt), which is served with the app too.
 - **Fonts**  IBM Plex Sans JP and JetBrains Mono (SIL Open Font License), loaded from Google Fonts.
-- **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=en), [Privacy Policy](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=en)).
+- **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://dtxeditor.tates.app/terms.html?lang=en), [Privacy Policy](https://dtxeditor.tates.app/privacy.html?lang=en)).
 - **What you bring in**  Original songs, videos and sounds taken from other songs belong to their rights holders, so respect their rights when you share charts. The built-in kit sounds can go into shared charts as they are.
 - **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
 - **DTXManiaST pictures**  The gameplay pictures of DTXManiaST, in this README and on the app's home screen, are made from the screenshots in [DTXManiaST's README](https://github.com/check5004/DTXManiaST). The game's artwork is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (credit: DTXManiaST).
@@ -330,7 +329,7 @@ Built with React, TypeScript and Vite.
 
 ```sh
 npm install
-npm run dev      # dev server (http://localhost:5173/dtx-mania-web-editor/)
+npm run dev      # dev server (http://localhost:5173/)
 npm test         # tests (including checks for code that breaks on Safari)
 npm run build    # type check and build
 npm run deploy   # run the tests and the build, then publish to gh-pages

@@ -3,7 +3,7 @@
 原曲からドラムの打点を推定する方式（候補チップ・TAB補完の根拠・自動採譜）の当たり具合を、同じ物差しで比べるための仕組みです。
 「作ったが使えない」を繰り返さないよう、方式を変えるたびにここで点数を出してから画面に載せます。
 
-- 測るページ: `bench.html`（公開版は <https://check5004.github.io/dtx-mania-web-editor/bench.html>）
+- 測るページ: `bench.html`（公開版は <https://dtxeditor.tates.app/bench.html>。検索には出さない）
 - まとめて回す: `npm run bench -- <曲フォルダ> [--full 曲名]`（ヘッドレスの Chromium で同じページを動かし、`bench-results/` に JSON と Markdown を書く）。`--complete` を付けると [TAB補完](#tab補完) を測る
 - コード: `src/bench/`
 

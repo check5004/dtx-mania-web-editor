@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 検索エンジンに知らせるページ（アプリと、英語・日本語の紹介ページ）。ページを足したらここにも足す。robots.txt から指している -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://dtxeditor.tates.app/</loc>
+  </url>
+  <url>
+    <loc>https://dtxeditor.tates.app/about/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dtxeditor.tates.app/about/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://dtxeditor.tates.app/ja/about/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dtxeditor.tates.app/about/"/>
+  </url>
+  <url>
+    <loc>https://dtxeditor.tates.app/ja/about/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dtxeditor.tates.app/about/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://dtxeditor.tates.app/ja/about/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dtxeditor.tates.app/about/"/>
+  </url>
+  <url>
+    <loc>https://dtxeditor.tates.app/privacy.html</loc>
+  </url>
+  <url>
+    <loc>https://dtxeditor.tates.app/terms.html</loc>
+  </url>
+</urlset>

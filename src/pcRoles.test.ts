@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 // PC どうしの同期は、PC が何台でもよく、PC に役割は無い（どの PC も作れて遊べる）。
 // 2026-11-17 楯さん「台数制限やこいつはエディタPCだ！って言い切る表現、よくないのよ」。
-// 画面に出る文（src の文字列・テンプレート・JSX の文字）と README・説明書に、PC を役割で呼ぶ言い方・2 台だけと決めた言い方が無いかを
+// 画面に出る文（src の文字列・テンプレート・JSX の文字）と README・説明書・紹介ページに、PC を役割で呼ぶ言い方・2 台だけと決めた言い方が無いかを
 // npm test のたびに調べる。コードの名前とコメント、試験の中の例の名前は見ない。
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -60,11 +60,20 @@ function rolesInSources(): string[] {
   return found;
 }
 
-/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図の、PC を役割で呼んでいる行 */
+/** 紹介ページ（英語・日本語。JS 無しで読める、検索向けのページ） */
+const INTRO_PAGES = ['public/about/index.html', 'public/ja/about/index.html'];
+
+/** README（README.md・README.ja.md）・説明書（docs/*.md）・README の図・紹介ページの、PC を役割で呼んでいる行（HTML のコメントは見ない） */
 function rolesInDocs(): string[] {
-  const files = [...readdirSync(root).filter((f) => /^README(\.[a-z]{2})?\.md$/.test(f)), ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`), ...readdirSync(join(root, 'docs/readme')).filter((f) => f.endsWith('.svg')).map((f) => `docs/readme/${f}`)];
+  const files = [
+    ...readdirSync(root).filter((f) => /^README(\.[a-z]{2})?\.md$/.test(f)),
+    ...readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
+    ...readdirSync(join(root, 'docs/readme')).filter((f) => f.endsWith('.svg')).map((f) => `docs/readme/${f}`),
+    ...INTRO_PAGES,
+  ];
   return files.flatMap((f) =>
     readFileSync(join(root, f), 'utf8')
+      .replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ''))
       .split('\n')
       .flatMap((l, i) => (callsByRole(l) ? [`${f}:${i + 1}: ${l.trim().slice(0, 80)}`] : [])),
   );
@@ -78,7 +87,7 @@ describe('PC どうしの同期：PC は何台でも、役割で呼ばない', (
     expect(found, `\n${found}\n${hint}`).toBe('');
   });
 
-  it('README・説明書に、PC を役割で呼ぶ言い方が無い', () => {
+  it('README・説明書・紹介ページに、PC を役割で呼ぶ言い方が無い', () => {
     const found = rolesInDocs().join('\n');
     expect(found, `\n${found}\n${hint}`).toBe('');
   });

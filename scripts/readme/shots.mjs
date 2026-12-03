@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const URL = process.env.URL ?? 'http://localhost:5173/dtx-mania-web-editor/';
+const URL = process.env.URL ?? 'http://localhost:5173/';
 /** 画面の言語（'en' か 'ja'） */
 const LANG = process.env.README_LANG === 'ja' ? 'ja' : 'en';
 /** 画面の文（日本語, 英語）。画面の中の文字で探す所に使う */

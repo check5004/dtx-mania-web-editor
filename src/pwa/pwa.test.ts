@@ -16,7 +16,7 @@ import {
 import { LAZY_BYTES, planPrecache, skipFile } from './vite-plugin';
 import { SPLASH_SIZES, splashFile, splashLinks, splashPixels } from './splash';
 
-const SCOPE = 'https://check5004.github.io/dtx-mania-web-editor/';
+const SCOPE = 'https://dtxeditor.tates.app/';
 const PRE = new Set(['index.html', 'assets/main-abc.js', 'kits/std/sd.ogg', 'manifest.webmanifest']);
 const req = (url: string, o: Partial<{ method: string; mode: string; hasRange: boolean }> = {}) => ({ url, method: 'GET', mode: 'cors', hasRange: false, ...o });
 
@@ -29,8 +29,19 @@ describe('routeOf（どう返すか）', () => {
 
   it('開発用の bench.html やスコープの外への移動には手を出さない', () => {
     expect(routeOf(req(SCOPE + 'bench.html', { mode: 'navigate' }), SCOPE, PRE)).toBeNull();
-    expect(routeOf(req('https://check5004.github.io/other-repo/', { mode: 'navigate' }), SCOPE, PRE)).toBeNull();
-    expect(routeOf(req('https://check5004.github.io/dtx-mania-web-editor', { mode: 'navigate' }), SCOPE, PRE)).toBeNull();
+    expect(routeOf(req('https://check5004.github.io/dtx-mania-web-editor/', { mode: 'navigate' }), SCOPE, PRE)).toBeNull();
+    expect(routeOf(req('https://dtxmaniast.tates.app/', { mode: 'navigate' }), SCOPE, PRE)).toBeNull();
+    // スラッシュの無いいちばん上もアプリの画面
+    expect(routeOf(req('https://dtxeditor.tates.app', { mode: 'navigate' }), SCOPE, PRE)).toEqual({ kind: 'page' });
+  });
+
+  it('紹介のページ・プライバシーポリシー・robots.txt・sitemap.xml をアプリの画面に取り替えない（ドメインのいちばん上がスコープでも）', () => {
+    for (const p of ['about/', 'about/index.html', 'ja/about/', 'ja/about/index.html', 'privacy.html?lang=ja', 'terms.html', 'yt-window.html', 'robots.txt', 'sitemap.xml', 'CNAME']) {
+      expect(routeOf(req(SCOPE + p, { mode: 'navigate' }), SCOPE, PRE), p).toBeNull();
+      expect(routeOf(req(SCOPE + p), SCOPE, PRE), p).toBeNull();
+    }
+    // 紹介のページの写真と CSS もネットから（版のキャッシュに入れない）
+    for (const p of ['site/site.css', 'site/shots/editor.webp', 'site/og.jpg']) expect(routeOf(req(SCOPE + p), SCOPE, PRE), p).toBeNull();
   });
 
   it('入れた物・ハッシュ付きの物', () => {
@@ -147,6 +158,14 @@ describe('ビルドの目録（vite-plugin）', () => {
         f('kits/LICENSE-GeneralUser-GS.txt'),
         f('splash/ipad-820x1180-port.png'),
         f('manifest.webmanifest'),
+        f('about/index.html'),
+        f('ja/about/index.html'),
+        f('site/site.css'),
+        f('site/shots/editor.webp'),
+        f('site/og.jpg'),
+        f('CNAME'),
+        f('robots.txt'),
+        f('sitemap.xml'),
       ],
       new Set(['assets/bench-b.js']),
     );
@@ -159,9 +178,9 @@ describe('ビルドの目録（vite-plugin）', () => {
 
 describe('iPad の起動画面', () => {
   it('大きさ・向きごとの <link> と、その画像がある', () => {
-    const links = splashLinks('/dtx-mania-web-editor/');
+    const links = splashLinks('/');
     expect(links).toHaveLength(SPLASH_SIZES.length * 2);
-    expect(links[0].href).toBe('/dtx-mania-web-editor/splash/ipad-744x1133-port.png');
+    expect(links[0].href).toBe('/splash/ipad-744x1133-port.png');
     expect(links[0].media).toContain('(device-width: 744px) and (device-height: 1133px)');
     expect(links[1].media).toContain('(orientation: landscape)');
     expect(splashPixels(SPLASH_SIZES[0], true)).toEqual({ width: 2266, height: 1488 });

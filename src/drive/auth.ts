@@ -9,7 +9,7 @@ import { STANDALONE_AT_START } from '../pwa/display';
 import { toast } from '../store/editor';
 import { about, DriveAuthError, setDriveAuth } from './api';
 
-/** Google Cloud の OAuth クライアント ID（公開して良い値。生成元 https://check5004.github.io） */
+/** Google Cloud の OAuth クライアント ID（公開して良い値。生成元 https://dtxeditor.tates.app。docs/drive.md の「Google Cloud の設定」） */
 export const CLIENT_ID = '918924939494-oirrr67hcpk8nps7ul494g6m720at5jv.apps.googleusercontent.com';
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
@@ -283,9 +283,12 @@ function redirectUri(): string {
   return `${location.origin}${import.meta.env.BASE_URL}`;
 }
 
+/** Google に戻り先として登録したアドレス（公開しているページだけ。docs/drive.md の「Google Cloud の設定」） */
+export const REDIRECT_URI = 'https://dtxeditor.tates.app/';
+
 /** ページを切り替えるログインが使えるか（Google に登録した戻り先は公開しているページだけ） */
 export function canRedirect(): boolean {
-  return typeof location !== 'undefined' && redirectUri() === 'https://check5004.github.io/dtx-mania-web-editor/';
+  return typeof location !== 'undefined' && redirectUri() === REDIRECT_URI;
 }
 
 /**

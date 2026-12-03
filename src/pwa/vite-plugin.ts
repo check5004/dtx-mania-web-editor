@@ -21,11 +21,17 @@ export interface DistFile {
   rev: string;
 }
 
-/** アプリでは使わない物（開発用の bench・ライセンスの文・起動画面の画像・Service Worker 自身など） */
+/** 紹介のページ（JS 無しで読める検索向けのページと、その写真・CSS・共有の絵）のフォルダ。アプリでは使わない */
+export const SITE_DIRS = ['about/', 'ja/', 'site/'];
+/** 検索エンジンと GitHub Pages のためのファイル（robots.txt は .txt で外れる） */
+const SITE_FILES = new Set(['CNAME', 'sitemap.xml']);
+
+/** アプリでは使わない物（開発用の bench・ライセンスの文・起動画面の画像・紹介のページ・Service Worker 自身など） */
 export function skipFile(p: string): boolean {
   if (p === 'sw.js' || p.endsWith('.map') || p.endsWith('.txt')) return true;
   if (p.split('/').some((s) => s.startsWith('.'))) return true;
   if (p.startsWith('splash/')) return true;
+  if (SITE_FILES.has(p) || SITE_DIRS.some((d) => p.startsWith(d))) return true;
   return p.endsWith('.html') && p !== 'index.html';
 }
 

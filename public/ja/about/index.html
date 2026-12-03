@@ -1,0 +1,192 @@
+<!doctype html>
+<!--
+  紹介ページ（日本語）。JS 無しで読める、検索で見つけてもらうためのページ。英語は ../../about/index.html で、中身をそろえる。
+  見た目は ../../site/site.css、写真と OG 画像は scripts/site/make-images.mjs。ゲームは「DTXMania」と書き、NX と書かない（src/gameName.test.ts）。
+  DTXMania の作者への敬意から、ほかのソフトと比べる書き方（上位互換・置き換え・ゼロから・正確な判定など）をせず、非公式のファンの作品と書く（同じ所の COMPARISONS が見張る）。
+  「アプリを開く」は ?lang=ja を付けて、日本語の画面で開く（src/i18n/index.ts の takeLangFromUrl）。
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DTX Web Editor – ブラウザで使える DTXMania 向けの無料のドラム譜面エディタ</title>
+<meta name="description" content="DTX Web Editor は、ブラウザで使える DTXMania 向けの無料のドラム譜面エディタです。ループやスロー再生、原曲のドラムの打点を拾う採譜 AI で耳コピを助け、そのまま DTXMania で遊べる曲フォルダに保存します。インストールも登録もいりません。">
+<link rel="canonical" href="https://dtxeditor.tates.app/ja/about/">
+<link rel="alternate" hreflang="en" href="https://dtxeditor.tates.app/about/">
+<link rel="alternate" hreflang="ja" href="https://dtxeditor.tates.app/ja/about/">
+<link rel="alternate" hreflang="x-default" href="https://dtxeditor.tates.app/about/">
+<meta name="theme-color" content="#0b0e13">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DTX Web Editor">
+<meta property="og:title" content="DTX Web Editor – 原曲を聴きながら、ブラウザでドラム譜面を作る">
+<meta property="og:description" content="DTXMania 向けの、無料のドラム譜面エディタ。ループ・スロー再生・採譜 AI で耳コピを助け、DTXMania でそのまま遊べる曲フォルダに保存します。">
+<meta property="og:url" content="https://dtxeditor.tates.app/ja/about/">
+<meta property="og:image" content="https://dtxeditor.tates.app/site/og.ja.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DTX Web Editor の画面。10 レーンのドラム譜面と、その横に原曲のドラムの打点とスペクトル">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="../../icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="../../icons/mark.svg">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "DTX Web Editor",
+  "url": "https://dtxeditor.tates.app/",
+  "description": "ブラウザで使える、DTXMania 向けの無料のドラム譜面エディタ。耳コピを助け、DTXMania でそのまま遊べる曲フォルダに保存します。",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any (in a web browser)",
+  "browserRequirements": "JavaScript が要ります。PC は Chrome・Edge、iPad・iPhone は Safari がおすすめです。",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+  "inLanguage": ["ja", "en"],
+  "image": "https://dtxeditor.tates.app/site/og.ja.jpg",
+  "screenshot": "https://dtxeditor.tates.app/site/shots/editor.ja.webp"
+}
+</script>
+<link rel="stylesheet" href="../../site/site.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="../../?lang=ja"><img src="../../icons/mark.svg" width="30" height="30" alt="">DTX Web Editor</a>
+  <nav class="lang" aria-label="言語"><a href="../../about/" hreflang="en" lang="en">English</a> · <b>日本語</b></nav>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>DTX Web Editor</h1>
+    <p class="lead">原曲を聴きながら、ブラウザでドラム譜面を作る。</p>
+    <p><strong>DTXMania</strong> 向けの、無料のドラム譜面エディタです。原曲をループやスローで聴き、採譜 AI が見つけたドラムの打点を見ながら打ち込んで、DTXMania でそのまま遊べる曲フォルダに保存します。DTXMania のファンが作った、非公式のツールです。</p>
+    <p class="cta">
+      <a class="button" href="../../?lang=ja">アプリを開く（無料）</a>
+      <a class="button ghost" href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.ja.md">GitHub で見る</a>
+    </p>
+    <ul class="facts">
+      <li>インストールも登録もいりません</li>
+      <li>曲はあなたの端末の中に</li>
+      <li>PC・iPad・iPhone</li>
+      <li>日本語と English</li>
+    </ul>
+    <figure>
+      <img src="../../site/shots/editor.ja.webp" width="1600" height="1000" alt="エディタの画面。真ん中に 10 レーンの譜面、その右に原曲の打点とスペクトル、下に楽器ごとのトラック">
+      <figcaption>画像用に作ったデモ曲「Neon Skyline」のサビを A–B ループで聴いているところ。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>できること</h2>
+    <div class="feats">
+      <article>
+        <h3>🎧 耳コピを助ける</h3>
+        <p>ループ・スロー（音の高さは変えずに）・帯域をしぼって聴けます。ブラウザの中の採譜 AI が、原曲のドラムの打点を譜面の横に並べます。</p>
+      </article>
+      <article>
+        <h3>⌨️ 先回りして書く</h3>
+        <p>TAB補完が、書いた小節から続きを予想し、Tab で入れられます。小節線の ✨ を押せば、1 小節まるごとの案も出ます。</p>
+      </article>
+      <article>
+        <h3>🎚️ 楽器ごとに分ける</h3>
+        <p>原曲をブラウザの中でドラム・ベース・ボーカル・その他に分けて、ドラムだけを聴いたり、ドラム抜きを BGM にしたりできます。</p>
+      </article>
+      <article>
+        <h3>🥁 DTXMania と同じ 10 レーン</h3>
+        <p>左右のシンバル・ハイハット・ライドの 4 シンバルと左ペダルまで。ハイハットのオープンやリムも書けます。ドラムキットは 28 種類で、配る譜面にもそのまま入れられます。</p>
+      </article>
+      <article>
+        <h3>🤖 ほかの難易度を作る</h3>
+        <p>MASTER から EXTREME・ADVANCED・BASIC をまとめて作り、並べて聴き比べて直せます。AI のキーが無くても、ルールだけで作れます。</p>
+      </article>
+      <article>
+        <h3>💾 DTXMania でそのまま遊べる</h3>
+        <p>DTX（Shift_JIS）と set.def・使った音を曲フォルダへ保存し、DTXMania にそのまま置けます。DTXCreator で作った譜面も開けます。</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>画面</h2>
+    <div class="shots">
+      <figure><img src="../../site/shots/home.ja.webp" width="1200" height="750" loading="lazy" alt="ホームの画面。最近の曲、原曲の音声ファイルから・曲フォルダを開く・空の譜面からの 3 つの始め方と、DTXMania の曲をまとめて扱う入口"><figcaption>ホーム。最近の曲と、3 つの始め方。</figcaption></figure>
+      <figure><img src="../../site/shots/tempo.ja.webp" width="1200" height="750" loading="lazy" alt="テンポと曲の頭の画面。曲全体のテンポの地図、1 小節目の頭を合わせる拡大した波形、BPM の推定"><figcaption>曲全体の地図から、テンポと 1 小節目の頭を合わせる。</figcaption></figure>
+      <figure><img src="../../site/shots/tab.ja.webp" width="1200" height="863" loading="lazy" alt="エディタの TAB補完。022〜024 小節に点線の案が出て、Tab で入れられることを示す札がある"><figcaption>TAB補完。この先の小節の案が点線で出ます。</figcaption></figure>
+      <figure><img src="../../site/shots/stems.ja.webp" width="1200" height="750" loading="lazy" alt="ステムとミックスの画面。ドラム・ベース・ボーカル・その他の波形と書き出し"><figcaption>ステムとミックス。ドラム・ベース・ボーカル・その他。</figcaption></figure>
+      <figure><img src="../../site/shots/ai.ja.webp" width="1200" height="750" loading="lazy" alt="AI難易度生成。4 つの難易度の譜面が横に並び、右に方針と点検の結果"><figcaption>AI難易度生成。4 つの難易度を並べて比べます。</figcaption></figure>
+      <figure><img src="../../site/shots/preview.ja.webp" width="1200" height="750" loading="lazy" alt="DTXMania 風のプレビュー。右のパネルでチップが判定ラインへ流れてくる"><figcaption>DTXMania 風のプレビュー。チップが判定ラインへ流れます。</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>はじめかた</h2>
+    <ol class="steps">
+      <li><strong>ブラウザで開く</strong>　<a href="../../?lang=ja">アプリを開く</a>と、日本語の画面で始まります（ホームの右上で English に切り替えられます）。</li>
+      <li><strong>曲を入れる</strong>　原曲の音声ファイル（WAV・OGG・MP3。MP4 などの動画なら音を取り出します）をホームにドロップして「おまかせで準備する」を押すと、曲名・テンポと曲の頭・試聴（サビ）・ドラム抜きの BGM・原曲の打点までそろえて、打ち込める譜面が開きます。</li>
+      <li><strong>書いて保存</strong>　<kbd>Ctrl</kbd>+<kbd>S</kbd> で曲フォルダに保存します。DTXMania の曲のフォルダ（DTXFiles など）に置けば、そのまま遊べます。</li>
+    </ol>
+    <div class="box">
+      <p><strong>データはあなたの手元に。</strong>曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ、つないだときはあなたの Google Drive だけで扱います。開発者はサーバーを持たず、何も受け取りません。AI の機能は使いたいときだけ、あなたの OpenRouter のキーで使います。くわしくは<a href="../../privacy.html?lang=ja">プライバシーポリシー</a>に書いています。</p>
+      <p><strong>アプリとしても使えます。</strong>iPad・iPhone は Safari の共有ボタン ›「ホーム画面に追加」、PC は Chrome・Edge のアドレスバーの「インストール」で。一度開けば、ネットが無くても開けます（AI・曲情報の検索・YouTube はネットが要ります）。</p>
+    </div>
+    <p>すべての機能の説明は <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.ja.md">GitHub の README</a> にあります。</p>
+  </section>
+
+  <section>
+    <h2>使える環境</h2>
+    <div class="envs">
+      <article class="box">
+        <h3>PC</h3>
+        <p>Chrome か Edge がおすすめです。曲フォルダへのじかの保存、電子ドラム（Web MIDI）、GPU でのステム分解、YouTube の自動合わせは Chrome・Edge だけです。ほかのブラウザでは、ZIP かダウンロードで保存します。</p>
+      </article>
+      <article class="box">
+        <h3>iPad</h3>
+        <p>Safari か、ホーム画面に追加したアプリで。指で使う画面と、叩いて入れる入力パッドがあります。曲は ZIP で開いて ZIP で持ち出します（ブラウザの中にも保存されます）。</p>
+      </article>
+      <article class="box">
+        <h3>iPhone</h3>
+        <p>Safari で、スマホ用の画面になります。iPad と同じくフォルダを選ぶことと電子ドラムは使えず、ステム分解もしないので、PC や iPad で分けた曲を持ってきてください。</p>
+      </article>
+    </div>
+    <figure>
+      <img src="../../site/shots/devices.ja.webp" width="1600" height="787" loading="lazy" alt="iPad の横の画面（入力パッドを開いた所）と、iPhone の縦の画面 2 枚（譜面と、パッド）">
+      <figcaption>iPad と iPhone の画面。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>DTXManiaST：作った譜面で遊ぶ</h2>
+    <div class="game">
+      <figure>
+        <a href="https://dtxmaniast.tates.app/ja/"><img src="../../promo/game-play.ja.webp" width="800" height="450" loading="lazy" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出る"></a>
+        <figcaption>このエディタのデモ曲「Neon Skyline」を DTXManiaST で遊んでいるところ。</figcaption>
+      </figure>
+      <div>
+        <p><strong>DTXManiaST</strong> は、DTX 譜面で遊べる、ドラム専用の無料のゲーム兼練習ソフトです。このエディタの作者でもある DTXMania のファンが個人で作っている、非公式のサイドプロジェクトです。このエディタで保存した曲のフォルダが、そのまま遊べます。</p>
+        <p class="small">対応 OS は Windows（64bit）。macOS 版と Linux 版は、今のところ自動テストで確かめているだけです。1.0 になるまではベータ版です。</p>
+        <p class="cta"><a class="button ghost" href="https://dtxmaniast.tates.app/ja/">DTXManiaST の紹介ページへ</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>クレジットと権利</h2>
+    <p>DTX Web Editor は、ファンが作った DTXMania の非公式のツールで、DTXMania の開発者の方々とは関係がなく、公認も受けていません。このツールについての質問や不具合は、<a href="https://github.com/check5004/dtx-mania-web-editor/issues">こちらの Issue</a> で受け付けています。DTXMania と DTX 形式を生んだ FROM さんと、DTXMania を支えてきたみなさんに感謝します。</p>
+    <ul class="credits">
+      <li>ソースコードは <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/LICENSE">MIT ライセンス</a>です。</li>
+      <li>ドラムの採譜のモデル（ADTOF から作った物）は非商用に限るライセンスで、ステム分解のモデルはライセンスがはっきりしないので、この 2 つの機能は非商用の個人利用で使ってください。</li>
+      <li>標準キットの音は、GeneralUser GS と CC0 の音源、このエディタで合成した音（CC0）なので、配る譜面にそのまま入れられます。</li>
+      <li>取り込んだ原曲・動画・音の権利は、それぞれの権利を持つ人にあります。譜面を配るときは、その権利を守ってください。</li>
+      <li>画像の「Neon Skyline」は、画像のために作ったデモ曲です（実在の曲ではありません）。DTXManiaST の画像は、DTXManiaST の README の画面写真から作りました。ゲームの絵は CC BY 4.0（表記：DTXManiaST）です。</li>
+    </ul>
+    <p>くわしいクレジットは <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.ja.md#クレジットと権利">README の「クレジットと権利」</a>、アプリに入っているライブラリの表示は <a href="../../THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a> にあります。</p>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p><a href="../../?lang=ja">アプリを開く</a> · <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.ja.md">説明書（README）</a> · <a href="https://github.com/check5004/dtx-mania-web-editor">GitHub</a> · <a href="../../privacy.html?lang=ja">プライバシーポリシー</a> · <a href="../../terms.html?lang=ja">利用規約</a> · <a href="https://dtxmaniast.tates.app/ja/">DTXManiaST</a></p>
+  <p><a href="../../about/" hreflang="en" lang="en">English page</a></p>
+</footer>
+</body>
+</html>
