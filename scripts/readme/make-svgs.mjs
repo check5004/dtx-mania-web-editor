@@ -297,6 +297,39 @@ ${text(252, H / 2 + 4.6, t('無料', 'Free'), { size: 13, weight: 700, fill: '#8
 }
 
 // =====================================================================================
+// 2b. DTXManiaST（作者のドラムのゲーム）の Windows 版をダウンロードするボタン（README の DTXManiaST の節）
+//     形は「ブラウザで開く」と同じ。色はゲームの README のボタンと同じ水色から紫。下向きの矢印
+// =====================================================================================
+{
+  const label = t('Windows 版をダウンロード', 'Download for Windows');
+  const free = t('無料', 'Free');
+  const H = 60;
+  const fw = Math.max(48, Math.round(tw(free, 13) + 22));
+  const W = Math.round(66 + tw(label, 21) + 22 + fw + 22);
+  const css = `@keyframes shine{0%,55%{transform:translateX(-140px)}85%,100%{transform:translateX(${W + 40}px)}}.shine{animation:shine 4.5s ease-in-out infinite}`;
+  const defs = `<linearGradient id="bt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5EE0E6"/><stop offset="1" stop-color="#B88AF8"/></linearGradient>
+<linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="bc"><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="${(H - 4) / 2}"/></clipPath>`;
+  const cy = H / 2;
+  const body = `<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="${(H - 4) / 2}" fill="url(#bt)"/>
+<g clip-path="url(#bc)"><rect class="shine" x="0" y="0" width="90" height="${H}" fill="url(#sh)" transform="skewX(-20)"/></g>
+<circle cx="40" cy="${cy}" r="15" fill="#140B24" fill-opacity="0.85"/>
+<path d="M40 ${cy - 8}v11M35 ${cy - 1}l5 5 5-5M34 ${cy + 8}h12" fill="none" stroke="#9EEBF0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+${text(66, cy + 7.5, label, { size: 21, weight: 700, fill: '#140B24' })}
+<rect x="${W - 22 - fw}" y="${cy - 12}" width="${fw}" height="24" rx="12" fill="#140B24" fill-opacity="0.82"/>
+${text(W - 22 - fw / 2, cy + 4.6, free, { size: 13, weight: 700, fill: '#9EEBF0', anchor: 'middle' })}`;
+  files['game-download.svg'] = doc({
+    w: W,
+    h: H,
+    title: t('DTXManiaST の Windows 版をダウンロード（無料）', 'Download DTXManiaST for Windows (free)'),
+    desc: t('作者のドラムのゲーム DTXManiaST のインストーラーをダウンロードするボタン', 'Button that downloads the installer of DTXManiaST, the author’s drum game'),
+    css,
+    defs,
+    body,
+  });
+}
+
+// =====================================================================================
 // 3. はじめかた: 開く → 曲を入れる → 書いて保存（カードを順に光らせ、それぞれの中で小さく動かす）
 // =====================================================================================
 {

@@ -20,6 +20,7 @@ import { ago, artColor } from '../tablet/HomeTablet';
 import { openFilesPicker } from '../tablet/shared';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
+import { GamePromoCard } from '../GamePromo';
 
 const TIPS_KEY = 'dtxe.phoneTips.closed';
 /** 最近の曲を、すべてを開くまでに出す数 */
@@ -247,6 +248,7 @@ export function HomePhone() {
             {title}
             {recents}
             {starts}
+            <GamePromoCard phone />
             <DriveHomeCard tablet />
             <LocalStorageCard tablet />
             <AiHomeCard tablet />
@@ -259,6 +261,7 @@ export function HomePhone() {
             {title}
             {starts}
             {recents}
+            <GamePromoCard phone />
             <DriveHomeCard tablet />
             <LocalStorageCard tablet />
             <AiHomeCard tablet />

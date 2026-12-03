@@ -66,6 +66,18 @@ export function oggUnsupported(): boolean {
   return webkitAtLeast(18, 4) === false;
 }
 
+/** PC の OS（Windows・Mac・Linux）。iPad・iPhone・Android は null。PC で遊ぶ物（DTXManiaST）のダウンロードを出し分けるのに使う */
+export type PcOs = 'windows' | 'mac' | 'linux';
+export function detectPcOs(ua: string, maxTouchPoints: number): PcOs | null {
+  if (detectIos(ua, maxTouchPoints) || /Android|CrOS/.test(ua)) return null;
+  if (/Windows/.test(ua)) return 'windows';
+  if (/Macintosh|Mac OS X/.test(ua)) return 'mac';
+  if (/Linux|X11/.test(ua)) return 'linux';
+  return null;
+}
+/** この PC の OS（iPad・iPhone・Android は null） */
+export const PC_OS: PcOs | null = detectPcOs(ua, touch);
+
 /** 画面の確認用：ブラウザの名前と版 */
 export function browserLabel(): string {
   const v = SAFARI_VERSION ? ` ${SAFARI_VERSION[0]}.${SAFARI_VERSION[1]}` : '';

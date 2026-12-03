@@ -17,6 +17,10 @@
 </p>
 
 <p align="center">
+  🥁 作った譜面は、このエディタの作者が作っている無料のドラムのゲーム兼練習ソフト <b><a href="#dtxmaniast作った譜面で遊ぶ">DTXManiaST</a></b> で遊べます（Windows・macOS・Linux）。
+</p>
+
+<p align="center">
   <img src="docs/readme/shots/editor.ja.png" alt="エディタの画面。真ん中に 10 レーンの譜面、その右に原曲の打点とスペクトル、下に楽器ごとのトラック">
   <br>
   <sub>デモ曲「Neon Skyline」のサビを A–B ループで聴いているところ（この README のために作ったオリジナル曲です）</sub>
@@ -208,14 +212,24 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 
 ## DTXManiaST：作った譜面で遊ぶ
 
-[DTXManiaST](https://github.com/check5004/DTXManiaST) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
+<p align="center">
+  <a href="https://github.com/check5004/DTXManiaST/blob/main/README.ja.md"><img src="docs/readme/game/play.webp" width="800" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出て、コンボが伸びていく"></a>
+  <br>
+  <sub>この README のデモ曲「Neon Skyline」を DTXManiaST で遊んでいる所</sub>
+</p>
 
-- **電子ドラムにしっかり対応**　USB-MIDI でつないで叩けます。ハイハットの開き具合・シンバルのチョーク・スネアのリム・ベロシティを読み取り、キーボードでも遊べます。
-- **苦手な所を練習**　数小節をくり返し、70% から 100% まで速さを上げていきます。叩いた音はすべて記録し、リザルトで苦手な小節・フレーズと叩き方のくせを出します。
+<p align="center">
+  <a href="https://github.com/check5004/DTXManiaST/releases/latest/download/DTXManiaST-Setup.exe"><img src="docs/readme/game-download.ja.svg" alt="DTXManiaST の Windows 版をダウンロード（無料）"></a>
+</p>
+
+[DTXManiaST](https://github.com/check5004/DTXManiaST/blob/main/README.ja.md) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。ここで保存した曲のフォルダが、そのまま遊べます。1.0 になるまではベータ版で、画面は英語と日本語。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
+
+- **電子ドラムにしっかり対応**　USB-MIDI でつないで叩けます。ハイハットの開き具合・シンバルのチョーク・リムショットとクロススティック・ベロシティを読み取り、キーボードでも遊べます。
+- **苦手な所を練習**　数小節をくり返し、70% から 100% まで速さを上げていきます。叩いた音はすべて記録し、リザルトで苦手な小節・フレーズと叩き方のくせを出します。曲の練習のやり方は 10 種類、曲の要らない短い基礎練習が 118 種類あります。
 - **正確な判定**　叩いた瞬間の時刻を、曲が実際に鳴っている所と比べて判定します。
 - **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。DTXManiaST の設定の「曲」›「譜面エディタを開く」からも、このエディタを開けます。
 
-Windows のインストーラーと macOS（Apple シリコン）・Linux の版は、[リリース](https://github.com/check5004/DTXManiaST/releases/latest)からダウンロードできます。アプリのホームのいちばん下にも、DTXManiaST へのリンクがあります。
+インストーラーは Windows（64bit）用です。まだコード署名をしていないため、「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」と進んでください。macOS（Apple シリコン）・Linux の版は[リリース](https://github.com/check5004/DTXManiaST/releases/latest)からダウンロードできます。アプリのホームにも DTXManiaST のカードがあります。
 
 ## iPad・iPhone でも
 
