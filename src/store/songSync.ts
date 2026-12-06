@@ -21,8 +21,11 @@ import { otherCharts, readChart, siblingWrites, startSiblingChange, useSiblingWr
 
 // ---- 曲情報 -----------------------------------------------------------------------
 
-/** 曲のもの（どの難易度でも同じにする）曲情報の欄。レベル（#DLEVEL・#HIDDENLEVEL）と #PATH_WAV は譜面ごと、#BPM はテンポで扱う */
-export const SONG_FIELDS = ['TITLE', 'ARTIST', 'GENRE', 'COMMENT', 'PANEL', 'PREVIEW', 'PREIMAGE', 'PREMOVIE', 'STAGEFILE', 'BACKGROUND', 'RESULTIMAGE'] as const;
+/**
+ * 曲のもの（どの難易度でも同じにする）曲情報の欄。レベル（#DLEVEL・#HIDDENLEVEL）と #PATH_WAV は譜面ごと、#BPM はテンポで扱う。
+ * DTXManiaST の追加レーン（#EXLANE1・#EXLANE2）も曲の音の分け方なので曲のもの
+ */
+export const SONG_FIELDS = ['TITLE', 'ARTIST', 'GENRE', 'COMMENT', 'PANEL', 'PREVIEW', 'PREIMAGE', 'PREMOVIE', 'STAGEFILE', 'BACKGROUND', 'RESULTIMAGE', 'EXLANE1', 'EXLANE2'] as const;
 
 export const isSongField = (key: string) => (SONG_FIELDS as readonly string[]).includes(key.toUpperCase());
 
@@ -54,6 +57,9 @@ export function songFieldLabel(key: string): string {
       return tr('演奏中の背景（#BACKGROUND）', 'background (#BACKGROUND)');
     case 'RESULTIMAGE':
       return tr('結果画面の画像（#RESULTIMAGE）', 'result screen image (#RESULTIMAGE)');
+    case 'EXLANE1':
+    case 'EXLANE2':
+      return tr('DTXManiaST の追加レーン', 'DTXManiaST extra lanes');
     default:
       return `#${key}`;
   }
@@ -63,7 +69,7 @@ const sep = () => tr('・', ', ');
 
 /** 変えたもの（知らせの「〇〇も同じにしました」の〇〇） */
 function whatOf(fields: readonly string[], tempo: boolean): string {
-  const parts = fields.length > 3 ? [tr('曲情報', 'song info')] : fields.map(songFieldLabel);
+  const parts = fields.length > 3 ? [tr('曲情報', 'song info')] : [...new Set(fields.map(songFieldLabel))];
   if (tempo) parts.push(tempoWhat());
   return parts.join(sep());
 }
