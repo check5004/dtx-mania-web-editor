@@ -1,6 +1,6 @@
 // 曲情報の画面：ヘッダの全項目、曲情報を調べるエージェント（Web検索・iTunes・公式YouTube・ジャケット）、サムネイルの選択とトリミング。
 import { tr, pl } from '../i18n';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { YtPick } from '../ai/songAgent';
 import { itunesSearch, youtubeOEmbed, youtubeThumbs, type ArtCandidate, type StoreHit } from '../ai/songInfo';
 import { formatUsd, modelLabel } from '../ai/tasks';
@@ -9,7 +9,9 @@ import { useDevice } from '../store/device';
 import { goBack, setFieldValue, toast, useEditor } from '../store/editor';
 import { setYoutube, useSidecar } from '../store/sidecar';
 import { ensureClues, lookupSong, stopLookup, useSongInfo, type InfoField, type LookupResult, type Suggestion, type SuggestSource } from '../store/songinfo';
-import { alignSongFields, setSongField, songFieldLabel, toastSongEdit, useOtherDiffs, useSongFieldSplits, type FieldSplit } from '../store/songSync';
+import { alignSongFields, editSong, setSongField, songFieldLabel, toastSongEdit, useOtherDiffs, useSongFieldSplits, type FieldSplit } from '../store/songSync';
+import { countGameKinds, EXTRA_LANE_KEYS, extraLaneLabel, extraLaneValues, GAME_KINDS, readExtraLanes, startingLanes, type ExtraLanes } from '../dtx/extraLanes';
+import { setField } from '../edit/ops';
 import { ART_PRESETS, artPreset, loadArtImage, saveArt, type ArtPreset } from './artExport';
 import { applySongInfo, infoChanges } from '../app/songInfoApply';
 import { PreviewTools } from './ChorusPreview';
@@ -71,7 +73,7 @@ const groups = (): { id: string; title: string; fields: FieldDef[] }[] => [
   },
 ];
 
-const KNOWN = new Set(groups().flatMap((g) => g.fields.map((f) => f.key)));
+const KNOWN = new Set([...groups().flatMap((g) => g.fields.map((f) => f.key)), ...EXTRA_LANE_KEYS]);
 const SKIP = /^(WAV|VOLUME|WAVVOL|PAN|WAVPAN|BPM|BMP|BMPTEX|AVI|AVIPAN|BGA|BGAPAN|SIZE)[0-9A-Z]{2}$/;
 const fieldLabel = (k: InfoField): string =>
   ({ TITLE: tr('曲名', 'Title'), ARTIST: tr('アーティスト', 'Artist'), GENRE: tr('ジャンル', 'Genre'), COMMENT: tr('コメント', 'Comment'), PANEL: tr('パネル', 'Panel') })[k];
@@ -127,6 +129,7 @@ export function SongInfoPage() {
               </div>
             </section>
           ))}
+          <ExtraLaneCard split={splits.some((x) => (EXTRA_LANE_KEYS as readonly string[]).includes(x.key))} />
           {others.length > 0 && (
             <section className="card info-group">
               <h3>{tr('ほかの項目', 'Other fields')}</h3>
@@ -149,6 +152,78 @@ export function SongInfoPage() {
 }
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** 追加レーンを書く（null なら行を消して、遊ぶ人の設定に任せる）。曲のものなので、同じだったほかの難易度にも入れる */
+function writeExtraLanes(lanes: ExtraLanes | null, label: string) {
+  const values = lanes ? extraLaneValues(lanes) : [undefined, undefined];
+  const r = editSong(label, (d) => EXTRA_LANE_KEYS.forEach((k, i) => setField(d, k, values[i])));
+  if (r.siblings) void toastSongEdit(r, null);
+}
+
+/**
+ * DTXManiaST の追加レーン: スプラッシュやカウベルなどを、ドラムのレーンとは別のレーン（2 本まで）に出す分け方を、この曲で決める。
+ * 決めなければ（#EXLANE1・#EXLANE2 が無ければ）遊ぶ人の DTXManiaST の設定で出る
+ */
+function ExtraLaneCard({ split }: { split: boolean }) {
+  const doc = useEditor((s) => s.doc);
+  const lanes = readExtraLanes(doc.fields);
+  const counts = useMemo(() => countGameKinds(doc), [doc]);
+  const change = tr('DTXManiaST の追加レーンを変更', 'Change the DTXManiaST extra lanes');
+  return (
+    <section className="card info-group">
+      <h3>
+        {tr('DTXManiaST の追加レーン', 'DTXManiaST extra lanes')}
+        {split && (
+          <span className="reflect-chip changed info-split" style={{ marginLeft: 8 }}>
+            {tr('難易度で違う', 'Differs by difficulty')}
+          </span>
+        )}
+      </h3>
+      <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.6 }}>
+        {tr(
+          'DTXManiaST では、スプラッシュやカウベルなどの音を、ドラムのレーンとは別のレーン（2 本まで）に出せます。ここで決めると、この曲を遊ぶときはこの分け方になります。ほかの DTXMania はこの設定を読み飛ばすので、今までどおり遊べます。',
+          'DTXManiaST can show sounds like splash and cowbell in their own lanes (up to 2), apart from the drum lanes. Set them here and this song always plays with this layout. Other DTXMania versions skip this setting, so the chart plays as before.',
+        )}
+      </p>
+      <label className="row" style={{ gap: 8, minHeight: 30, marginTop: 6 }}>
+        <input type="checkbox" checked={lanes !== null} onChange={(e) => writeExtraLanes(e.target.checked ? startingLanes(counts) : null, change)} />
+        <span>{tr('この曲で決める', 'Set them for this song')}</span>
+      </label>
+      {lanes === null ? (
+        <p className="lbl" style={{ margin: 0 }}>
+          {tr('決めなければ、遊ぶ人の DTXManiaST の設定で出ます。', "If you don't, each player's DTXManiaST settings decide.")}
+        </p>
+      ) : (
+        <div className="info-grid">
+          {GAME_KINDS.map((k) => {
+            const n = counts.get(k.key) ?? 0;
+            return (
+              <Fragment key={k.key}>
+                <span className="lbl info-label">
+                  {k.name}
+                  <span className="info-hint">{n ? tr(`この譜面に ${n} 個`, `${n} in this chart`) : tr('この譜面には無し', 'None in this chart')}</span>
+                </span>
+                <div>
+                  <select
+                    className="field"
+                    value={lanes[k.key] === null ? '' : String(lanes[k.key])}
+                    onChange={(e) => writeExtraLanes({ ...lanes, [k.key]: e.target.value === '' ? null : (Number(e.target.value) as 0 | 1) }, change)}
+                  >
+                    {([null, 0, 1] as const).map((l) => (
+                      <option key={String(l)} value={l === null ? '' : String(l)}>
+                        {extraLaneLabel(l)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /**
  * 曲のもの（曲名・画像・試聴など）は、変えるとほかの難易度にも入ること。難易度によって違う欄があれば、それとそろえるボタン
@@ -177,7 +252,10 @@ function SongSyncNotice({ splits }: { splits: FieldSplit[] }) {
             const text = x.others.map((o) => `${o.label}: ${o.value || none}`).join(' / ');
             return (
               <li key={x.key}>
-                <span>{cap(songFieldLabel(x.key))}</span>
+                <span>
+                  {cap(songFieldLabel(x.key))}
+                  {(EXTRA_LANE_KEYS as readonly string[]).includes(x.key) && ` #${x.key}`}
+                </span>
                 <span className="ellipsis" title={text}>
                   {text}
                 </span>

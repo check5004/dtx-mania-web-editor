@@ -2,7 +2,7 @@
 
 DTXMania 向けの、ブラウザで動くドラム譜面エディタの、すべての機能の説明です。はじめての人は [README](../README.ja.md)（図と画面写真で紹介しています。英語は [README.md](../README.md)）から読んでください。
 
-**公開ページ:** https://dtxeditor.tates.app/ （紹介ページ: [日本語](https://dtxeditor.tates.app/ja/about/)・[English](https://dtxeditor.tates.app/about/)。v0.67.0 で https://check5004.github.io/dtx-mania-web-editor/ から移しました。前のアドレスは新しいアドレスへ転送されます）
+**公開ページ:** https://dtxeditor.tates.app/ （紹介ページ: [日本語](https://dtxeditor.tates.app/ja/about/)・[English](https://dtxeditor.tates.app/about/)。v0.68.0 で https://check5004.github.io/dtx-mania-web-editor/ から移しました。前のアドレスは新しいアドレスへ転送されます）
 
 曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません（AI・曲情報の検索・YouTube など、ほかのサービスを使う機能のときは、その機能に要る物だけをそのサービスに送ります）。くわしくは[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)と[利用規約](https://dtxeditor.tates.app/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
 
@@ -149,6 +149,7 @@ DTXMania 向けの、ブラウザで動くドラム譜面エディタの、す�
   - 種類ごとに行き先のレーン・音・キー（Q W E R）・MIDI のノート（GM の 39・54・56・70）を決められます（列の見出し・左のキットの「特殊ノーツ」・フッターの「特殊ノーツ N」から）。行き先を変えると置いてあるチップも動き、同じ時刻にほかのチップがある所は「自動で鳴らす」か「消す」を選べます。Ctrl+Z で行き先の決めも一緒に戻ります。
   - 右クリック: チップは「特殊ノーツにする」「ふつうのチップに戻す」「このチップを自動で鳴らす／叩くに戻す」、列の何もない所は「ここに置く」「自動で鳴らして置く」。クラップの所にハイタムを置いても、クラップは消さずに自動で鳴らすにします。
   - 決めは作業ファイル（.dtxe.json）に残し、譜面にはふつうのチップと #WAV のラベルだけを書きます（作業ファイルが無くても、ラベルとファイル名で同じに見えます）。内蔵キットのクラップなどの音は GeneralUser GS の6キットにあり、ほかのキットはスタンダードかエレクトロ（電子音のキット）の音を使います。
+  - **DTXManiaST の追加レーン**（曲情報 › DTXManiaST の追加レーン、v0.67.0〜）：DTXManiaST では、スプラッシュ・チャイナ・カウベル・クラップ・タンバリン・シェイカー・そのほかの打楽器を、ドラムのレーンとは別のレーン（2 本まで）に出せます。「この曲で決める」を ON にして、種類ごとに「元のレーン」「追加レーン 1」「追加レーン 2」を選ぶと、譜面のヘッダに `#EXLANE1 splash china`・`#EXLANE2 cowbell` のような行を書き、DTXManiaST はこの曲をその分け方で出します（遊ぶ人が設定で「曲で決めた追加レーンを使う」を OFF にしていれば使いません）。ON にした直後は、譜面にあるスプラッシュ・チャイナを 1 本目、ほかの打楽器を 2 本目にします。どれも追加レーンに出さないと決めたときは `#EXLANE1 none` と書きます。OFF にすると行を消し、遊ぶ人の DTXManiaST の設定で出ます。曲情報と同じく曲のものなので、同じだったほかの難易度の譜面にも入れます。種類の横の数はエディタの見分け方（特殊ノーツの見分け方と、#WAV のラベル・ファイル名のスプラッシュ・チャイナ。ハイハット・左ペダルのスプラッシュはフットスプラッシュなので数えない）で数えたおおよその数です。ほかの DTXMania は知らない行として読み飛ばすので、行を書いた譜面もそのまま遊べます。読み方は DTXManiaST（`crates/dtx/src/extra_lane.rs`）と同じで、`src/dtx/extraLanes.ts` にあります。
 - **音の切り出し**（ステム・原曲から、チップを置いた所の音を WAV にして使う）：チップと下のトラックの波形（ステム・原曲）・譜面の右の原曲の列の右クリック（スマホ・タブレットは長押し）「この所の音を切り出す…」「ここの音を切り出す…」、特殊ノーツの設定と左のキットの「ステムから切り出す」から開きます。
   - 元はドラムのステムが先です（無ければ原曲。「ステムに分解…」で分けると、分け終わってからこの画面に戻ります）。候補はほかのチップと重ならない所から並べ、鳴り始めの 2 ms 前から次の音の 16 ms 手前まで切ります（長さは手でも、波形の右の青い線のドラッグでも決められます）。低い音を弱める（150 Hz より下。バスドラムの混ざりを減らす）・音量をそろえる（−1 dB）・フェードアウト・モノラルを選べます。
   - 切り始めは「切り始め」の − ＋（1 ms ずつ）か、波形の左の青い線のドラッグで、前後 100 ms までずらせます（ずらすと元の鳴り始めを点線で見せます。長さが自動なら終わりはそのまま）。
@@ -539,7 +540,7 @@ Safari（iPad）で動かなくなりやすい書き方（タップの外で音�
 
 ### 公開のアドレスと紹介ページ・検索
 
-- アドレスは独自ドメイン https://dtxeditor.tates.app/ のいちばん上です（v0.67.0〜。前は https://check5004.github.io/dtx-mania-web-editor/）。DNS（Cloudflare）は `dtxeditor` の CNAME を `check5004.github.io` に向け、Cloudflare のプロキシは通しません（DNS only）。GitHub Pages の独自ドメインは `public/CNAME` に書き、`npm run deploy` のたびに `gh-pages` に入ります（消すと独自ドメインが外れます）。`tates.app` は GitHub のアカウントの「Verified domains」で確かめてあります。
+- アドレスは独自ドメイン https://dtxeditor.tates.app/ のいちばん上です（v0.68.0〜。前は https://check5004.github.io/dtx-mania-web-editor/）。DNS（Cloudflare）は `dtxeditor` の CNAME を `check5004.github.io` に向け、Cloudflare のプロキシは通しません（DNS only）。GitHub Pages の独自ドメインは `public/CNAME` に書き、`npm run deploy` のたびに `gh-pages` に入ります（消すと独自ドメインが外れます）。`tates.app` は GitHub のアカウントの「Verified domains」で確かめてあります。
 - アドレスを変えるときに直す所: `vite.config.ts` の `base`、`public/CNAME`、`public/manifest.webmanifest` の `id`、Google のログインの戻り先（`src/drive/auth.ts` の `REDIRECT_URI` と、Google Cloud の OAuth クライアント。[docs/drive.md](drive.md) の「Google Cloud の設定」）、`index.html` の canonical・OG・JSON-LD、紹介ページ・`robots.txt`・`sitemap.xml`、README・説明書のリンク、`scripts/readme/make-svgs.mjs` のアドレスバーの絵、`src/app/moved.ts`。
 - ブラウザの中の保存（設定・本体の曲・音源ライブラリ・最近の曲など）はアドレス（オリジン）ごとなので、アドレスを変えると新しいアドレスからは見えません。移る前に「データの書き出し・読み込み」（上の節）で書き出し、新しいアドレスで読み込みます。前のアドレスに入っていたアプリ（Service Worker）は、取っておいた古い版を開き続けるので、そこでは「新しいアドレスに移りました」の帯を出します（v0.66.1〜）。
 - 紹介ページ: `public/about/index.html`（英語）・`public/ja/about/index.html`（日本語）。JS 無しで読める検索向けのページで、できること・画面写真・はじめかた・使える環境・DTXManiaST・クレジットと権利。中身は 2 つでそろえ、見た目は `public/site/site.css`。画面写真（`public/site/shots/`、README の写真を WebP にした物）と、共有したときの OG 画像（`public/site/og.jpg`・`og.ja.jpg`、1200×630）は `node scripts/site/make-images.mjs` で作り直します（README の写真を撮り直したら、これも）。

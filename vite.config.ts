@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // ビルドした時刻。画面と Service Worker（sw.js）の両方に埋め込み、新しい版が出たかを比べる（試験では DTXE_BUILD_TIME で決められる）
 const BUILD_TIME = Number(process.env.DTXE_BUILD_TIME) || Date.now();
 
-// GitHub Pages の独自ドメイン https://dtxeditor.tates.app/ のいちばん上で配信する（public/CNAME。v0.67.0 で
+// GitHub Pages の独自ドメイン https://dtxeditor.tates.app/ のいちばん上で配信する（public/CNAME。v0.68.0 で
 // https://check5004.github.io/dtx-mania-web-editor/ から移した。ブラウザの中の保存はアドレスごとなので、移す前に v0.66.0 の
 // 「データの書き出し・読み込み」で持ち出せるようにした）。紹介ページ（public/about/・public/ja/about/）・robots.txt・sitemap.xml も同じ所に置く
 export default defineConfig({
