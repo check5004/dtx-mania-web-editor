@@ -227,7 +227,7 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 - **Made for e-drums**  Plug in your kit by USB-MIDI. Hi-hat openness, cymbal chokes, rim shots, cross-sticks and velocity are read, and the keyboard works too.
 - **Practice the parts you miss**  Loop a few bars and climb from 70% to 100% speed. Every note you play is recorded, and the result shows your weak bars, weak phrases and timing habits. There are ten ways to practise a song, and 118 short drills that need no song.
 - **Fair timing**  Each hit is judged by when it arrived, against where the music actually is.
-- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXManiaST can also open this editor from Config › Songs › Open Chart Editor.
+- **Made to work with this editor**  Charts you make here play there as they are (the two stay compatible through the DTX format and shared test charts). DTXManiaST can also open this editor from Config › Songs › Open Chart Editor. In Song info, you can also choose which extra lane (up to 2) splash, china, cowbell and other special sounds get in DTXManiaST.
 
 The installer is for Windows (64-bit). It isn't code-signed yet, so if Windows says it protected your PC, click More info, then Run anyway. The macOS (Apple silicon) and Linux builds are on its [releases page](https://github.com/check5004/DTXManiaST/releases/latest). The app's home screen has a card for DTXManiaST too.
 
