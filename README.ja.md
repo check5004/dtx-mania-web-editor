@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://check5004.github.io/dtx-mania-web-editor/"><img src="docs/readme/open.ja.svg" alt="ブラウザで開く（無料）" width="300"></a>
+  <a href="https://dtxeditor.tates.app/"><img src="docs/readme/open.ja.svg" alt="ブラウザで開く（無料）" width="300"></a>
 </p>
 
 <p align="center">
@@ -63,7 +63,7 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 
 <p align="center"><img src="docs/readme/steps.ja.svg" alt="1. ブラウザで開く 2. 曲を入れる 3. 書いて保存"></p>
 
-1. **[ブラウザで開く](https://check5004.github.io/dtx-mania-web-editor/)**　初めて開いたときは英語の画面です。ホームの右上の「日本語」で切り替えます（メニューの「表示」や設定の「言語」からも）。
+1. **[ブラウザで開く](https://dtxeditor.tates.app/)**　初めて開いたときは英語の画面です。ホームの右上の「日本語」で切り替えます（メニューの「表示」や設定の「言語」からも）。
 2. **曲を入れる**　原曲の音声ファイル（WAV・OGG・MP3。MP4 などの動画なら音を取り出します）をホームにドロップして「おまかせで準備する」を押すと、曲名・テンポと曲の頭・試聴（サビ）・ドラム抜きの BGM・原曲の打点までそろえて、打ち込める譜面が開きます。Moises などで分けたステム（キック・スネア・ボーカル 2 などの細かい分け方も）をまとめて落とせば、ステム分解を飛ばして 30 秒ほどで準備できます。今ある曲は「曲フォルダを開く」で、DTX と音をまとめて読み込みます。
 3. **書いて保存**　<kbd>Ctrl</kbd>+<kbd>S</kbd> で曲フォルダに保存します。DTXMania の曲のフォルダ（DTXFiles など）に置けば、そのまま遊べます。
 
@@ -213,7 +213,7 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 ## DTXManiaST：作った譜面で遊ぶ
 
 <p align="center">
-  <a href="https://github.com/check5004/DTXManiaST/blob/main/README.ja.md"><img src="docs/readme/game/play.ja.webp" width="800" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出て、コンボが伸びていく"></a>
+  <a href="https://dtxmaniast.tates.app/ja/"><img src="docs/readme/game/play.ja.webp" width="800" alt="DTXManiaST の演奏画面。「Neon Skyline」のチップが 10 色のレーンを判定ラインへ流れてきて、叩くたびに PERFECT が出て、コンボが伸びていく"></a>
   <br>
   <sub>この README のデモ曲「Neon Skyline」を DTXManiaST で遊んでいる所</sub>
 </p>
@@ -222,14 +222,13 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
   <a href="https://github.com/check5004/DTXManiaST/releases/latest/download/DTXManiaST-Setup.exe"><img src="docs/readme/game-download.ja.svg" alt="DTXManiaST の Windows 版をダウンロード（無料）"></a>
 </p>
 
-[DTXManiaST](https://github.com/check5004/DTXManiaST/blob/main/README.ja.md) は、このエディタの作者が作っている、DTX の譜面で遊べる無料のドラムのゲーム兼練習ソフトです。ここで保存した曲のフォルダが、そのまま遊べます。1.0 になるまではベータ版で、画面は英語と日本語。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています（DTXMania のコードは入っていません）。
+[DTXManiaST](https://dtxmaniast.tates.app/ja/) は、DTX 譜面で遊べる、ドラム専用の無料のゲーム兼練習ソフトです。このエディタの作者でもある DTXMania のファンが個人で作っている、非公式のサイドプロジェクトです。ここで保存した曲のフォルダが、そのまま遊べます。1.0 になるまではベータ版で、画面は英語と日本語。DTXMania のコードは入っていません。
 
 - **電子ドラムにしっかり対応**　USB-MIDI でつないで叩けます。ハイハットの開き具合・シンバルのチョーク・リムショットとクロススティック・ベロシティを読み取り、キーボードでも遊べます。
 - **苦手な所を練習**　数小節をくり返し、70% から 100% まで速さを上げていきます。叩いた音はすべて記録し、リザルトで苦手な小節・フレーズと叩き方のくせを出します。曲の練習のやり方は 10 種類、曲の要らない短い基礎練習が 118 種類あります。
-- **正確な判定**　叩いた瞬間の時刻を、曲が実際に鳴っている所と比べて判定します。
 - **このエディタと組んで**　ここで作った譜面が、そのまま遊べます（DTX の形式とテスト譜面で互換を保っています）。DTXManiaST の設定の「曲」›「譜面エディタを開く」からも、このエディタを開けます。曲情報の画面では、スプラッシュ・チャイナ・カウベルなどの特殊な音を DTXManiaST のどの追加レーン（2 本まで）に出すかも決められます。
 
-インストーラーは Windows（64bit）用です。まだコード署名をしていないため、「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」と進んでください。macOS（Apple シリコン）・Linux の版は[リリース](https://github.com/check5004/DTXManiaST/releases/latest)からダウンロードできます。アプリのホームにも DTXManiaST のカードがあります。
+インストーラーは Windows（64bit）用です。まだコード署名をしていないため、「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」と進んでください。macOS（Apple シリコン）・Linux の版は[リリース](https://github.com/check5004/DTXManiaST/releases/latest)からダウンロードできますが、今のところ自動テストで確かめているだけです。アプリのホームにも DTXManiaST のカードがあります。
 
 ## iPad・iPhone でも
 
@@ -272,7 +271,7 @@ iPad・iPhone では、フォルダを選ぶこと・電子ドラム（Web MIDI�
 - **YouTube**　YouTube の URL を入れたとき、プレーヤーと、動画の題名・サムネイルを読み込みます。
 - **Hugging Face**　採譜とステム分解のモデルを、初めて使うときに読み込みます。あなたのデータは送りません。
 
-画面の文字は Google Fonts から読み込み、アプリは GitHub Pages から配信しています。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)に書いています。
+画面の文字は Google Fonts から読み込み、アプリは GitHub Pages から配信しています。くわしくは[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)に書いています。
 
 </details>
 
@@ -303,13 +302,13 @@ PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保
 - [耳コピの精度の測り方と結果](docs/bench.md)
 - [Safari・iPad のメモ](docs/safari.md)
 - [Google Drive への保存のしくみ](docs/drive.md)
-- [プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)・[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)
-- [DTXManiaST](https://github.com/check5004/DTXManiaST) … 作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト（Windows・macOS・Linux）
+- [プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)・[利用規約](https://dtxeditor.tates.app/terms.html?lang=ja)
+- [DTXManiaST](https://dtxmaniast.tates.app/ja/) … 作者が作っている、DTX 譜面で遊べるドラム専用の無料のゲーム兼練習ソフト（Windows・macOS・Linux）
 - [ライブラリのライセンスの一覧](public/THIRD-PARTY-NOTICES.txt) … アプリに入っているライブラリの著作権の表示とライセンス
 
 ## クレジットと権利
 
-DTX Web Editor は、ファンが作った DTXMania の非公式のツールで、DTXMania の作者とは関係ありません。
+DTX Web Editor は、ファンが作った DTXMania の非公式のツールで、DTXMania の作者とは関係ありません。DTXMania と DTX 形式を生んだ FROM さんと、DTXMania を支えてきたみなさんに感謝します。
 
 - **コード**　[MIT ライセンス](LICENSE)です。下のモデル・キットの音・ライブラリには、それぞれのライセンスがあります。
 - **ドラムの採譜**　[ADTOF](https://github.com/MZehren/ADTOF)（M. Zehren, M. Alunno, P. Bientinesi）を ONNX にしたモデル（[thebluescreen/adtof-drums-onnx](https://huggingface.co/thebluescreen/adtof-drums-onnx)、CC BY-NC-SA 4.0）。非商用に限るライセンスなので、商用で使うときは採譜を切ってください。
@@ -317,7 +316,7 @@ DTX Web Editor は、ファンが作った DTXMania の非公式のツールで�
 - **標準キットの音**　GeneralUser GS（S. Christian Collins）と、CC0 の音源（Karoryfer Samples・FreePats・Sonic Pi など）、このエディタで合成した音（CC0）。出どころは [public/kits/CREDITS.txt](public/kits/CREDITS.txt)。
 - **ライブラリ**　React・Zustand・Immer・fflate・ONNX Runtime Web・wasm-media-encoders（Ogg Vorbis の書き出しに Xiph.Org の libvorbis・libogg）など。MIT・BSD・Apache 2.0 などのライセンスで、表示は [public/THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt) にまとめ、アプリと一緒にも配っています。
 - **文字**　IBM Plex Sans JP・JetBrains Mono（SIL Open Font License）を Google Fonts から読み込みます。
-- **ほかのサービス**　Google Drive・YouTube・OpenRouter・Apple の iTunes Search API は、それを使う機能のときだけ、それぞれの規約に従って使います（[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)・[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)）。
+- **ほかのサービス**　Google Drive・YouTube・OpenRouter・Apple の iTunes Search API は、それを使う機能のときだけ、それぞれの規約に従って使います（[利用規約](https://dtxeditor.tates.app/terms.html?lang=ja)・[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)）。
 - **取り込む物**　取り込んだ原曲・動画や、ほかの曲から取り込んだ音の権利は、それぞれの権利を持つ人にあります。譜面を配るときは、その権利を守ってください。標準キットの音は、そのまま譜面に入れて配れます。
 - **デモ曲**　README の画面に出てくる「Neon Skyline」とそのジャケットは、この README のために作ったものです（実在の曲ではありません）。
 - **DTXManiaST の画面写真**　この README とアプリのホームに出す DTXManiaST の演奏画面は、[DTXManiaST の README](https://github.com/check5004/DTXManiaST/blob/main/README.ja.md) の画面写真から作りました。ゲームの絵は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（表記：DTXManiaST）です。
@@ -330,7 +329,7 @@ React・TypeScript・Vite で作っています。
 
 ```sh
 npm install
-npm run dev      # 開発サーバー（http://localhost:5173/dtx-mania-web-editor/）
+npm run dev      # 開発サーバー（http://localhost:5173/）
 npm test         # テスト（Safari で動かなくなる書き方の見張りも）
 npm run build    # 型チェックとビルド
 npm run deploy   # テストとビルドを通して gh-pages に公開

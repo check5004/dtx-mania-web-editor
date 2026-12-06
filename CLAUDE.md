@@ -2,8 +2,11 @@
 
 - 画面に出す文は `tr('日本語', 'English')` で両方書き、`node scripts/i18n-check.mjs` を 0 件にする。
 - ゲームは「DTXMania」と呼ぶ。画面の文・README・説明書・README の図に「NX」「DTXManiaNX」と書かない（楯さんの決め。`npm test` の `src/gameName.test.ts` が見張る）。コードの名前（nxlib など）とコメントはそのままでよい。楯さんのゲームは「DTXManiaST」（https://github.com/check5004/DTXManiaST）と、この綴りで書く（2026-12-03 楯さん。2026-12-01 に DTXmaniaNXT から改名した。前の名前とほかの綴りは見張りが止める）。
+- DTXMania の作者への敬意から、ほかのソフトと比べる書き方（上位互換・置き換え・比べっこに読める言い方。「ゼロから作り直した」「公平な判定」「〜ではなく」など）をしない。このエディタと DTXManiaST は、非公式のファンの作品と書く（2026-12-03 楯さん。決まった言い方は `npm test` の `src/gameName.test.ts` の `COMPARISONS` が見張る。広い言い方は自分で気をつける）。
 - PC どうしの同期は PC が何台でもよく、PC に役割は無い（どの PC も作れて遊べる）。画面の文・README・説明書で PC を役割の名前（作る PC・遊ぶ PC・エディタ PC など）や「2 台目」「両方の PC」で呼ばず、「この PC」「ほかの PC」と書く（楯さんの決め。`npm test` の `src/pcRoles.test.ts` が見張る）。
 - 確かめは `npx tsc -b` と `npm test`。公開は `npm run deploy`（テストとビルドを通してから gh-pages に置く）。
+- アプリのアドレスは独自ドメイン https://dtxeditor.tates.app/ のいちばん上（v0.68.0〜。base は `/`）。`public/CNAME` を消さない（消すと公開のたびに独自ドメインが外れる）。アドレスを変えるときは docs/manual.md の「公開のアドレスと紹介ページ・検索」の手順。
+- JS 無しの紹介ページ（検索向け。`public/about/`・`public/ja/about/`）は英語と日本語の中身をそろえる。大きな機能を足したら README と一緒に直し、README の画面写真を撮り直したら `node scripts/site/make-images.mjs` で紹介ページの写真と OG 画像も作り直す。
 - アプリに入る依存（package.json の dependencies）を足した・替えたら、`node scripts/third-party-notices.mjs` でライブラリのライセンスの一覧（public/THIRD-PARTY-NOTICES.txt）を作り直す（`npm test` の `src/thirdParty.test.ts` が見張る）。
 
 ## Safari・iPad（詳しくは docs/safari.md）

@@ -1,4 +1,5 @@
-// ホームのいちばん下に目立たせずに置く、説明書（README）と GitHub のリンク、楯さんのゲーム DTXManiaST、データの書き出し・読み込み、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
+// ホームのいちばん下に目立たせずに置く、紹介ページ・説明書（README）と GitHub のリンク、楯さんのゲーム DTXManiaST、データの書き出し・読み込み、プライバシーポリシー・利用規約、いまの版。PC・タブレット・スマホで同じ物を出す。
+// 紹介ページ（public/about/・public/ja/about/）は JS 無しで読める検索向けのページで、画面の言語の方を開く。
 // README は使う人向けの入口（図と画面写真）で、すべての機能の説明 docs/manual.md へもそこから行ける。README は英語（README.md）と日本語（README.ja.md）で、画面の言語の方を開く
 // プライバシーポリシー・利用規約は public/privacy.html・public/terms.html（日本語と English の 1 枚ずつ）。Google の OAuth 同意画面に同じ URL を書いていて、
 // Google はアプリのホームからリンクしていることを求めるので、ここから外さない（docs/drive.md の「Google Cloud の設定」）
@@ -14,8 +15,19 @@ export function manualUrl(): string {
   return `${REPO_URL}/blob/main/${getLang() === 'ja' ? 'README.ja.md' : 'README.md'}`;
 }
 
-/** 楯さんが作っているドラムのゲーム DTXManiaST（DTX の譜面で遊べる。Rust でゼロから書いている。2026-12-01 に前の名前から改名）。綴りは src/gameName.test.ts が見張る */
+/** 紹介ページ（JS 無しで読める。今の言語で開く） */
+export function aboutUrl(): string {
+  return `${import.meta.env.BASE_URL}${getLang() === 'ja' ? 'ja/about/' : 'about/'}`;
+}
+
+/** 楯さんが作っているドラムのゲーム DTXManiaST のリポジトリ（DTX の譜面で遊べる。2026-12-01 に前の名前から改名）。綴りは src/gameName.test.ts が見張る。
+ *  ダウンロードはここのリリースから、案内は紹介サイト（gameSiteUrl） */
 export const GAME_URL = 'https://github.com/check5004/DTXManiaST';
+/** DTXManiaST の紹介サイト（今の言語の方。英語 https://dtxmaniast.tates.app/、日本語 https://dtxmaniast.tates.app/ja/） */
+export const GAME_SITE = 'https://dtxmaniast.tates.app/';
+export function gameSiteUrl(): string {
+  return getLang() === 'ja' ? `${GAME_SITE}ja/` : GAME_SITE;
+}
 
 /** プライバシーポリシー（今の言語で開く）。part に 'google' を渡すと「Google のデータの扱い」から */
 export function privacyUrl(part?: 'google'): string {
@@ -31,6 +43,10 @@ export function termsUrl(): string {
 export function HomeLinks() {
   return (
     <footer className="home-links">
+      <a href={aboutUrl()} target="_blank" rel="noreferrer" title={tr('このアプリの紹介ページ（できること・画面・使える環境・クレジット）', 'The page about this app (what it does, screens, where it runs, credits)')}>
+        {Icon.info(14)}
+        {tr('このアプリについて', 'About')}
+      </a>
       <a href={manualUrl()} target="_blank" rel="noreferrer" title={tr('説明書（GitHub の README）を開きます', 'Opens the manual (the README on GitHub)')}>
         {Icon.book(15)}
         {tr('説明書', 'Manual')}
@@ -40,12 +56,12 @@ export function HomeLinks() {
         GitHub
       </a>
       <a
-        href={GAME_URL}
+        href={gameSiteUrl()}
         target="_blank"
         rel="noreferrer"
         title={tr(
-          'DTXManiaST（GitHub）：このエディタの作者が作っている、DTX の譜面で遊べるドラムのゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています',
-          'DTXManiaST (GitHub): a drum game and practice app for DTX charts by the author of this editor. An unofficial fan project in the DTXMania family, written from scratch in Rust',
+          'DTXManiaST：DTX 譜面で遊べる、ドラム専用の無料のゲーム兼練習ソフト。このエディタの作者（DTXMania のファン）が個人で作っている、非公式のサイドプロジェクトです',
+          'DTXManiaST: a free, drums-only game and practice app for DTX charts. An unofficial side project made by the author of this editor, a fan of DTXMania',
         )}
       >
         {Icon.drum(14)}

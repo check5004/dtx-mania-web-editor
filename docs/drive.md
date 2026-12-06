@@ -101,18 +101,19 @@ DTXMania の DTXFiles のように曲を集めたフォルダを曲フォルダ�
 ## Google Cloud の設定
 
 - OAuth クライアント（ウェブ アプリケーション）: `918924939494-oirrr67hcpk8nps7ul494g6m720at5jv.apps.googleusercontent.com`（公開して良い値）
-- 承認済みの JavaScript 生成元: `https://check5004.github.io`
-- 承認済みのリダイレクト URI: `https://check5004.github.io/dtx-mania-web-editor/`（ホーム画面のアプリで小窓が開けないときのページ切り替え用）
+- 承認済みの JavaScript 生成元: `https://dtxeditor.tates.app`（v0.68.0 で独自ドメインに移した。前の `https://check5004.github.io` は、移ったあと前のアドレスの古い版からログインしなくなったら消してよい）
+- 承認済みのリダイレクト URI: `https://dtxeditor.tates.app/`（ホーム画面のアプリで小窓が開けないときのページ切り替え用。`src/drive/auth.ts` の `REDIRECT_URI` と同じにする。前の `https://check5004.github.io/dtx-mania-web-editor/` も同じく消してよい）
 - スコープは `drive.file` だけ（このアプリが作ったファイルだけ見える。Google の分け方では「機密性の低いスコープ」）。だから審査（確認）は要らず、「確認されていないアプリ」の警告も、100 人までの上限も無い。Google Auth Platform の「データアクセス」にも `drive.file` だけを入れる（機密性の高い・制限付きのスコープを入れると審査が要る。`drive` や `drive.readonly` は制限付き）。
 - 公開ステータスは「本番環境」（2026-11-18〜。「対象」→「アプリを公開」）。「テスト」のままだと、テストユーザーに入れた人しかログインできず、許可も 7 日で切れる。「対象」の「OAuth ユーザー数の上限 100」は、どのアプリにも出る表示で、確認の済んでいない機密性の高い・制限付きのスコープを使うときだけかかる（`drive.file` だけなので、かからない）。
 - 本番のアプリには、「ブランディング」にホームページ・プライバシーポリシー・利用規約のリンクが要る（v0.59.1〜）。
-  - アプリのホームページ: `https://check5004.github.io/dtx-mania-web-editor/`（ホームのいちばん下から下の 2 つへリンクしている。`src/ui/HomeLinks.tsx`）
+  - アプリのホームページ: `https://check5004.github.io/dtx-mania-web-editor/`（ホームのいちばん下から下の 2 つへリンクしている。`src/ui/HomeLinks.tsx`。JavaScript の無い紹介ページ `https://dtxeditor.tates.app/about/` からもリンクしている）
   - プライバシーポリシー: `https://check5004.github.io/dtx-mania-web-editor/privacy.html`（`public/privacy.html`）
   - 利用規約: `https://check5004.github.io/dtx-mania-web-editor/terms.html`（`public/terms.html`）
-  - 承認済みドメイン: `check5004.github.io`
-  - アプリのロゴ: アイコンの絵（`scripts/icon-art.mjs` の `iconSvg({ mode: 'maskable' })`。丸く切り抜かれても欠けない）を 120×120 の PNG にした物。ブランドの確認をしていないので、Google の画面には出ない。
+  - 3 つのリンクは、v0.68.0 で独自ドメインに移ったあとも前のアドレスのままにしている（前のアドレスは新しいアドレスへ転送される）。本番のアプリでリンク・アプリ名・ロゴを変えると、ブランドの確認（下）を通して公開するまで下書きのままになるため。確認を頼むときに `https://dtxeditor.tates.app/`・`/privacy.html`・`/terms.html` へ替える。
+  - 承認済みドメイン: `check5004.github.io`（今の 3 つのリンクのドメイン。リンクを替えるまで消さない）と `tates.app`。OAuth クライアントの生成元・リダイレクト URI のドメインも、ここに入っていないと保存できないので、アドレスを変えるときは先にここへ足す。
+  - アプリのロゴ: アイコンの絵（`scripts/icon-art.mjs` の `iconSvg({ mode: 'maskable' })`。丸く切り抜かれても欠けない）を 120×120 の PNG にした物（`/mnt/project-files/google-oauth/dtx-web-editor-logo-120.png`）。本番のアプリで上げるとブランドの確認が要るので、今は入れていない。
   - 2 枚とも日本語と English を 1 枚に書き、`?lang=ja|en`・アプリで選んだ言語（localStorage `dtxe.lang`）・ブラウザの言語の順で片方を出す。Service Worker はこの 2 枚を取っておかず、ネットから読む（`skipFile`・`routeOf`）。Drive で読み書きする物・ほかのサービスへ送る物を変えたら、プライバシーポリシーも直して日付を新しくする。
-- ブランドの確認（「ブランディング」の「ブランドを確認」）はしていない。していないと、Google のログインの画面にはアプリの名前とロゴの代わりに `check5004.github.io` と出る（使うのには困らない）。確認するには Search Console で `check5004.github.io` の持ち主だと示す必要があり、ドメインのいちばん上（`https://check5004.github.io/`）にファイルかタグを置くので `check5004.github.io` という名前のリポジトリが要る。github.io のような共有のドメインは通りにくいので、名前とロゴを出したくなったら独自ドメインにしてからがよい。
+- ブランドの確認（「ブランディング」の「ブランドを確認」→ 通ったら「ブランディングを公開」）はしていない。していないと、Google のログインの画面にはアプリの名前とロゴの代わりにドメイン（`dtxeditor.tates.app`）が出る（使うのには困らない）。v0.68.0 で独自ドメインに移し、`tates.app` は Search Console で確かめてあるので、名前とロゴを出したくなったら確認を頼める（前の `check5004.github.io` は共有のドメインで通りにくかった）。そのときに 3 つのリンクを新しいアドレスへ替え、ロゴを上げる。
 - 生成元に無い所（`localhost` など）ではログインできない。開発中に本物の Drive で試すなら、生成元に足す。
 
 ## 試験

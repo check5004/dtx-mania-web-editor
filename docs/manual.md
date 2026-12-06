@@ -2,18 +2,19 @@
 
 DTXMania 向けの、ブラウザで動くドラム譜面エディタの、すべての機能の説明です。はじめての人は [README](../README.ja.md)（図と画面写真で紹介しています。英語は [README.md](../README.md)）から読んでください。
 
-**公開ページ:** https://check5004.github.io/dtx-mania-web-editor/
+**公開ページ:** https://dtxeditor.tates.app/ （紹介ページ: [日本語](https://dtxeditor.tates.app/ja/about/)・[English](https://dtxeditor.tates.app/about/)。v0.68.0 で https://check5004.github.io/dtx-mania-web-editor/ から移しました。前のアドレスは新しいアドレスへ転送されます）
 
-曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません（AI・曲情報の検索・YouTube など、ほかのサービスを使う機能のときは、その機能に要る物だけをそのサービスに送ります）。くわしくは[プライバシーポリシー](https://check5004.github.io/dtx-mania-web-editor/privacy.html?lang=ja)と[利用規約](https://check5004.github.io/dtx-mania-web-editor/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
+曲・譜面・音は、ブラウザの中と、あなたが選んだフォルダ（つないだときは Google Drive も）だけで扱います。このサイトのサーバーには何も送りません（AI・曲情報の検索・YouTube など、ほかのサービスを使う機能のときは、その機能に要る物だけをそのサービスに送ります）。くわしくは[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)と[利用規約](https://dtxeditor.tates.app/terms.html?lang=ja)（アプリのホームのいちばん下からも開けます）。
 
-アプリのホームのいちばん下に、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXManiaST](https://github.com/check5004/DTXManiaST)（DTX の譜面で遊べるゲーム兼練習ソフト。DTXMania の流れをくむ非公式のファンメイド作品で、Rust でゼロから書いています）へのリンク、データの書き出し・読み込み（ほかのブラウザ・アドレスへ移すとき。下の「データの書き出し・読み込み」）、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
+アプリのホームのいちばん下に、紹介ページ（「このアプリについて」。JS 無しで読める検索向けのページで、画面の言語の方を開きます。下の「紹介ページと検索」）、説明書（README）と GitHub のこのリポジトリへのリンク、作者が作っているドラムのゲーム [DTXManiaST](https://dtxmaniast.tates.app/ja/)（DTX 譜面で遊べる、ドラム専用の無料のゲーム兼練習ソフト。DTXMania のファンが個人で作っている、非公式のサイドプロジェクト）の紹介サイトへのリンク、データの書き出し・読み込み（ほかのブラウザ・アドレスへ移すとき。下の「データの書き出し・読み込み」）、プライバシーポリシー・利用規約（日本語と English）、いまの版を出しています。README は英語（[README.md](../README.md)）と日本語（[README.ja.md](../README.ja.md)）があり、説明書のリンクは画面の言語の方を開きます（この説明書は日本語だけです）。
 
-ホームの作る入口と最近の曲の下には、DTXManiaST のカードも出します（v0.65.0〜）。ここで保存した曲のフォルダがそのまま遊べることと、演奏画面の写真（このエディタのデモ曲「Neon Skyline」）・特長 3 つ・ダウンロードのボタンです。ボタンは PC の OS で出し分け、Windows はインストーラーをそのまま、macOS・Linux はリリースのページを開きます。右上の「⌃」でたたむと 1 行の帯になり、このブラウザに覚えます（帯の「⌄」でひらき直せます）。iPad は小さめのカード、iPhone は押すとゲームの README を開く 1 行の札で、どちらもダウンロードは出しません（PC のゲームなので）。「くわしく」は画面の言語の方のゲームの README を開きます。中身は `src/ui/GamePromo.tsx`、写真は `scripts/readme/game-shots.mjs` でゲームの README の写真から作ります。
+ホームの作る入口と最近の曲の下には、DTXManiaST のカードも出します（v0.65.0〜）。ここで保存した曲のフォルダがそのまま遊べることと、演奏画面の写真（このエディタのデモ曲「Neon Skyline」）・特長 3 つ・ダウンロードのボタンです。ボタンは PC の OS で出し分け、Windows はインストーラーをそのまま、macOS・Linux はリリースのページを開きます。右上の「⌃」でたたむと 1 行の帯になり、このブラウザに覚えます（帯の「⌄」でひらき直せます）。iPad は小さめのカード、iPhone は押すとゲームの紹介サイトを開く 1 行の札で、どちらもダウンロードは出しません（PC のゲームなので）。「くわしく」は画面の言語の方のゲームの紹介サイト（https://dtxmaniast.tates.app/、日本語は /ja/）を開きます。macOS・Linux の PC では、その版は今のところ自動テストで確かめているだけと書き添えます。DTXMania の作者への敬意から、カード・README・紹介ページでは、ほかのソフトと比べる書き方（比べっこや置き換えに読める言い方）をせず、非公式のファンの作品と書きます（見張る言い方は `src/gameName.test.ts` の `COMPARISONS`）。中身は `src/ui/GamePromo.tsx`、写真は `scripts/readme/game-shots.mjs` でゲームの README の写真から作ります。
 
 ## 言語（日本語 / English）
 
 - 画面は日本語と US 英語を切り替えられます。初めて開いたときは英語です。
   - 切り替えは、ホーム画面の右上・メニューの「表示」・設定の「言語」のどれからでもできます。選んだ言語はこのブラウザに覚えます。
+  - アドレスに `?lang=ja`・`?lang=en` を付けて開くと、その言語を選んだことにして、アドレスからは消します（日本語の紹介ページの「アプリを開く」は `?lang=ja` 付き。`src/i18n/index.ts` の `takeLangFromUrl`）。
 - AI が書く文も画面の言語で返します（曲情報のコメントと検索の途中経過、レベル判定の理由、ガイドライン、難易度の方針、小節の生成とフレーズ候補の名前・理由）。
 - 開発のきまり: 画面に出す文は `tr('日本語', 'English')` でその場に両方書きます。`node scripts/i18n-check.mjs` で英語の無い日本語を探せます。テストは日本語で動かします（`src/test-setup.ts`）。耳コピ精度テストのページ（bench.html）は開発用なので日本語のままです。
 
@@ -52,7 +53,7 @@ DTXMania 向けの、ブラウザで動くドラム譜面エディタの、す�
 - PC: Chrome・Edge ではホームの「インストール」（またはアドレスバーのボタン）で専用の窓のアプリになります。Mac の Safari は「ファイル › Dock に追加」。
 - オフライン: 一度開くと、エディタの画面と内蔵キットの音（約 3.6 MB）を端末に入れ、ネットが無くても開けます。採譜・ステム分解のエンジン（WASM、15〜30 MB）とモデルは使ったときに残します。AI・曲情報の検索・YouTube はネットが要ります。
 - 新しい版: 画面はネット優先で読むので、つながっていれば開くたび・読み込み直すたびに最新の版になります（つながらない・4 秒で返らないときは端末に入れてある版）。開いたままのときは 30 分ごと・画面に戻ったとき・ネットにつながったときに確かめ、新しい版があれば「新しい版（vX）があります ― 読み込み直す」と知らせます。読み込み直すかは選べ、曲を開いているときは確かめてから、変更を自動保存に残して読み込み直します。設定の「アプリとして使う」で、いまの版の確認と「新しい版を確かめる」ができます。
-- しくみ（開発）: `src/pwa/`。ビルドのとき `src/pwa/vite-plugin.ts` が dist の目録を作り、`src/pwa/sw.ts` を `dist/sw.js` にまとめます。キャッシュは `dtxe-app-` で始まる名前だけを使い、版ごとのキャッシュを新しい順に3つ残します（開いたままの古い画面が、あとから読む JS を失わないように）。Service Worker が扱うのは同じオリジンの `/dtx-mania-web-editor/` の中と Google Fonts だけで、AI・YouTube・Google のログイン・モデルの置き場などほかのオリジンには手を出しません。開発サーバー（`npm run dev`）では入れません。アイコンと iPad の起動画面は `node scripts/make-pwa-images.mjs` で作り直せます（Playwright を使います）。
+- しくみ（開発）: `src/pwa/`。ビルドのとき `src/pwa/vite-plugin.ts` が dist の目録を作り、`src/pwa/sw.ts` を `dist/sw.js` にまとめます。キャッシュは `dtxe-app-` で始まる名前だけを使い、版ごとのキャッシュを新しい順に3つ残します（開いたままの古い画面が、あとから読む JS を失わないように）。Service Worker のスコープはドメインのいちばん上（`/`）で、扱うのはアプリの画面（`/` と `/index.html`）・ビルドで入れたファイル・`assets/` と Google Fonts だけです。紹介ページ（`about/`・`ja/about/`・`site/`）・プライバシーポリシー・利用規約・`robots.txt`・`sitemap.xml`・`CNAME` は入れず、アプリの画面に取り替えもしません（`skipFile` の `SITE_DIRS`・`routeOf`）。AI・YouTube・Google のログイン・モデルの置き場などほかのオリジンには手を出しません。開発サーバー（`npm run dev`）では入れません。アイコンと iPad の起動画面は `node scripts/make-pwa-images.mjs` で作り直せます（Playwright を使います）。
 
 ## データの書き出し・読み込み（ほかのブラウザ・アドレスへ移す）
 
@@ -518,7 +519,7 @@ AI に送るのは譜面の特徴量・チップの並び・原曲の打点の�
 
 原曲からドラムの打点を推定する方式の当たり具合を、同じ物差しで測ります（[docs/bench.md](bench.md)）。
 
-- `bench.html`（公開版: <https://check5004.github.io/dtx-mania-web-editor/bench.html>）で曲フォルダ（か、曲フォルダがいくつも入ったフォルダ）を選ぶと、譜面を正解にしてテスト曲を作り、方式ごとに F 値を出します。曲のデータはブラウザの中だけで使います。
+- `bench.html`（公開版: <https://dtxeditor.tates.app/bench.html>）で曲フォルダ（か、曲フォルダがいくつも入ったフォルダ）を選ぶと、譜面を正解にしてテスト曲を作り、方式ごとに F 値を出します。曲のデータはブラウザの中だけで使います。
 - テスト曲は「ドラムだけ」「合成（ドラム抜きBGM＋譜面の音）」「実録音（ドラム抜きBGM＋曲に付いている本物のドラム）」「原曲」「ドラム無し（対照）」の5通り。楽器は BD・SD・TT・HH・CY の5種、許容のずれは ±50ms。
 - `npm run bench -- <曲フォルダ> [--full BGMがドラム入りの曲名]` でヘッドレスの Chromium で回し、`bench-results/` に JSON と Markdown を書き出します（Playwright が要ります）。
 - 外した候補チップ（v0）は、実録音で F 0.30（候補の8割が外れ）、ドラムの無い音でも 0.26 でした。ドラムの採譜モデル（ADTOF）は実録音で 0.68、ドラムの無い音で 0.02 です。
@@ -536,6 +537,14 @@ npm run build    # 型チェックとビルド（dist/）
 Safari（iPad）で動かなくなりやすい書き方（タップの外で音を鳴らし始める、Safari に無い API など）は `npm test` が止めます（`scripts/safari-check.mjs`、単独でも `node scripts/safari-check.mjs`）。引っかかったら [docs/safari.md](safari.md) を読んで直すか、確かめて表に足します。
 
 公開は `npm run deploy` で行います。ビルドした `dist` を `gh-pages` ブランチに置き、GitHub Pages はそのブランチから配信します（Settings → Pages → Deploy from a branch → `gh-pages` / `(root)`）。
+
+### 公開のアドレスと紹介ページ・検索
+
+- アドレスは独自ドメイン https://dtxeditor.tates.app/ のいちばん上です（v0.68.0〜。前は https://check5004.github.io/dtx-mania-web-editor/）。DNS（Cloudflare）は `dtxeditor` の CNAME を `check5004.github.io` に向け、Cloudflare のプロキシは通しません（DNS only）。GitHub Pages の独自ドメインは `public/CNAME` に書き、`npm run deploy` のたびに `gh-pages` に入ります（消すと独自ドメインが外れます）。`tates.app` は GitHub のアカウントの「Verified domains」で確かめてあります。
+- アドレスを変えるときに直す所: `vite.config.ts` の `base`、`public/CNAME`、`public/manifest.webmanifest` の `id`、Google のログインの戻り先（`src/drive/auth.ts` の `REDIRECT_URI` と、Google Cloud の OAuth クライアント。新しいドメインを承認済みドメインに先に足す。ブランディングのリンクは確認が要るので別。[docs/drive.md](drive.md) の「Google Cloud の設定」）、`index.html` の canonical・OG・JSON-LD、紹介ページ・`robots.txt`・`sitemap.xml`、README・説明書のリンク、`scripts/readme/make-svgs.mjs` のアドレスバーの絵、`src/app/moved.ts`。
+- ブラウザの中の保存（設定・本体の曲・音源ライブラリ・最近の曲など）はアドレス（オリジン）ごとなので、アドレスを変えると新しいアドレスからは見えません。移る前に「データの書き出し・読み込み」（上の節）で書き出し、新しいアドレスで読み込みます。前のアドレスに入っていたアプリ（Service Worker）は、取っておいた古い版を開き続けるので、そこでは「新しいアドレスに移りました」の帯を出します（v0.66.1〜）。
+- 紹介ページ: `public/about/index.html`（英語）・`public/ja/about/index.html`（日本語）。JS 無しで読める検索向けのページで、できること・画面写真・はじめかた・使える環境・DTXManiaST・クレジットと権利。中身は 2 つでそろえ、見た目は `public/site/site.css`。画面写真（`public/site/shots/`、README の写真を WebP にした物）と、共有したときの OG 画像（`public/site/og.jpg`・`og.ja.jpg`、1200×630）は `node scripts/site/make-images.mjs` で作り直します（README の写真を撮り直したら、これも）。
+- 検索: `index.html` に題・説明・canonical・OG・JSON-LD（WebApplication）と、JS が動かないときの案内。紹介ページは英語と日本語を hreflang で結び、`public/sitemap.xml`（アプリ・紹介ページ・プライバシーポリシー・利用規約）を `public/robots.txt` から指します。`bench.html` と `yt-window.html` は検索に出しません（noindex）。アプリの題は検索向けに長いので、アプリの窓（インストール・ホーム画面）では名前だけにします（`src/main.tsx`）。
 
 標準キットの音（`public/kits/`）は `node scripts/make-kits.mjs --src <音源のフォルダ> [--only キット,…]` で作り直せます（作り方は `scripts/kits/defs.mjs`、音源の取り方は [scripts/kits/SOURCES.md](../scripts/kits/SOURCES.md)。`ffmpeg` と開発用の `spessasynth_core` を使います）。
 

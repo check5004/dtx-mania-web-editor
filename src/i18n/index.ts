@@ -1,4 +1,5 @@
 // 画面の言語（日本語・US英語）。初めて開いたときは英語。選んだ言語はこのブラウザに覚える。
+// アドレスに ?lang=ja|en が付いていたら（日本語の紹介ページの「アプリを開く」など）、その言語を選んだことにして、アドレスからは消す。
 //
 // 書き方: 画面に出す文は tr('日本語', 'English') で両方をその場に書く（辞書ファイルは作らない）。
 // 数を含む文はテンプレート文字列で両方を書き、英語の単数・複数は pl() で分ける。
@@ -7,7 +8,30 @@ export type Lang = 'en' | 'ja';
 
 const KEY = 'dtxe.lang';
 
+/** アドレスの ?lang=ja|en（画面のときだけ。ワーカーは見ない）。読んだら覚えて、アドレスから消す（アプリの中で言語を替えて読み込み直したときに戻らないように） */
+export function takeLangFromUrl(loc: { search: string; pathname: string; hash: string } | undefined = globalThis.location, hist: Pick<History, 'replaceState' | 'state'> | undefined = globalThis.history): Lang | null {
+  if (!loc || !hist) return null;
+  const q = new URLSearchParams(loc.search);
+  const v = q.get('lang');
+  if (v !== 'ja' && v !== 'en') return null;
+  try {
+    globalThis.localStorage?.setItem(KEY, v);
+  } catch {
+    // 覚えられなくても、この回はその言語で開く
+  }
+  q.delete('lang');
+  const rest = q.toString();
+  try {
+    hist.replaceState(hist.state, '', `${loc.pathname}${rest ? `?${rest}` : ''}${loc.hash}`);
+  } catch {
+    // アドレスを書き換えられなくても、言語は効く
+  }
+  return v;
+}
+
 function initialLang(): Lang {
+  const fromUrl = typeof document !== 'undefined' ? takeLangFromUrl() : null;
+  if (fromUrl) return fromUrl;
   try {
     const v = globalThis.localStorage?.getItem(KEY);
     if (v === 'ja' || v === 'en') return v;

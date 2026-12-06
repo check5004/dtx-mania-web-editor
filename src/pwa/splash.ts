@@ -40,7 +40,7 @@ export function splashMedia(s: SplashSize, landscape: boolean): string {
   return `(device-width: ${s.w}px) and (device-height: ${s.h}px) and (-webkit-device-pixel-ratio: ${s.dpr}) and (orientation: ${landscape ? 'landscape' : 'portrait'})`;
 }
 
-/** index.html に足す <link>（base は Vite の base。例 /dtx-mania-web-editor/） */
+/** index.html に足す <link>（base は Vite の base。例 /） */
 export function splashLinks(base: string): { href: string; media: string }[] {
   return SPLASH_SIZES.flatMap((s) => [false, true].map((land) => ({ href: base + splashFile(s, land), media: splashMedia(s, land) })));
 }
