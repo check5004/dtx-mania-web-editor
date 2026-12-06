@@ -1,116 +1,147 @@
-// アプリのアイコンの絵（スネアのヘッドから 5 本のレーンが奥へ伸び、チップが降りてくる）。
+// アプリのアイコンの絵（右上を折った紙にエディタの譜面を書き、そこへ鉛筆で書き込む。地はアプリの青）。
 // scripts/make-pwa-images.mjs（PWA のアイコン・ファビコン・iPad の起動画面）と
 // scripts/readme/（README の図）が使う。絵を変えたら node scripts/make-pwa-images.mjs で作り直す。
+// 2026-12-06 のアイコンのコンテストで選んだ案（4「譜面のシート」）。
 //
 // - iconSvg({ mode }) … 512×512 の SVG
 //     'any'      角丸のタイル（まわりは透明）。public/icons/icon.svg・icon-192/512.png・起動画面
 //     'full'     全面（角丸なし）。iOS の apple-touch-icon（角は iOS が丸める）
 //     'maskable' 全面の地に、絵を内側 80% の円に収める（Android・Chrome が丸や角丸に切り抜く）
-// - MARK_SVG … 16〜32px 用の小さい版（ヘッドとレーン 3 本）。ファビコンと画面左上のロゴ
-// - iconParts() … 地（bg）と絵（fg）を分けて返す（README のアニメーションで使う）
+// - MARK_SVG … 16〜32px 用の小さい版。ファビコンと画面左上のロゴ
+// - iconParts() … 地（bg）と絵（fg）を分けて返す
+// - README の看板のアニメーション用の部品: SHEET・sheetBase()・sheetLanes()・sheetLine()・sheetChip()・pencilSvg()・PENCIL
 
-/** レーン（下端＝ヘッドの上、上端＝奥）。色はレーンの色（src/dtx/model.ts の DRUM_LANES） */
+/** 譜面のレーン（左から）。色はレーンの色（src/dtx/model.ts の DRUM_LANES） */
 export const ICON_LANES = [
-  { key: 'LC', color: '#FF5C8A', b: [116, 164], t: [190, 210] },
-  { key: 'HH', color: '#4FC3F7', b: [172, 220], t: [214, 234] },
-  { key: 'SD', color: '#FFD54F', b: [232, 280], t: [246, 266] },
-  { key: 'BD', color: '#9C84E0', b: [292, 340], t: [278, 298] },
-  { key: 'CY', color: '#42A5F5', b: [348, 396], t: [302, 322] },
+  { key: 'HH', color: '#4FC3F7' },
+  { key: 'SD', color: '#FFD54F' },
+  { key: 'BD', color: '#9C84E0' },
 ];
-/** レーンの上端・下端の y */
-export const LANE_TOP = 30;
-export const LANE_BOTTOM = 344;
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const depth = (s) => 1 - Math.pow(1 - s, 1.7);
-/** 時間 s（0＝ヘッドに当たる、1＝いちばん奥）→ y。奥ほど詰まって見える */
-export const chipY = (s) => LANE_BOTTOM - (LANE_BOTTOM - LANE_TOP) * depth(s);
-const laneAt = (lane, y) => {
-  const u = (LANE_BOTTOM - y) / (LANE_BOTTOM - LANE_TOP);
-  return [lerp(lane.b[0], lane.t[0], u), lerp(lane.b[1], lane.t[1], u)];
-};
-/** レーン li の時間 s にあるチップの形（path の d） */
-export function chipPath(li, s, inset = 0.1) {
-  const lane = ICON_LANES[li];
-  const y0 = chipY(s);
-  const y1 = y0 - lerp(20, 6, depth(s));
-  const [a0, a1] = laneAt(lane, y0);
-  const [b0, b1] = laneAt(lane, y1);
-  const w0 = (a1 - a0) * inset;
-  const w1 = (b1 - b0) * inset;
-  const f = (v) => v.toFixed(1);
-  return `M${f(a0 + w0)} ${f(y0)} L${f(a1 - w0)} ${f(y0)} L${f(b1 - w1)} ${f(y1)} L${f(b0 + w1)} ${f(y1)} Z`;
-}
-/** レーン li の時間 s にあるチップの中心と大きさ（README のアニメーションで、チップを動かすのに使う） */
-export function chipBox(li, s, inset = 0.1) {
-  const lane = ICON_LANES[li];
-  const y0 = chipY(s);
-  const h = lerp(20, 6, depth(s));
-  const [a0, a1] = laneAt(lane, y0);
-  const [b0, b1] = laneAt(lane, y0 - h);
-  const w0 = (a1 - a0) * inset;
-  const w1 = (b1 - b0) * inset;
-  return { cx: (a0 + a1 + b0 + b1) / 4, cy: y0 - h / 2, w: (a1 - a0 - 2 * w0 + (b1 - b0 - 2 * w1)) / 2, h };
-}
-/** 8 ビート（HH の 8 分、SD の 2・4 拍、BD、クラッシュ）。[レーン, 時間] */
+const r = (v) => Math.round(v * 10) / 10;
+
+/** 紙（右上を折る）。x・y・w・h、折り返し fold */
+export const SHEET = { x: 92, y: 58, w: 300, h: 396, fold: 78, rx: 26 };
+const S = SHEET;
+const sheetPath = ({ x, y, w, h, fold: k, rx }) =>
+  `M${x + rx} ${y} L${x + w - k} ${y} L${x + w} ${y + k} L${x + w} ${y + h - rx} Q${x + w} ${y + h} ${x + w - rx} ${y + h} L${x + rx} ${y + h} Q${x} ${y + h} ${x} ${y + h - rx} L${x} ${y + rx} Q${x} ${y} ${x + rx} ${y} Z`;
+export const SHEET_PATH = sheetPath(S);
+
+/** 紙の上の譜面の寸法（時間は下から上へ。t は 8 分の数、t=0 が下の小節線） */
+const G = { x0: S.x + 30, laneW: 74, gap: 10, y0: S.y + S.h - 44, step: 40, top: S.y + 22, bottom: S.y + S.h - 22, chipW: 56, chipH: 20 };
+export const SHEET_GRID = G;
+/** レーン li の真ん中の x */
+export const laneX = (li) => G.x0 + li * (G.laneW + G.gap) + G.laneW / 2;
+/** 時間 t の y */
+export const rowY = (t) => G.y0 - t * G.step;
+
+/** 8 ビート（HH の 8 分、SD の 2・4 拍、BD の 1 拍・2 拍の裏・3 拍）。[レーン, t] */
 export const ICON_NOTES = [
-  [1, 0.125], [3, 0.125],
-  [1, 0.25], [2, 0.25],
-  [1, 0.375], [3, 0.375], [4, 0.36],
-  [1, 0.5], [3, 0.5], [0, 0.5],
-  [1, 0.625], [2, 0.625],
-  [1, 0.75], [3, 0.82],
-  [1, 0.875], [4, 0.875],
+  [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7],
+  [1, 2],
+  [2, 0], [2, 3], [2, 4],
 ];
+/** 鉛筆が書いているチップ（SD の 4 拍目） */
+export const ICON_HERO = [1, 6];
+
+/** 鉛筆（芯の先の位置・向き・長さ・太さ） */
+export const PENCIL = { x: laneX(1) + 26, y: rowY(6) + 2, angle: 44, len: 262, w: 62 };
 
 export const ICON_DEFS = `<defs>
-  <linearGradient id="ic-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2536"/><stop offset="1" stop-color="#06080C"/></linearGradient>
-  <radialGradient id="ic-glow" cx="0.5" cy="0.68" r="0.52"><stop offset="0" stop-color="#4CC2FF" stop-opacity="0.42"/><stop offset="0.6" stop-color="#5B6BF0" stop-opacity="0.12"/><stop offset="1" stop-color="#4CC2FF" stop-opacity="0"/></radialGradient>
-  <linearGradient id="ic-shell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#173F66"/><stop offset="0.22" stop-color="#3FA9EE"/><stop offset="0.38" stop-color="#C6ECFF"/><stop offset="0.5" stop-color="#6FB8FF"/><stop offset="0.78" stop-color="#7A62D8"/><stop offset="1" stop-color="#2B1F62"/></linearGradient>
-  <linearGradient id="ic-hoop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5E6673"/><stop offset="0.3" stop-color="#F7F9FB"/><stop offset="0.55" stop-color="#B9C1CB"/><stop offset="0.8" stop-color="#E9EDF2"/><stop offset="1" stop-color="#555D69"/></linearGradient>
-  <radialGradient id="ic-head" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.65" stop-color="#E6ECF3"/><stop offset="1" stop-color="#AEBBCB"/></radialGradient>
-  <linearGradient id="ic-fade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.7"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <mask id="ic-beam-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="url(#ic-fade)"/></mask>
-  <linearGradient id="ic-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <radialGradient id="ic-flash" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#FFF1B8" stop-opacity="0.85"/><stop offset="1" stop-color="#FFD54F" stop-opacity="0"/></radialGradient>
-  <filter id="ic-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
-  <filter id="ic-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000" flood-opacity="0.65"/></filter>
+  <linearGradient id="ic-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#63D0FF"/><stop offset="1" stop-color="#2468D8"/></linearGradient>
+  <linearGradient id="ic-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2739"/><stop offset="1" stop-color="#0C1018"/></linearGradient>
+  <linearGradient id="ic-fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A6B86"/><stop offset="1" stop-color="#2C3850"/></linearGradient>
+  <linearGradient id="ic-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.48" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#000" stop-opacity="0.14"/></linearGradient>
+  <linearGradient id="ic-wood" gradientUnits="userSpaceOnUse" x1="0" y1="-31" x2="0" y2="31"><stop offset="0" stop-color="#F8E0B6"/><stop offset="1" stop-color="#E9C08A"/></linearGradient>
+  <linearGradient id="ic-fer" gradientUnits="userSpaceOnUse" x1="0" y1="-31" x2="0" y2="31"><stop offset="0" stop-color="#7C8794"/><stop offset="0.22" stop-color="#F4F7FA"/><stop offset="0.55" stop-color="#B4BEC9"/><stop offset="0.8" stop-color="#E3E8EE"/><stop offset="1" stop-color="#5D6774"/></linearGradient>
+  <linearGradient id="ic-er" gradientUnits="userSpaceOnUse" x1="0" y1="-31" x2="0" y2="31"><stop offset="0" stop-color="#FFC2D4"/><stop offset="0.5" stop-color="#FF8DB0"/><stop offset="1" stop-color="#D65F86"/></linearGradient>
+  <filter id="ic-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="ic-glow" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="7"/></filter>
+  <clipPath id="ic-sheet"><path d="${SHEET_PATH}"/></clipPath>
 </defs>`;
 
-const chipMarkup = (li, s) => {
-  const d = chipPath(li, s);
-  return `<path d="${d}" fill="${ICON_LANES[li].color}"/><path d="${d}" fill="url(#ic-gloss)"/>`;
-};
+/** 影（ぼかした黒）。inner は塗りのある形 */
+const shadow = (inner, dx, dy, op) => `<g transform="translate(${dx} ${dy})" opacity="${op}" filter="url(#ic-soft)">${inner.replace(/fill="[^"]*"/g, 'fill="#000"')}</g>`;
 
-/** レーン（光の帯） */
-export const ICON_BEAMS = `<g mask="url(#ic-beam-mask)" opacity="0.62">${ICON_LANES.map(
-  (l) => `<path d="M${l.b[0]} ${LANE_BOTTOM} L${l.b[1]} ${LANE_BOTTOM} L${l.t[1]} ${LANE_TOP} L${l.t[0]} ${LANE_TOP} Z" fill="${l.color}"/>`,
-).join('')}</g>`;
+/** チップ 1 つ（レーン li・時間 t）。glow で光らせる（鉛筆が書いている所） */
+export function sheetChip(li, t, { glow = false } = {}) {
+  const { chipW: w, chipH: h } = G;
+  const x = r(laneX(li) - w / 2), y = r(rowY(t) - h / 2), rx = r(h * 0.32);
+  const color = ICON_LANES[li].color;
+  const g = glow ? `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="${rx + 4}" fill="${color}" opacity="0.75" filter="url(#ic-glow)"/>` : '';
+  return `${g}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${color}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#ic-gloss)"/>`;
+}
 
-/** スネア（胴・ラグ・フープ・ヘッド） */
-export const ICON_DRUM = `<g filter="url(#ic-shadow)">
-  <path d="M92 352 L92 420 A164 50 0 0 0 420 420 L420 352 Z" fill="url(#ic-shell)"/>
-  <g fill="url(#ic-hoop)"><rect x="118" y="376" width="13" height="42" rx="6"/><rect x="180" y="388" width="13" height="42" rx="6"/><rect x="250" y="392" width="13" height="42" rx="6"/><rect x="320" y="388" width="13" height="42" rx="6"/><rect x="382" y="376" width="13" height="42" rx="6"/></g>
-  <path d="M88 414 A168 52 0 0 0 424 414 L424 430 A168 52 0 0 1 88 430 Z" fill="url(#ic-hoop)"/>
-  <ellipse cx="256" cy="352" rx="168" ry="52" fill="url(#ic-hoop)"/>
-  <ellipse cx="256" cy="350" rx="155" ry="44" fill="url(#ic-head)"/>
-</g>
-<path d="M90 360 A166 50 0 0 0 422 360" fill="none" stroke="#4CC2FF" stroke-width="10" opacity="0.55" filter="url(#ic-blur)"/>
-<path d="M92 360 A164 49 0 0 0 420 360" fill="none" stroke="#9BE1FF" stroke-width="3" opacity="0.9"/>`;
+/** 時間 t の横線（小節線・拍・8 分で濃さが違う） */
+export function sheetLine(t) {
+  const m = ((t % 8) + 8) % 8;
+  const [op, w] = m === 0 ? [0.3, 3] : m % 2 === 0 ? [0.13, 2] : [0.06, 1.5];
+  const left = G.x0 - 6, right = G.x0 + 3 * G.laneW + 2 * G.gap + 6;
+  return `<line x1="${left}" y1="${r(rowY(t))}" x2="${right}" y2="${r(rowY(t))}" stroke="#fff" stroke-opacity="${op}" stroke-width="${w}"/>`;
+}
 
-/** ヘッドに当たった光 */
-export const ICON_HIT = `<g>
-  <ellipse cx="256" cy="349" rx="118" ry="32" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.35"/>
-  <ellipse cx="256" cy="348" rx="86" ry="23" fill="none" stroke="#FFE7A0" stroke-width="3" opacity="0.6"/>
-  <ellipse cx="256" cy="347" rx="70" ry="19" fill="url(#ic-flash)"/>
-  <ellipse cx="256" cy="346" rx="26" ry="7" fill="#FFD54F"/>
-  <g stroke="#FFF3C4" stroke-width="5" stroke-linecap="round"><line x1="256" y1="292" x2="256" y2="318"/><line x1="208" y1="304" x2="222" y2="322"/><line x1="304" y1="304" x2="290" y2="322"/><line x1="170" y1="326" x2="190" y2="334"/><line x1="342" y1="326" x2="322" y2="334"/></g>
-</g>`;
+/** レーンの帯（動かない） */
+export const sheetLanes = () => ICON_LANES.map((_, li) => `<rect x="${r(laneX(li) - G.laneW / 2)}" y="${G.top}" width="${G.laneW}" height="${G.bottom - G.top}" fill="#fff" opacity="0.04"/>`).join('');
 
-/** 地と絵を分けて返す（fg は 512×512 の座標） */
-export function iconParts({ chips = true } = {}) {
-  const bg = `<rect width="512" height="512" fill="url(#ic-bg)"/><rect width="512" height="512" fill="url(#ic-glow)"/>`;
-  const fg = `${ICON_BEAMS}${chips ? `<g>${ICON_NOTES.map(([li, s]) => chipMarkup(li, s)).join('')}</g>` : ''}${ICON_DRUM}${ICON_HIT}`;
+/** 紙（影・紙・譜面の帯 inner・折り返し・縁）。inner は紙の形で切り抜く */
+export function sheetBase(inner = '') {
+  const fx = S.x + S.w - S.fold;
+  return (
+    shadow(`<path d="${SHEET_PATH}" fill="#000"/>`, 8, 16, 0.4) +
+    `<path d="${SHEET_PATH}" fill="url(#ic-paper)"/><g clip-path="url(#ic-sheet)">${inner}</g>` +
+    `<path d="M${fx} ${S.y} L${fx + 8} ${S.y + S.fold - 16} Q${fx + 10} ${S.y + S.fold - 6} ${fx + 20} ${S.y + S.fold - 4} L${S.x + S.w} ${S.y + S.fold} Z" fill="url(#ic-fold)"/>` +
+    `<path d="${SHEET_PATH}" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="2"/>`
+  );
+}
+
+/** 鉛筆（先が PENCIL.x,y。影つき） */
+export function pencilSvg({ x = PENCIL.x, y = PENCIL.y, angle = PENCIL.angle } = {}) {
+  const { len, w } = PENCIL;
+  const h = w / 2;
+  const g = len * 0.075; // 芯
+  const c = len * 0.21; // 削った木の終わり
+  const fEnd = len * 0.79; // 胴の終わり（口金の始まり）
+  const ferr = len * 0.085;
+  const gw = h * (g / c);
+  const d = w * 0.13;
+  const T = `translate(${r(x)} ${r(y)}) rotate(${angle})`;
+  const end = `L${r(len - h * 0.4)} ${-h} Q${r(len)} ${-h} ${r(len)} ${r(-h + h * 0.4)} L${r(len)} ${r(h - h * 0.4)} Q${r(len)} ${h} ${r(len - h * 0.4)} ${h}`;
+  const sil = `<path d="M0 0 L${r(c)} ${-h} ${end} L${r(c)} ${h} Z" fill="#000"/>`;
+  const body = ['#FFE08A', '#FFC23D', '#E39A12'];
+  const facets = [
+    [-h, -h / 3, body[0]],
+    [-h / 3, h / 3, body[1]],
+    [h / 3, h, body[2]],
+  ]
+    .map(([a, b, col]) => `<path d="M${r(c)} ${r(a)} Q${r(c - 2 * d)} ${r((a + b) / 2)} ${r(c)} ${r(b)} L${r(fEnd)} ${r(b)} L${r(fEnd)} ${r(a)} Z" fill="${col}"/>`)
+    .join('');
+  return (
+    shadow(`<g transform="${T}">${sil}</g>`, 9, 13, 0.55) +
+    `<g transform="${T}">
+<path d="M${r(g * 0.9)} ${r(-gw * 0.9)} L${r(c + d)} ${-h} L${r(c + d)} ${h} L${r(g * 0.9)} ${r(gw * 0.9)} Z" fill="url(#ic-wood)"/>
+<path d="M0 0 L${r(g)} ${r(-gw)} L${r(g)} ${r(gw)} Z" fill="#2A3242"/>
+<path d="M0 0 L${r(g)} ${r(-gw)} L${r(g)} ${r(-gw * 0.15)} Z" fill="#59647A"/>
+${facets}
+<line x1="${r(c + d)}" y1="${r(-h * 0.62)}" x2="${r(fEnd - 4)}" y2="${r(-h * 0.62)}" stroke="#fff" stroke-opacity="0.45" stroke-width="${r(w * 0.07)}" stroke-linecap="round"/>
+<rect x="${r(fEnd)}" y="${-h}" width="${r(ferr)}" height="${w}" fill="url(#ic-fer)"/>
+${[0.3, 0.62].map((k) => `<rect x="${r(fEnd + ferr * k)}" y="${-h}" width="${r(w * 0.05)}" height="${w}" fill="#000" opacity="0.18"/>`).join('')}
+<path d="M${r(fEnd + ferr)} ${-h} ${end} L${r(fEnd + ferr)} ${h} Z" fill="url(#ic-er)"/>
+</g>`
+  );
+}
+
+/** 地（bg）と絵（fg）を分けて返す（fg は 512×512 の座標） */
+export function iconParts() {
+  const bg = `<rect width="512" height="512" fill="url(#ic-bg)"/><circle cx="120" cy="90" r="260" fill="#fff" opacity="0.08"/>`;
+  const isHero = ([li, t]) => li === ICON_HERO[0] && t === ICON_HERO[1];
+  const inner =
+    sheetLanes() +
+    Array.from({ length: 9 }, (_, t) => sheetLine(t)).join('') +
+    ICON_NOTES.filter((n) => !isHero(n))
+      .map(([li, t]) => sheetChip(li, t))
+      .join('') +
+    sheetChip(ICON_HERO[0], ICON_HERO[1], { glow: true });
+  const fg = sheetBase(inner) + pencilSvg();
   return { bg, fg };
 }
 
@@ -120,33 +151,27 @@ export function iconSvg({ mode = 'any' } = {}) {
   const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">';
   if (mode === 'full') return `${open}${ICON_DEFS}${bg}${fg}</svg>\n`;
   if (mode === 'maskable') {
-    // 絵の芯を円の中心に寄せて 80% に。いちばん外の点も半径 0.4×512 の円の内側に入る
-    return `${open}${ICON_DEFS}${bg}<g transform="translate(256 256) scale(0.8) translate(-256 -252)">${fg}</g></svg>\n`;
+    // 絵を円の中心に寄せて 80% に。紙の角と鉛筆の端も半径 0.4×512 の円の内側に入る
+    return `${open}${ICON_DEFS}${bg}<g transform="translate(256 256) scale(0.8) translate(-256 -256)">${fg}</g></svg>\n`;
   }
-  // any: 角丸のタイル。縁に薄い線を入れて、暗い所に置いても形が分かるようにする
+  // any: 角丸のタイル。縁に薄い線を入れて、明るい所に置いても形が分かるようにする
   return `${open}${ICON_DEFS}<clipPath id="ic-tile"><rect x="16" y="16" width="480" height="480" rx="108"/></clipPath>
 <g clip-path="url(#ic-tile)"><g transform="translate(16 16) scale(0.9375)">${bg}${fg}</g></g>
-<rect x="17" y="17" width="478" height="478" rx="107" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="2"/></svg>\n`;
+<rect x="17" y="17" width="478" height="478" rx="107" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/></svg>\n`;
 }
 
-/** 16〜32px 用の小さい版（64×64）。ファビコンと画面左上のロゴ */
+/** 16〜32px 用の小さい版（64×64）。ファビコンと画面左上のロゴ。紙・HH のチップ・光る SD・鉛筆だけ */
 export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <defs>
-  <linearGradient id="mk-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2839"/><stop offset="1" stop-color="#07090D"/></linearGradient>
-  <linearGradient id="mk-shell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2C7FC4"/><stop offset="0.35" stop-color="#8FDBFF"/><stop offset="0.6" stop-color="#5B8DF0"/><stop offset="1" stop-color="#5A44B8"/></linearGradient>
-  <linearGradient id="mk-fade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <mask id="mk-m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="url(#mk-fade)"/></mask>
+  <linearGradient id="mk-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#63D0FF"/><stop offset="1" stop-color="#2468D8"/></linearGradient>
+  <linearGradient id="mk-pen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#E39A12"/></linearGradient>
 </defs>
 <rect width="64" height="64" rx="14" fill="url(#mk-bg)"/>
-<g mask="url(#mk-m)" opacity="0.7"><path d="M15 41 L24 41 L28 6 L25 6 Z" fill="#4FC3F7"/><path d="M27.5 41 L36.5 41 L33.5 6 L30.5 6 Z" fill="#FFD54F"/><path d="M40 41 L49 41 L39 6 L36 6 Z" fill="#9C84E0"/></g>
-<rect x="17.5" y="30" width="7" height="4" rx="1.2" fill="#4FC3F7"/>
-<rect x="28.5" y="19" width="6" height="3.5" rx="1.1" fill="#FFD54F"/>
-<rect x="39.5" y="24" width="6.5" height="3.6" rx="1.1" fill="#9C84E0"/>
-<rect x="22" y="14" width="5" height="3" rx="1" fill="#4FC3F7"/>
-<path d="M10 44 V52 A22 6.5 0 0 0 54 52 V44 Z" fill="url(#mk-shell)"/>
-<ellipse cx="32" cy="44" rx="22" ry="6.5" fill="#E9EEF4"/>
-<ellipse cx="32" cy="43.6" rx="19" ry="5" fill="#FFFFFF"/>
-<ellipse cx="32" cy="43.6" rx="7" ry="2" fill="#FFD54F"/>
-<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+<path d="M14 8 H38 L48 18 V52 Q48 56 44 56 H14 Q10 56 10 52 V12 Q10 8 14 8 Z" fill="#111827"/>
+<path d="M38 8 L39.5 16.5 L48 18 Z" fill="#4A5A75"/>
+<rect x="14" y="14" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="24" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="34" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="44" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/>
+<rect x="27" y="24" width="10" height="4.5" rx="1.6" fill="#FFD54F"/>
+<g transform="translate(37.5 26.5) rotate(44)"><path d="M0 0 L7.5 -5.3 L7.5 5.3 Z" fill="#F3D3A2"/><path d="M0 0 L2.8 -2 L2.8 2 Z" fill="#2A3242"/><rect x="7.5" y="-5.3" width="22" height="10.6" fill="url(#mk-pen)"/><rect x="29.5" y="-5.3" width="3" height="10.6" fill="#D5DCE4"/><path d="M32.5 -5.3 H35 Q37 -5.3 37 -3.3 V3.3 Q37 5.3 35 5.3 H32.5 Z" fill="#FF8DB0"/></g>
+<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
 </svg>
 `;

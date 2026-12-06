@@ -111,7 +111,7 @@ DTXMania の DTXFiles のように曲を集めたフォルダを曲フォルダ�
   - 利用規約: `https://check5004.github.io/dtx-mania-web-editor/terms.html`（`public/terms.html`）
   - 3 つのリンクは、v0.68.0 で独自ドメインに移ったあとも前のアドレスのままにしている（前のアドレスは新しいアドレスへ転送される）。本番のアプリでリンク・アプリ名・ロゴを変えると、ブランドの確認（下）を通して公開するまで下書きのままになるため。確認を頼むときに `https://dtxeditor.tates.app/`・`/privacy.html`・`/terms.html` へ替える。
   - 承認済みドメイン: `check5004.github.io`（今の 3 つのリンクのドメイン。リンクを替えるまで消さない）と `tates.app`。OAuth クライアントの生成元・リダイレクト URI のドメインも、ここに入っていないと保存できないので、アドレスを変えるときは先にここへ足す。
-  - アプリのロゴ: アイコンの絵（`scripts/icon-art.mjs` の `iconSvg({ mode: 'maskable' })`。丸く切り抜かれても欠けない）を 120×120 の PNG にした物（`/mnt/project-files/google-oauth/dtx-web-editor-logo-120.png`）。本番のアプリで上げるとブランドの確認が要るので、今は入れていない。
+  - アプリのロゴ: アイコンの絵（`scripts/icon-art.mjs` の `iconSvg({ mode: 'maskable' })`。丸く切り抜かれても欠けない）を 120×120 の PNG にした物。本番のアプリで上げるとブランドの確認が要るので、今は入れていない。前に用意した `/mnt/project-files/google-oauth/dtx-web-editor-logo-120.png` は v0.68.0 までの前のアイコンなので、上げるときに今の絵から作り直す。
   - 2 枚とも日本語と English を 1 枚に書き、`?lang=ja|en`・アプリで選んだ言語（localStorage `dtxe.lang`）・ブラウザの言語の順で片方を出す。Service Worker はこの 2 枚を取っておかず、ネットから読む（`skipFile`・`routeOf`）。Drive で読み書きする物・ほかのサービスへ送る物を変えたら、プライバシーポリシーも直して日付を新しくする。
 - ブランドの確認（「ブランディング」の「ブランドを確認」→ 通ったら「ブランディングを公開」）はしていない。していないと、Google のログインの画面にはアプリの名前とロゴの代わりにドメイン（`dtxeditor.tates.app`）が出る（使うのには困らない）。v0.68.0 で独自ドメインに移し、`tates.app` は Search Console で確かめてあるので、名前とロゴを出したくなったら確認を頼める（前の `check5004.github.io` は共有のドメインで通りにくかった）。そのときに 3 つのリンクを新しいアドレスへ替え、ロゴを上げる。
 - 生成元に無い所（`localhost` など）ではログインできない。開発中に本物の Drive で試すなら、生成元に足す。

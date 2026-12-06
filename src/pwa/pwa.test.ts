@@ -206,7 +206,10 @@ describe('iPad の起動画面', () => {
     expect(m.display).toBe('standalone');
     expect(m.start_url).toBe('./');
     expect(m.scope).toBe('./');
-    for (const i of m.icons) expect(existsSync(new URL(`../../public/${i.src}`, import.meta.url)), i.src).toBe(true);
+    for (const i of m.icons) expect(existsSync(new URL(`../../public/${i.src.replace(/\?.*$/, '')}`, import.meta.url)), i.src).toBe(true);
+    // 絵を変えたら ?v= を上げる（Chrome はアドレスが変わらないと、インストールしたアプリのアイコンを替えない）。全部そろえる
+    expect(new Set(m.icons.map((i) => /\?v=(\d+)$/.exec(i.src)?.[1] ?? 'none')).size).toBe(1);
+    expect(m.icons.every((i) => /\?v=\d+$/.test(i.src))).toBe(true);
     expect(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable')).toBe(true);
     expect(m.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any')).toBe(true);
   });

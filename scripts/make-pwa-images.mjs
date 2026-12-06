@@ -1,11 +1,13 @@
 // アプリ（PWA）のアイコン・ファビコンと iPad の起動画面を作る。デザインを変えたときだけ手で動かし、できたファイルをコミットする。
 // 使い方: node scripts/make-pwa-images.mjs
-// 絵は scripts/icon-art.mjs（スネアのヘッドから 5 本のレーンが伸びる）。そこから:
+// 絵は scripts/icon-art.mjs（アプリの青の地に、ドラム譜面を書いた紙と鉛筆。v0.69.0〜）。そこから:
 // - public/icons/icon.svg（角丸のタイル）と icon-192/512.png（まわりは透明）
 // - マスク用 icon-maskable-192/512.png（Android・Chrome が丸や角丸に切り抜く）は全面を地にし、絵を内側 80% の円に収める
 // - apple-touch-icon.png（180×180、全面。角は iOS が丸める）
 // - public/icons/mark.svg と favicon-32.png（16〜32px 用の小さい版。ファビコンと画面左上のロゴ）
 // - iPad の起動画面は src/pwa/splash.ts の大きさ・向きごとに 1 枚（iOS は大きさがぴったり合う物しか使わない）
+// 絵を変えたら public/manifest.webmanifest のアイコンの ?v= を 1 つ上げる（Chrome は manifest のアイコンのアドレスが
+// 変わらないと、インストールしたアプリのアイコンを替えない。上げると ︙ メニューに更新の確かめが出る）。iPhone・iPad は追加し直すまで前のまま
 // Playwright（Chromium）で描く。文字は Google Fonts の IBM Plex Sans JP（つながらなければ手元の Inter）
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';

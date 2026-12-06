@@ -58,22 +58,16 @@ text{font-family:system-ui,-apple-system,'Segoe UI','Helvetica Neue',Arial,'Noto
 <rect x="66" y="25.5" width="194" height="11" rx="5.5" fill="#0A0F16"/><text x="73" y="33.6" font-size="7.4" fill="#93A1B3" class="mono"><tspan x="73">dtxeditor.tates.app</tspan></text>
 <g transform="translate(37 46) scale(0.22)">
 <defs>
-  <linearGradient id="s1-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2839"/><stop offset="1" stop-color="#07090D"/></linearGradient>
-  <linearGradient id="s1-shell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2C7FC4"/><stop offset="0.35" stop-color="#8FDBFF"/><stop offset="0.6" stop-color="#5B8DF0"/><stop offset="1" stop-color="#5A44B8"/></linearGradient>
-  <linearGradient id="s1-fade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <mask id="s1-m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="url(#s1-fade)"/></mask>
+  <linearGradient id="s1-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#63D0FF"/><stop offset="1" stop-color="#2468D8"/></linearGradient>
+  <linearGradient id="s1-pen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#E39A12"/></linearGradient>
 </defs>
 <rect width="64" height="64" rx="14" fill="url(#s1-bg)"/>
-<g mask="url(#s1-m)" opacity="0.7"><path d="M15 41 L24 41 L28 6 L25 6 Z" fill="#4FC3F7"/><path d="M27.5 41 L36.5 41 L33.5 6 L30.5 6 Z" fill="#FFD54F"/><path d="M40 41 L49 41 L39 6 L36 6 Z" fill="#9C84E0"/></g>
-<rect x="17.5" y="30" width="7" height="4" rx="1.2" fill="#4FC3F7"/>
-<rect x="28.5" y="19" width="6" height="3.5" rx="1.1" fill="#FFD54F"/>
-<rect x="39.5" y="24" width="6.5" height="3.6" rx="1.1" fill="#9C84E0"/>
-<rect x="22" y="14" width="5" height="3" rx="1" fill="#4FC3F7"/>
-<path d="M10 44 V52 A22 6.5 0 0 0 54 52 V44 Z" fill="url(#s1-shell)"/>
-<ellipse cx="32" cy="44" rx="22" ry="6.5" fill="#E9EEF4"/>
-<ellipse cx="32" cy="43.6" rx="19" ry="5" fill="#FFFFFF"/>
-<ellipse cx="32" cy="43.6" rx="7" ry="2" fill="#FFD54F"/>
-<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+<path d="M14 8 H38 L48 18 V52 Q48 56 44 56 H14 Q10 56 10 52 V12 Q10 8 14 8 Z" fill="#111827"/>
+<path d="M38 8 L39.5 16.5 L48 18 Z" fill="#4A5A75"/>
+<rect x="14" y="14" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="24" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="34" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/><rect x="14" y="44" width="10" height="4.5" rx="1.6" fill="#4FC3F7"/>
+<rect x="27" y="24" width="10" height="4.5" rx="1.6" fill="#FFD54F"/>
+<g transform="translate(37.5 26.5) rotate(44)"><path d="M0 0 L7.5 -5.3 L7.5 5.3 Z" fill="#F3D3A2"/><path d="M0 0 L2.8 -2 L2.8 2 Z" fill="#2A3242"/><rect x="7.5" y="-5.3" width="22" height="10.6" fill="url(#s1-pen)"/><rect x="29.5" y="-5.3" width="3" height="10.6" fill="#D5DCE4"/><path d="M32.5 -5.3 H35 Q37 -5.3 37 -3.3 V3.3 Q37 5.3 35 5.3 H32.5 Z" fill="#FF8DB0"/></g>
+<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.3" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
 </g><text x="55" y="57" font-size="9" fill="#E8EEF6" font-weight="700"><tspan x="55">DTX Web Editor</tspan></text>
 <g transform="translate(37 70)"><rect width="66" height="44" rx="6" fill="#141E2C" stroke="#2A3850"/><path d="M30 8 v12.5 a3.6 3.6 0 1 1 -2 -3.2 V10 l9 -2.4 v3 z" fill="#4CC2FF"/><text x="33" y="37" font-size="9" fill="#93A1B3" text-anchor="middle"><tspan x="33">From audio</tspan></text></g><g transform="translate(109 70)"><rect width="66" height="44" rx="6" fill="#141E2C" stroke="#2A3850"/><path d="M24 11 h6 l2 2.5 h10 v12 h-18 z" fill="#FFB547" fill-opacity="0.85"/><text x="33" y="37" font-size="9" fill="#93A1B3" text-anchor="middle"><tspan x="33">Song folder</tspan></text></g><g transform="translate(181 70)"><rect width="66" height="44" rx="6" fill="#141E2C" stroke="#2A3850"/><path d="M27 8 h9 l4 4 v14 h-13 z" fill="none" stroke="#93A1B3" stroke-width="1.5"/><text x="33" y="37" font-size="9" fill="#93A1B3" text-anchor="middle"><tspan x="33">Empty chart</tspan></text></g>
 <rect class="tsel" x="37" y="70" width="66" height="44" rx="6" fill="#4CC2FF" fill-opacity="0.14" stroke="#4CC2FF" stroke-width="1.6"/>

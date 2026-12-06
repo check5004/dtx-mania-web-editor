@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICON_DEFS, ICON_BEAMS, ICON_DRUM, ICON_HIT, ICON_LANES, MARK_SVG, chipBox, chipPath } from '../icon-art.mjs';
+import { ICON_DEFS, ICON_HERO, ICON_LANES, MARK_SVG, SHEET_GRID, iconParts, laneX, pencilSvg, rowY, sheetBase, sheetChip, sheetLanes, sheetLine } from '../icon-art.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(root, 'docs/readme');
@@ -169,72 +169,62 @@ const markInner = MARK_SVG.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
 const files = {};
 
 // =====================================================================================
-// 1. 看板（hero）: 左に名前と一言、右にアイコンの絵（スネアへチップが降りてくる）
+// 1. 看板（hero）: 左に名前と一言、右にアプリのアイコン（紙の譜面が流れ、鉛筆がスネアを書き込んでいく）
 // =====================================================================================
 {
   const W = 960;
   const H = 420;
-  const BAR = 2.4; // 1 小節（100 BPM）
-  const TRAVEL = 1.8; // 奥からヘッドまで
-  // 1 小節の 8 分（0〜7）: [レーン, 8 分の位置]
-  const pattern = [
-    [0, 0], [3, 0],
-    [1, 1],
-    [1, 2], [2, 2],
-    [1, 3], [3, 3],
-    [1, 4], [3, 4], [4, 4],
-    [1, 5],
-    [1, 6], [2, 6],
-    [1, 7], [3, 7.5],
-  ];
-  const steps = 12;
-  const kf = ICON_LANES.map((_, li) => {
-    const base = chipBox(li, 0);
-    const frames = [];
-    for (let k = 0; k <= steps; k++) {
-      const u = 1 - k / steps; // 奥（1）→ ヘッド（0）
-      const b = chipBox(li, u);
-      const t = (k / steps) * (TRAVEL / BAR);
-      frames.push(`${pc(t)}{transform:translate(${p2(b.cx - base.cx)}px,${p2(b.cy - base.cy)}px) scale(${p2(b.w / base.w)},${p2(b.h / base.h)})}`);
-    }
-    const end = TRAVEL / BAR;
-    return `@keyframes hl${li}{${frames.join('')}${pc(end + 0.0001)}{transform:translate(0,0) scale(1,1)}100%{transform:translate(0,0) scale(1,1)}}`;
-  });
-  const fadeKf = `@keyframes hf{0%{opacity:0}${pc(0.12)}{opacity:1}${pc(TRAVEL / BAR - 0.005)}{opacity:1}${pc(TRAVEL / BAR + 0.03)}{opacity:0}100%{opacity:0}}`;
-  const chips = pattern.map(([li, e], i) => {
-    const hit = (e / 8) * BAR; // ヘッドに当たる時刻
-    const delay = hit - TRAVEL - BAR; // 負の遅れ（初めから回っている形）
-    const base = chipBox(li, 0);
-    // 止めた絵（動きを減らす設定）では、時刻 0 の位置に置く
-    const until = ((hit % BAR) + BAR) % BAR;
-    const u = Math.min(1, until / TRAVEL);
-    const b = chipBox(li, u);
-    const still = until <= TRAVEL ? `transform:translate(${p2(b.cx - base.cx)}px,${p2(b.cy - base.cy)}px) scale(${p2(b.w / base.w)},${p2(b.h / base.h)})` : 'opacity:0';
-    return {
-      css: `.hc${i}{animation:hl${li} ${BAR}s linear ${p2(delay)}s infinite,hf ${BAR}s linear ${p2(delay)}s infinite;${still}}`,
-      el: `<g class="hc hc${i}"><path d="${chipPath(li, 0)}" fill="${ICON_LANES[li].color}"/><path d="${chipPath(li, 0)}" fill="url(#ic-gloss)"/></g>`,
-    };
-  });
-  // ヘッドが光る（スネア・バスドラムの所）
-  const hits = [...new Set(pattern.filter(([li]) => li === 2 || li === 3).map(([, e]) => e))];
-  const hitKf = `@keyframes hh{0%{opacity:0.25}${hits
-    .map((e) => {
-      const t = (e / 8) * BAR;
-      return `${pc(t / BAR)}{opacity:1}${pc(t / BAR + 0.07)}{opacity:0.25}`;
-    })
-    .join('')}100%{opacity:0.25}}`;
+  const BAR = 2.4; // 1 小節（100 BPM、8 分 8 つ）
+  const G = SHEET_GRID;
+  const MOVE = 8 * G.step; // 1 小節で流れる長さ
+  // 譜面は 1 小節ぶん下へ流れて、元に戻る（同じ形のくり返しなので、つなぎ目は見えない）。
+  // SD は鉛筆の先（ICON_HERO の位置）を通ったときに書かれる: t=6 は小節の頭、t=10 は半分で書かれる
+  const [heroLi, heroT] = ICON_HERO;
+  const lines = [];
+  const chipsStill = [];
+  for (let t = -1; t <= 17; t++) {
+    lines.push(sheetLine(t));
+    const m = ((t % 8) + 8) % 8;
+    chipsStill.push(sheetChip(0, t));
+    if ([0, 3, 4].includes(m)) chipsStill.push(sheetChip(2, t));
+  }
+  const sd = (t, cls) => `<g class="${cls} fb">${sheetChip(heroLi, t)}<rect class="${cls}f" x="${laneX(heroLi) - G.chipW / 2}" y="${rowY(t) - G.chipH / 2}" width="${G.chipW}" height="${G.chipH}" rx="${G.chipH * 0.32}" fill="#fff" opacity="0"/></g>`;
+  const pop = (name, at) =>
+    keyframes(name, BAR, at === 0
+      ? [[0, 'transform:scale(1.35)'], [0.22, 'transform:scale(1)'], [BAR, 'transform:scale(1)']]
+      : [[0, 'opacity:0;transform:scale(1.35)'], [at - 0.001, 'opacity:0;transform:scale(1.35)'], [at, 'opacity:1;transform:scale(1.35)'], [at + 0.22, 'opacity:1;transform:scale(1)'], [BAR, 'opacity:1;transform:scale(1)']]);
+  const flash = (name, at) => opKf(name, BAR, at === 0 ? [[0, 0.9], [0.3, 0], [BAR, 0]] : [[0, 0], [at - 0.001, 0], [at, 0.9], [at + 0.3, 0], [BAR, 0]]);
+  const half = BAR / 2;
   const css = `
-.hc{transform-box:fill-box;transform-origin:50% 50%}
-${kf.join('\n')}
-${fadeKf}
-${hitKf}
-.hit{animation:hh ${BAR}s linear 0s infinite}
+@keyframes hs{from{transform:translateY(0)}to{transform:translateY(${MOVE}px)}}
+.hs{animation:hs ${BAR}s linear infinite}
+${pop('w6', 0)}${pop('w10', half)}${flash('w6f', 0)}${flash('w10f', half)}
+.w6{animation:w6 ${BAR}s linear infinite}
+.w10{animation:w10 ${BAR}s linear infinite;opacity:0}
+.w6f{animation:w6f ${BAR}s linear infinite}
+.w10f{animation:w10f ${BAR}s linear infinite}
+${opKf('hg', BAR, [[0, 1], [0.5, 0.35], [half - 0.15, 0.35], [half, 1], [half + 0.5, 0.35], [BAR - 0.15, 0.35], [BAR, 1]])}
+.hg{animation:hg ${BAR}s linear infinite}
+${keyframes('hp', BAR, [[0, 'transform:translate(0,0)'], [0.12, 'transform:translate(0,0)'], [0.6, 'transform:translate(8px,8px)'], [half - 0.12, 'transform:translate(0,0)'], [half + 0.12, 'transform:translate(0,0)'], [half + 0.6, 'transform:translate(8px,8px)'], [BAR - 0.12, 'transform:translate(0,0)'], [BAR, 'transform:translate(0,0)']])}
+.hp{animation:hp ${BAR}s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.55}50%{opacity:.9}}
 .glowa{animation:glow 4.8s ease-in-out infinite}
-${chips.map((c) => c.css).join('\n')}
 `;
-  const defs = `${cardDefs()}${ICON_DEFS.replace(/^<defs>|<\/defs>$/g, '')}
-<radialGradient id="g1" cx="0.8" cy="0.72" r="0.48"><stop offset="0" stop-color="#4CC2FF" stop-opacity="0.26"/><stop offset="1" stop-color="#4CC2FF" stop-opacity="0"/></radialGradient>
+  const area = `<clipPath id="harea"><rect x="${G.x0 - 6}" y="${G.top}" width="${3 * G.laneW + 2 * G.gap + 12}" height="${G.bottom - G.top}"/></clipPath>`;
+  const inner = `${sheetLanes()}<g clip-path="url(#harea)"><g class="hs">${lines.join('')}${chipsStill.join('')}${sheetChip(heroLi, 2)}${sd(6, 'w6')}${sd(10, 'w10')}</g></g>`;
+  const heroGlow = `<rect class="hg" x="${laneX(heroLi) - G.chipW / 2 - 4}" y="${rowY(heroT) - G.chipH / 2 - 4}" width="${G.chipW + 8}" height="${G.chipH + 8}" rx="10" fill="${ICON_LANES[heroLi].color}" opacity="0.75" filter="url(#ic-glow)"/>`;
+  const { bg } = iconParts();
+  // 右下の飾り札（DTXMania で遊べる）にかからないよう、札の右にアイコンを置く
+  const TILE = 288;
+  const tile = `<g transform="translate(${W - 32 - TILE} ${(H - TILE) / 2 - 4}) scale(${TILE / 512})">
+    <rect x="6" y="22" width="512" height="512" rx="115" fill="#000" opacity="0.45" filter="url(#hshadow)"/>
+    <g clip-path="url(#htile)">${bg}${sheetBase(inner + heroGlow)}<g class="hp">${pencilSvg()}</g></g>
+    <rect x="1" y="1" width="510" height="510" rx="114" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2"/>
+  </g>`;
+  const defs = `${cardDefs()}${ICON_DEFS.replace(/^<defs>|<\/defs>$/g, '')}${area}
+<clipPath id="htile"><rect width="512" height="512" rx="115"/></clipPath>
+<filter id="hshadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+<radialGradient id="g1" cx="0.82" cy="0.5" r="0.45"><stop offset="0" stop-color="#4CC2FF" stop-opacity="0.24"/><stop offset="1" stop-color="#4CC2FF" stop-opacity="0"/></radialGradient>
 <radialGradient id="g2" cx="0.1" cy="0.08" r="0.55"><stop offset="0" stop-color="#9C84E0" stop-opacity="0.2"/><stop offset="1" stop-color="#9C84E0" stop-opacity="0"/></radialGradient>
 <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.035"/></pattern>
 <clipPath id="clipCard"><rect width="${W}" height="${H}" rx="20"/></clipPath>`;
@@ -245,7 +235,7 @@ ${chips.map((c) => c.css).join('\n')}
     [t('DTXMania で遊べる', 'Plays in DTXMania'), LANE.BD],
   ];
   let px = 48;
-  // 英語は語が長いので、少し小さい字で詰める（右のスネアの絵にかからないように）
+  // 英語は語が長いので、少し小さい字で詰める（右のアイコンにかからないように）
   const pillSize = t(14, 13);
   const pillEls = pills
     .map(([l, c]) => {
@@ -260,12 +250,7 @@ ${chips.map((c) => c.css).join('\n')}
   <rect width="${W}" height="${H}" fill="url(#grid)"/>
   <rect width="${W}" height="${H}" fill="url(#g1)" class="glowa"/>
   <rect width="${W}" height="${H}" fill="url(#g2)"/>
-  <g transform="translate(580 8) scale(0.78)">
-    ${ICON_BEAMS}
-    <g>${chips.map((c) => c.el).join('')}</g>
-    ${ICON_DRUM}
-    <g class="hit">${ICON_HIT}</g>
-  </g>
+  ${tile}
 </g>
 ${text(48, 122, 'DTX Web Editor', { size: 50, weight: 700, ls: '0.5' })}
 ${text(50, 172, t('原曲を聴きながら、ブラウザでドラム譜面を作る。', 'Write drum charts by ear, right in your browser.'), { size: 22, fill: '#CFE3F5' })}
@@ -274,7 +259,7 @@ ${pillEls}
 <g transform="translate(50 330)">${LANES10.map((k, i) => `<rect x="${i * 26}" y="0" width="22" height="7" rx="3.5" fill="${LANE[k]}"/>`).join('')}</g>
 ${text(50 + 10 * 26 + 10, 337, t('10 レーン・4 シンバル対応', '10 lanes, 4 cymbals'), { size: 13, fill: C.sub })}
 `;
-  files['hero.svg'] = doc({ w: W, h: H, title: 'DTX Web Editor', desc: t('原曲を聴きながら、ブラウザでドラム譜面を作る DTXMania 向けのエディタ。スネアのヘッドへ、レーンを降りてくるチップのアニメーション。', 'A drum chart editor for DTXMania that you use in the browser while listening to the song. Chips come down the lanes onto a snare head.'), css, defs, body });
+  files['hero.svg'] = doc({ w: W, h: H, title: 'DTX Web Editor', desc: t('原曲を聴きながら、ブラウザでドラム譜面を作る DTXMania 向けのエディタ。アプリのアイコンの中で譜面が流れ、鉛筆がスネアを書き込んでいくアニメーション。', 'A drum chart editor for DTXMania that you use in the browser while listening to the song. Inside the app icon, a chart scrolls by while a pencil writes in the snare hits.'), css, defs, body });
 }
 
 // =====================================================================================
