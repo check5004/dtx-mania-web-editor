@@ -319,6 +319,19 @@ function MidiSettings() {
             </span>
           </span>
         </label>
+        <label className="row" style={{ alignItems: 'flex-start', marginTop: 8 }}>
+          <input type="checkbox" checked={prof.choke !== false} onChange={(e) => updateProfile(prof.id, { choke: e.target.checked })} style={{ marginTop: 3 }} />
+          <span>
+            {tr('シンバルを握ったら、録音でチョークを置く', 'Grabbing a cymbal records a choke')}
+            <br />
+            <span className="lbl">
+              {tr(
+                '録音中にシンバルのふちを握ると、そこにチョーク（音を止める所）を置きます。握ったことを送る電子ドラム（Roland・YAMAHA など）で使えます。叩くたびに同じ信号を送る機器でチョークが勝手に入るときは、オフにしてください。',
+                'While recording, grabbing a cymbal edge places a choke (where the sound stops) there. Works with kits that send grabs (Roland, Yamaha and others). Turn this off if chokes appear on their own because your kit sends the same signal on every hit.',
+              )}
+            </span>
+          </span>
+        </label>
         <label className="slider-row" style={{ gridTemplateColumns: '150px minmax(0,1fr) 36px', marginTop: 8 }}>
           <span className="lbl">{tr('これより弱い入力は無視', 'Ignore hits softer than')}</span>
           <input type="range" min={0} max={60} value={prof.minVelocity} onChange={(e) => updateProfile(prof.id, { minVelocity: Number(e.target.value) })} />

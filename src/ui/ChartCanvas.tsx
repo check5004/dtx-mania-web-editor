@@ -25,7 +25,7 @@ import {
   type AssistState,
   type LoopDrag,
 } from '../store/assist';
-import { bgmSource, COL_BGA, COL_BGM, COL_BPM, chipViews, docStats, isSpCol, spCol, spIndex, tempoOf, viewsInRange, wavVel, type ChipView } from '../store/derived';
+import { bgmSource, COL_BGA, COL_BGM, COL_BPM, chipViews, chokeViews, docStats, isSpCol, spCol, spIndex, tempoOf, viewsInRange, wavVel, type ChipView, type ChokeView } from '../store/derived';
 import { destCode, destName, specialColumns, specialLayout, useSpecialView, type SpecialKind } from '../store/specialLayout';
 import { openKindSettings, placeSpecial } from '../store/special';
 import {
@@ -47,10 +47,12 @@ import {
   setView,
   songEndReason,
   toast,
+  toggleChoke,
   undo,
   useEditor,
   zoom,
 } from '../store/editor';
+import { canChoke } from '../dtx/choke';
 import { penUsed, setPenMode, setTouchPrefs, useDevice, type Tool } from '../store/device';
 import { setPadViewport } from '../store/pads';
 import { fixBpm, fixStart, fixStemLag, fmtMs, offsetBadge, offsetReport, stemLag, stemLagWarn, useOffset, STEM_LAG_LIMIT } from '../store/offset';
@@ -1571,6 +1573,8 @@ export function ChartCanvas() {
         return;
       }
       if (d.sp !== undefined) placeSpecial(d.sp, d.pos, { vel: d.weak ? weakVel() : undefined, select: true, preview: s.previewOnPlace });
+      // シンバルのレーンの Shift＋クリックは、チョーク（握って止める所）を置く・消す
+      else if (d.lane >= 0 && d.alt && canChoke(d.lane)) toggleChoke(d.lane, d.pos);
       else if (d.lane >= 0 && d.flam) placeFlam(d.lane, d.alt, d.pos, { vel: d.weak ? weakVel() : undefined });
       else if (d.lane >= 0) placeChip(d.lane, d.alt, d.pos, d.weak ? weakVel() : undefined);
       else if (d.bga) placeBga(d.pos);
@@ -3732,6 +3736,43 @@ function autoScrollWhileDragging(l: Local, now: number) {
 const shadeCache = new Map<string, string>();
 
 /** 弱いチップほど暗くする（背景の色に寄せる） */
+/**
+ * シンバルのチョーク（握って止める所）の印。DTXManiaST の「線でつなぐ」と同じ形で、止める所にふちだけのチップを置き、
+ * 止めるシンバルのチップから線を伸ばす（文字は使わない）
+ */
+function drawChokes(ctx: CanvasRenderingContext2D, g: Geom, chokes: readonly ChokeView[]) {
+  for (const v of chokes) {
+    const from = v.from ?? v.beat;
+    if (v.beat < g.minBeat - 0.5 || from > g.maxBeat + 0.5) continue;
+    const color = chipColor(v.lane, false);
+    const cx = g.ox + laneCX(v.lane);
+    const y = g.beatToY(v.beat);
+    if (v.from !== null) {
+      const top = Math.min(y, g.beatToY(v.from)) + GEO.chipH / 2;
+      const bottom = Math.max(y, g.beatToY(v.from)) - GEO.chipH / 2;
+      if (bottom > top) {
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - 1.5, top, 3, bottom - top);
+        ctx.globalAlpha = 1;
+      }
+    }
+    drawChokeMark(ctx, cx, y, color, 1);
+  }
+}
+
+/** チョークの印 1 つ（ふちだけのチップ。中は暗く） */
+function drawChokeMark(ctx: CanvasRenderingContext2D, cx: number, y: number, color: string, alpha: number) {
+  ctx.globalAlpha = alpha;
+  roundRect(ctx, cx - GEO.chipHW, y - GEO.chipH / 2, GEO.chipHW * 2, GEO.chipH, 3);
+  ctx.fillStyle = 'rgba(11,14,19,.9)';
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 function shade(color: string, vel: number): string {
   if (vel >= 100) return color;
   const key = `${color}|${vel}`;
@@ -4190,6 +4231,8 @@ function draw(ctx: CanvasRenderingContext2D, l: Local) {
   // 小節の生成：入れると消えるチップは薄く（× は後で描く）
   const gv = genView(doc);
   const genRemove = gv && gv.plan.remove.length ? new Set(gv.plan.remove) : null;
+  // シンバルのチョーク（チップより下に描く。線はチップの下にもぐる）
+  drawChokes(ctx, g, chokeViews(doc));
   for (const v of visible) {
     if (erasing?.has(v.c.id)) continue;
     const selected = sel.has(v.c.id);
@@ -4338,6 +4381,9 @@ function draw(ctx: CanvasRenderingContext2D, l: Local) {
       ctx.textAlign = 'left';
       ctx.fillStyle = C.amber;
       ctx.fillText(tr(`フラム 1/${spot.div}`, `Flam 1/${spot.div}`), cx + 21, y + 0.5);
+    } else if (hv.alt && canChoke(hv.lane)) {
+      // Shift を押しているシンバルのレーンは、チョークを置く
+      drawChokeMark(ctx, cx, g.beatToY(tempo.beatOf(hv.pos.m, hv.pos.f)), color, 0.55);
     } else {
       ghostAt(hv.pos, 0.38, false);
     }

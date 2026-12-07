@@ -24,6 +24,8 @@ export interface SoundEvent {
   choke: string | null;
   /** ドラムのレーン（0〜9）。それ以外は -1 */
   lane: number;
+  /** シンバルのチョーク：音は鳴らさず、choke のグループで鳴っている音を止める（wav は使わない） */
+  stop?: boolean;
 }
 
 export interface Click {
@@ -1114,8 +1116,10 @@ class AudioEngine {
             } catch {
               // もう止まっている
             }
+            if (e.stop) run.chokes.delete(e.choke);
           }
         }
+        if (e.stop) continue;
         const v = this.startVoice(e.wav, when, 0, e.bus);
         if (v) this.track(run, v, e.choke);
       }

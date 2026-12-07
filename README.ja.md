@@ -85,7 +85,7 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 
 | したいこと | 操作 |
 | --- | --- |
-| 置く・消す | レーンをクリックで置く、ダブルクリックで消す。<kbd>Shift</kbd> を押しながらで HH オープン・左バスドラム |
+| 置く・消す | レーンをクリックで置く、ダブルクリックで消す。<kbd>Shift</kbd> を押しながらで HH オープン・左バスドラム（シンバルのレーンではチョーク） |
 | キーで置く | <kbd>A</kbd> <kbd>S</kbd> <kbd>Z</kbd> <kbd>D</kbd> <kbd>G</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> が LC HH LP SD HT BD LT FT CY RD（カーソルの位置に置く） |
 | 右クリック | チップの上なら強さ・HH の開閉・レーン・削除。何もない所ならグリッドの切り替え |
 | 選ぶ・動かす | 空いた所をドラッグで範囲選択。チップはドラッグか矢印キーで動かす。<kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> でコピー |
@@ -132,7 +132,7 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 
 <p align="center"><img src="docs/readme/lanes.ja.svg" alt="DTXMania と同じ 10 レーンの譜面と、上から見たドラムセット。叩いた所が光る"></p>
 
-DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。HH オープン、左バスドラム、スネアのリム（クロススティック）も書けます。レーンの並びは DTXMania の表示に合わせて入れ替えられます。
+DTXMania と同じ 10 レーン（LC HH LP SD HT BD LT FT CY RD）。HH オープン、左バスドラム、スネアのリム（クロススティック）、シンバルのチョーク（握って音を止める所。録音中に電子ドラムのシンバルを握っても入ります）も書けます。レーンの並びは DTXMania の表示に合わせて入れ替えられます。
 
 ### 強さ・フラム・電子ドラム
 

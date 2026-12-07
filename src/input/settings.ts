@@ -21,6 +21,11 @@ export interface MidiProfile {
   ignoreVelocity: boolean;
   /** これより弱い入力は無視する（クロストーク対策） */
   minVelocity: number;
+  /**
+   * シンバルを握ったとき（ポリフォニック・アフタータッチ）に、録音でチョークを置く。
+   * 前のプロファイルには無いので、無ければオン（false だけがオフ）
+   */
+  choke?: boolean;
 }
 
 export interface InputSettings {

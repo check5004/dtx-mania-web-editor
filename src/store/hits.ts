@@ -6,12 +6,12 @@ import { virtualSound } from '../audio/sounds';
 import { laneVoice } from '../dtx/model';
 import { kindVoice } from '../dtx/kinds';
 import { snapToGrid, type Pos } from '../edit/ops';
-import { emitHit, emitKindHit, setHitHandler, setKindHitHandler } from '../input/midi';
+import { emitHit, emitKindHit, setChokeHandler, setHitHandler, setKindHitHandler } from '../input/midi';
 import { midiToVel } from '../edit/velocity';
 import { useInputSettings } from '../input/settings';
 import { loopSec, useAssist } from './assist';
 import { tempoOf } from './derived';
-import { chipAt, currentKitFile, deleteChips, onPlayback, placeChips, useEditor, wavForLane } from './editor';
+import { chipAt, currentKitFile, deleteChips, onPlayback, placeChips, placeChoke, useEditor, wavForLane } from './editor';
 import { placeVel } from './velocity';
 import { keyFlam, recFlam, recNoted, useFlam } from './flam';
 import { kindForKey, kindSoundNo, placeSpecial, specialChipAt } from './special';
@@ -146,6 +146,22 @@ export function recordHit(lane: number, alt: boolean, vel: number, perfMs: numbe
   if (id !== undefined) recNoted(lane, alt, sec, id, pos, vel, take, soft);
 }
 
+/** 録音：シンバルを握った所（叩いた時刻から latencyMs を引いてグリッドに吸着）にチョークを置く（もうあれば置かない） */
+export function recordChoke(lane: number, perfMs: number, latencyMs: number) {
+  const at = recPos(perfMs, latencyMs);
+  if (!at) return;
+  takeHits++;
+  const label = tr(`録音で ${takeHits} 打を置く`, `Record ${takeHits} ${pl(takeHits, 'hit')}`);
+  placeChoke(lane, at.pos, { group: `rec-${take}`, label });
+}
+
+/** シンバルを握った（電子ドラム）。録音中だけ、握った所にチョークを置く */
+function onChoke(lane: number, perfMs: number) {
+  const s = useEditor.getState();
+  if (s.screen !== 'editor' || s.page !== 'chart') return;
+  if (useAssist.getState().inputMode === 'rec' && engine.playing) recordChoke(lane, perfMs, useInputSettings.getState().latencyMs);
+}
+
 /** 録音：特殊ノーツ（クラップなど）を叩いた所に置く（行き先のレーンにもうチップがあれば置かない） */
 export function recordKindHit(id: string, vel: number, perfMs: number, latencyMs: number) {
   const at = recPos(perfMs, latencyMs);
@@ -173,6 +189,7 @@ function onKindHit(id: string, velocity: number, perfMs: number, source: 'midi' 
 }
 
 setHitHandler((lane, alt, velocity, perfMs, source) => onHit(lane, alt, velocity, perfMs, source));
+setChokeHandler(onChoke);
 setKindHitHandler((id, velocity, perfMs, source) => onKindHit(id, velocity, perfMs, source));
 
 /** キーボードで叩く。割り当てたキー（レーン・特殊ノーツの種類）なら true */
