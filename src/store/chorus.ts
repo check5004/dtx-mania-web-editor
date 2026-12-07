@@ -351,6 +351,15 @@ function chartSounds(doc: DtxDoc, base: number): PlacedTrack[] {
   const last = new Map<string, PlacedTrack>();
   for (const e of soundEvents(doc)) {
     if (e.bus !== 'drum' && e.bus !== 'se') continue;
+    // シンバルのチョーク：鳴っているシンバルをそこで止める
+    if (e.stop) {
+      const prev = e.choke ? last.get(e.choke) : undefined;
+      if (prev && e.choke) {
+        prev.until = e.sec - base;
+        last.delete(e.choke);
+      }
+      continue;
+    }
     const snd = engine.sound(e.wav);
     if (!snd || (e.bus === 'se' && snd.buf.duration >= LONG_SE_SEC)) continue;
     const at = e.sec - base;

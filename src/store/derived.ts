@@ -2,7 +2,8 @@
 import type { SoundEvent, WavSource } from '../audio/engine';
 import { virtualKey, virtualSound } from '../audio/sounds';
 import { parseNxNumber, toBase36x2 } from '../dtx/base36';
-import { bgaChannel, CH, drumChannel, isSeChannel, type Chip, type ChipKind, type DtxDoc } from '../dtx/model';
+import { bgaChannel, CH, DRUM_LANES, drumChannel, isSeChannel, type Chip, type ChipKind, type DtxDoc } from '../dtx/model';
+import { chokeLane } from '../dtx/choke';
 import { rimWavs } from '../dtx/rim';
 import { buildTempoMap, type TempoMap } from '../dtx/timing';
 import { findFile, type SongFolder } from '../fs/folder';
@@ -214,6 +215,56 @@ function chokeGroup(ch: number): string | null {
   return `L${d.lane}:${ch}`;
 }
 
+/** 表示用のシンバルのチョーク（握って止める所） */
+export interface ChokeView {
+  c: Chip;
+  beat: number;
+  /** 止めるシンバルのレーン（DRUM_LANES の番号） */
+  lane: number;
+  /** 止めるシンバル（同じレーンで、その前にいちばん後に鳴るチップ）の拍。無ければ null */
+  from: number | null;
+}
+
+const chokeCache = new WeakMap<DtxDoc, ChokeView[]>();
+
+/** 譜面のチョーク（拍の順）と、それぞれが止めるシンバルの拍 */
+export function chokeViews(doc: DtxDoc): ChokeView[] {
+  const hit = chokeCache.get(doc);
+  if (hit) return hit;
+  const t = tempoOf(doc);
+  const out: ChokeView[] = [];
+  const hits = new Map<number, number[]>();
+  for (const c of doc.chips) {
+    const lane = chokeLane(c.ch);
+    if (lane !== null) {
+      out.push({ c, beat: t.beatOf(c.m, c.f), lane, from: null });
+      continue;
+    }
+    const d = drumChannel(c.ch);
+    if (d && d.kind === 'normal') {
+      const list = hits.get(d.lane) ?? [];
+      list.push(t.beatOf(c.m, c.f));
+      hits.set(d.lane, list);
+    }
+  }
+  for (const list of hits.values()) list.sort((a, b) => a - b);
+  for (const v of out) {
+    const list = hits.get(v.lane) ?? [];
+    // チョークより前（同じ拍は除く）でいちばん後
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid] < v.beat - 1e-9) lo = mid + 1;
+      else hi = mid;
+    }
+    v.from = lo > 0 ? list[lo - 1] : null;
+  }
+  out.sort((a, b) => a.beat - b.beat);
+  chokeCache.set(doc, out);
+  return out;
+}
+
 const eventCache = new WeakMap<DtxDoc, SoundEvent[]>();
 
 export function soundEvents(doc: DtxDoc): SoundEvent[] {
@@ -222,6 +273,12 @@ export function soundEvents(doc: DtxDoc): SoundEvent[] {
   const t = tempoOf(doc);
   ev = [];
   for (const c of doc.chips) {
+    // シンバルのチョーク：そのレーンで鳴っているシンバルを止める（音は鳴らさない）
+    const cl = chokeLane(c.ch);
+    if (cl !== null) {
+      ev.push({ sec: t.beatToSec(t.beatOf(c.m, c.f)), wav: 0, bus: 'drum', choke: chokeGroup(DRUM_LANES[cl].main), lane: cl, stop: true });
+      continue;
+    }
     const bus = soundBus(c.ch);
     if (!bus) continue;
     ev.push({ sec: t.beatToSec(t.beatOf(c.m, c.f)), wav: c.v, bus, choke: bus === 'drum' ? chokeGroup(c.ch) : null, lane: drumChannel(c.ch)?.lane ?? -1 });

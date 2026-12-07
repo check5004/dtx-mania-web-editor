@@ -12,6 +12,7 @@ import { endMeasureOf, moveEndDecorations, naturalEndMeasure, solidEndMeasure } 
 import { CH, DRUM_LANES, drumChannel, emptyDoc, laneChannel, laneVoice, SD_RIM, type DtxDoc, type HeaderLine, type ParseWarning } from '../dtx/model';
 import { shiftFxSide } from '../fx/model';
 import { chipAlt, chipVoice, rimWavs } from '../dtx/rim';
+import { CHOKE_VALUE, chokeChannel } from '../dtx/choke';
 import { kindName, voiceKind } from '../dtx/kinds';
 import { addKindWav, findKindWav, kindWavFor } from '../edit/kinds';
 import { addWav, findWavByFile, rimWavFor } from '../edit/rim';
@@ -834,6 +835,32 @@ function sideForMeasures(before: MeasureMarks, after: MeasureMarks): NonNullable
       if (!same) updateSidecar({ ...after });
     },
   };
+}
+
+/** シンバルのレーン lane の pos にあるチョーク（握って止める所）のチップ */
+export function chokeAt(lane: number, pos: Pos): number | null {
+  const ch = chokeChannel(lane);
+  if (ch === null) return null;
+  return get().doc.chips.find((c) => c.ch === ch && c.m === pos.m && cmp(c.f, pos.f) === 0)?.id ?? null;
+}
+
+/** シンバルのレーン lane の pos にチョークを置く（もうあれば何もしない）。置いたら true。group・label は録音で使う */
+export function placeChoke(lane: number, pos: Pos, opts: { group?: string; label?: string } = {}): boolean {
+  const ch = chokeChannel(lane);
+  if (ch === null || chokeAt(lane, pos) !== null) return false;
+  const name = DRUM_LANES[lane].mainName;
+  return edit(opts.label ?? tr(`${name}のチョークを置く`, `Add ${name.toLowerCase()} choke`), (d) => void opPlace(d, ch, pos, CHOKE_VALUE), { group: opts.group });
+}
+
+/** シンバルのレーン lane の pos にチョークを置く。もうあれば消す（Shift＋クリック） */
+export function toggleChoke(lane: number, pos: Pos) {
+  const id = chokeAt(lane, pos);
+  if (id === null) {
+    placeChoke(lane, pos);
+    return;
+  }
+  const name = DRUM_LANES[lane].mainName;
+  edit(tr(`${name}のチョークを消す`, `Remove ${name.toLowerCase()} choke`), (d) => void opDelete(d, new Set([id])), { replace: true });
 }
 
 /** 指定位置・レーンのチップ（通常チップ）を探す。スネアのレーンは、リムか（alt）も合うものだけ */

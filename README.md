@@ -85,7 +85,7 @@ Everything starts checked, so just uncheck what you want to skip. While you wait
 
 | To do this | Do this |
 | --- | --- |
-| Place / delete | Click a lane to place, double-click to delete. Hold <kbd>Shift</kbd> for an open hi-hat or the left bass drum |
+| Place / delete | Click a lane to place, double-click to delete. Hold <kbd>Shift</kbd> for an open hi-hat or the left bass drum (on a cymbal lane, a choke) |
 | Place with keys | <kbd>A</kbd> <kbd>S</kbd> <kbd>Z</kbd> <kbd>D</kbd> <kbd>G</kbd> <kbd>F</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> are LC HH LP SD HT BD LT FT CY RD (placed at the cursor) |
 | Right-click | On a chip: velocity, hi-hat open or closed, lane, delete. On an empty spot: switch the grid |
 | Select / move | Drag over an empty area to select. Move chips by dragging them or with the arrow keys. <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> to copy |
@@ -132,7 +132,7 @@ Press ✨ on a bar line for ideas for that measure. Switch between “Copy” (a
 
 <p align="center"><img src="docs/readme/lanes.svg" alt="A chart with the same 10 lanes as DTXMania, and a drum kit seen from above whose pieces light up when hit"></p>
 
-The same 10 lanes as DTXMania (LC HH LP SD HT BD LT FT CY RD). You can also write open hi-hats, the left bass drum and snare rim shots (cross-stick). The lane order can be rearranged to match how your DTXMania shows them.
+The same 10 lanes as DTXMania (LC HH LP SD HT BD LT FT CY RD). You can also write open hi-hats, the left bass drum, snare rim shots (cross-stick) and cymbal chokes (where you grab a cymbal to stop it; recorded when you grab a cymbal on your e-drums). The lane order can be rearranged to match how your DTXMania shows them.
 
 ### Velocity, flams and e-drums
 
