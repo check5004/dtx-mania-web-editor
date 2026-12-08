@@ -3737,8 +3737,8 @@ const shadeCache = new Map<string, string>();
 
 /** 弱いチップほど暗くする（背景の色に寄せる） */
 /**
- * シンバルのチョーク（握って止める所）の印。DTXManiaST の「線でつなぐ」と同じ形で、止める所にふちだけのチップを置き、
- * 止めるシンバルのチップから線を伸ばす（文字は使わない）
+ * シンバルのチョーク（握って止める所）の印。DTXManiaST の既定の「線でつなぎ、挟む形」と同じで、止める所に両はしから
+ * 挟む三角を置き、止めるシンバルのチップから線を伸ばす（文字は使わない）
  */
 function drawChokes(ctx: CanvasRenderingContext2D, g: Geom, chokes: readonly ChokeView[]) {
   for (const v of chokes) {
@@ -3761,15 +3761,26 @@ function drawChokes(ctx: CanvasRenderingContext2D, g: Geom, chokes: readonly Cho
   }
 }
 
-/** チョークの印 1 つ（ふちだけのチップ。中は暗く） */
+/** チョークの印 1 つ（DTXManiaST と同じ、両はしから内へ向いた三角と、間を結ぶ細い線） */
 function drawChokeMark(ctx: CanvasRenderingContext2D, cx: number, y: number, color: string, alpha: number) {
   ctx.globalAlpha = alpha;
-  roundRect(ctx, cx - GEO.chipHW, y - GEO.chipH / 2, GEO.chipHW * 2, GEO.chipH, 3);
-  ctx.fillStyle = 'rgba(11,14,19,.9)';
+  const hw = GEO.chipHW;
+  const hh = GEO.chipH / 2 + 1;
+  const tw = Math.max(5, Math.min(hw * 0.45, hh * 1.6));
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    const edge = cx + side * hw;
+    ctx.moveTo(edge, y - hh);
+    ctx.lineTo(edge - side * tw, y);
+    ctx.lineTo(edge, y + hh);
+    ctx.closePath();
+  }
+  ctx.fillStyle = color;
   ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(11,14,19,.9)';
+  ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.fillRect(cx - hw + tw, y - 1, (hw - tw) * 2, 2);
   ctx.globalAlpha = 1;
 }
 
