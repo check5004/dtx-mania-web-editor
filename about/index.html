@@ -1,0 +1,192 @@
+<!doctype html>
+<!--
+  紹介ページ（英語）。JS 無しで読める、検索で見つけてもらうためのページ。日本語は ../ja/about/index.html で、中身をそろえる。
+  見た目は ../site/site.css、写真と OG 画像は scripts/site/make-images.mjs。ゲームは「DTXMania」と書き、NX と書かない（src/gameName.test.ts）。
+  DTXMania の作者への敬意から、ほかのソフトと比べる書き方（上位互換・置き換え・ゼロから・正確な判定など）をせず、非公式のファンの作品と書く（同じ所の COMPARISONS が見張る）。
+  Service Worker はこのページを取っておかない（src/pwa/vite-plugin.ts の SITE_DIRS）。
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DTX Web Editor – free drum chart editor for DTXMania, in your browser</title>
+<meta name="description" content="DTX Web Editor is a free drum chart editor for DTXMania that runs in your browser. Transcribe songs by ear with loops, slow playback and a transcription AI that finds the drum hits, then save a song folder DTXMania plays as is. No install, no sign-up.">
+<link rel="canonical" href="https://dtxeditor.tates.app/about/">
+<link rel="alternate" hreflang="en" href="https://dtxeditor.tates.app/about/">
+<link rel="alternate" hreflang="ja" href="https://dtxeditor.tates.app/ja/about/">
+<link rel="alternate" hreflang="x-default" href="https://dtxeditor.tates.app/about/">
+<meta name="theme-color" content="#0b0e13">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DTX Web Editor">
+<meta property="og:title" content="DTX Web Editor – write drum charts by ear, right in your browser">
+<meta property="og:description" content="A free drum chart editor for DTXMania. Loops, slow playback and a transcription AI help you write by ear, and it saves a song folder DTXMania plays as is.">
+<meta property="og:url" content="https://dtxeditor.tates.app/about/">
+<meta property="og:image" content="https://dtxeditor.tates.app/site/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DTX Web Editor: a 10-lane drum chart with the drum hits and spectrum of the original song beside it">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="../icons/mark.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "DTX Web Editor",
+  "url": "https://dtxeditor.tates.app/",
+  "description": "A free drum chart editor for DTXMania that runs in your browser. It helps you transcribe songs by ear and saves song folders that DTXMania plays as they are.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any (in a web browser)",
+  "browserRequirements": "Requires JavaScript. Chrome or Edge recommended on a PC; Safari on iPad and iPhone.",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": ["en", "ja"],
+  "image": "https://dtxeditor.tates.app/site/og.jpg",
+  "screenshot": "https://dtxeditor.tates.app/site/shots/editor.webp"
+}
+</script>
+<link rel="stylesheet" href="../site/site.css">
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="../"><img src="../icons/mark.svg" width="30" height="30" alt="">DTX Web Editor</a>
+  <nav class="lang" aria-label="Language"><b>English</b> · <a href="../ja/about/" hreflang="ja" lang="ja">日本語</a></nav>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>DTX Web Editor</h1>
+    <p class="lead">Write drum charts by ear, right in your browser.</p>
+    <p>A free drum chart editor for <strong>DTXMania</strong>. Loop and slow down the original song, see the drum hits a transcription AI finds in it, and save a song folder DTXMania plays as is. An unofficial tool made by a fan.</p>
+    <p class="cta">
+      <a class="button" href="../">Open the app (free)</a>
+      <a class="button ghost" href="https://github.com/check5004/dtx-mania-web-editor">View on GitHub</a>
+    </p>
+    <ul class="facts">
+      <li>Nothing to install, no sign-up</li>
+      <li>Your songs stay on your device</li>
+      <li>PC, iPad and iPhone</li>
+      <li>English and Japanese</li>
+    </ul>
+    <figure>
+      <img src="../site/shots/editor.webp" width="1600" height="1000" alt="The editor. A 10-lane chart in the middle, the drum hits and spectrum of the original song to its right, and a track for each instrument below">
+      <figcaption>Looping the chorus of “Neon Skyline”, a demo song made for these pictures.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="feats">
+      <article>
+        <h3>🎧 Helps you transcribe by ear</h3>
+        <p>Loop, slow down (without changing the pitch), and listen to just the low, mid or high band. A transcription AI running in your browser lines up the drum hits of the original song beside the chart.</p>
+      </article>
+      <article>
+        <h3>⌨️ Writes ahead of you</h3>
+        <p>Tab completion predicts what comes next from the measures you've written, and Tab inserts it. Press ✨ on a bar line for ideas for a whole measure.</p>
+      </article>
+      <article>
+        <h3>🎚️ Splits the instruments</h3>
+        <p>Split the song into drums, bass, vocals and other inside your browser. Listen to only the drums, or use the mix without drums as the BGM.</p>
+      </article>
+      <article>
+        <h3>🥁 The same 10 lanes as DTXMania</h3>
+        <p>All four cymbals (left and right cymbals, hi-hat and ride) and the left pedal, with open hi-hats and rim shots. 28 built-in drum kits you can put in charts you share.</p>
+      </article>
+      <article>
+        <h3>🤖 Makes the other difficulties</h3>
+        <p>Makes EXTREME, ADVANCED and BASIC from MASTER in one go, then compare them side by side by ear and fix them. The rules alone work without an AI key.</p>
+      </article>
+      <article>
+        <h3>💾 Plays in DTXMania as is</h3>
+        <p>The DTX files (Shift_JIS), set.def and the sounds you used go into the song folder, ready to drop into DTXMania. Charts made with DTXCreator open too.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Screens</h2>
+    <div class="shots">
+      <figure><img src="../site/shots/home.webp" width="1200" height="750" loading="lazy" alt="The home screen. Recent songs, three ways to start (from the song audio file, open a song folder, from an empty chart), and a way to work with all your DTXMania songs"><figcaption>The home screen: recent songs and three ways to start.</figcaption></figure>
+      <figure><img src="../site/shots/tempo.webp" width="1200" height="750" loading="lazy" alt="The Tempo and start position screen. A tempo map of the whole song, a zoomed waveform to set the start of measure 1, and BPM estimates"><figcaption>Tempo and the start of measure 1, from a map of the whole song.</figcaption></figure>
+      <figure><img src="../site/shots/tab.webp" width="1200" height="863" loading="lazy" alt="Tab completion in the editor. Dotted ideas in measures 022 to 024 and a badge saying Tab inserts them"><figcaption>Tab completion: ideas for the next measures, shown dotted.</figcaption></figure>
+      <figure><img src="../site/shots/stems.webp" width="1200" height="750" loading="lazy" alt="The Stems and mix screen. Waveforms of the drums, bass, vocals and other, and export"><figcaption>Stems and mix: drums, bass, vocals and other.</figcaption></figure>
+      <figure><img src="../site/shots/ai.webp" width="1200" height="750" loading="lazy" alt="The AI difficulty generator. Charts for the 4 difficulties side by side, with the plan and the check results on the right"><figcaption>The AI difficulty generator: four difficulties side by side.</figcaption></figure>
+      <figure><img src="../site/shots/preview.webp" width="1200" height="750" loading="lazy" alt="A DTXMania-style preview. Chips fall to the judgment line in the right panel"><figcaption>A DTXMania-style preview: notes fall to the judgment line.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Getting started</h2>
+    <ol class="steps">
+      <li><strong>Open it in your browser.</strong> <a href="../">Open the app</a>. It starts in English; switch to Japanese with “日本語” at the top right of the home screen.</li>
+      <li><strong>Add a song.</strong> Drop the audio of the original song (WAV, OGG or MP3; for a video such as an MP4, its audio is used) onto the home screen and press “Set it up”. The title, tempo and start of the song, the song select preview, a BGM without drums and the hits of the original are prepared, and a chart opens ready for you to place notes.</li>
+      <li><strong>Write and save.</strong> <kbd>Ctrl</kbd>+<kbd>S</kbd> saves the song folder. Put it in DTXMania's song folder (such as DTXFiles) and play.</li>
+    </ol>
+    <div class="box">
+      <p><strong>Your data stays with you.</strong> Songs, charts and sounds are handled only in your browser, in the folders you choose, and in your own Google Drive if you connect it. The developer runs no server and receives nothing. The AI features are optional and use your own OpenRouter key. Details are in the <a href="../privacy.html?lang=en">Privacy Policy</a>.</p>
+      <p><strong>Use it as an app.</strong> On iPad and iPhone, tap Share › “Add to Home Screen” in Safari. On a PC, use “Install” in the address bar of Chrome or Edge. Once opened, it opens without a network connection too (AI, song info lookup and YouTube need the network).</p>
+    </div>
+    <p>Every feature is explained in the <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.md">README on GitHub</a>.</p>
+  </section>
+
+  <section>
+    <h2>Where it runs</h2>
+    <div class="envs">
+      <article class="box">
+        <h3>PC</h3>
+        <p>Chrome or Edge is best. Saving straight into the song folder, e-drums (Web MIDI), stem separation on the GPU and automatic YouTube syncing work only there. Other browsers save songs as a ZIP or a download.</p>
+      </article>
+      <article class="box">
+        <h3>iPad</h3>
+        <p>Safari, or the app added to the Home Screen. A layout for touch, with pads to play notes in. Songs open and leave as ZIP files (they're also kept in the browser).</p>
+      </article>
+      <article class="box">
+        <h3>iPhone</h3>
+        <p>Safari, with a layout for phones. As on the iPad, choosing folders and e-drums aren't available, and the iPhone doesn't split stems, so bring songs you split on a PC or iPad.</p>
+      </article>
+    </div>
+    <figure>
+      <img src="../site/shots/devices.webp" width="1600" height="787" loading="lazy" alt="The iPad in landscape with the pads open, and two iPhone screens in portrait (the chart and the pads)">
+      <figcaption>The iPad and iPhone layouts.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Play your charts in DTXManiaST</h2>
+    <div class="game">
+      <figure>
+        <a href="https://dtxmaniast.tates.app/"><img src="../promo/game-play.webp" width="800" height="450" loading="lazy" alt="DTXManiaST playing “Neon Skyline”: notes come down ten coloured lanes onto the judgement line and PERFECT pops up as they are hit"></a>
+        <figcaption>“Neon Skyline”, the demo song of this editor, played in DTXManiaST.</figcaption>
+      </figure>
+      <div>
+        <p><strong>DTXManiaST</strong> is a free, drums-only game and practice app for DTX charts. An unofficial side project made by a fan of DTXMania, the author of this editor. Song folders you save in this editor play there as they are.</p>
+        <p class="small">For Windows (64-bit). The macOS and Linux builds have only been checked by automated tests so far. It's a beta until version 1.0.</p>
+        <p class="cta"><a class="button ghost" href="https://dtxmaniast.tates.app/">About DTXManiaST</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Credits and rights</h2>
+    <p>DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affiliated with or endorsed by the developers of DTXMania. Questions and bug reports about this tool are welcome in <a href="https://github.com/check5004/dtx-mania-web-editor/issues">its issues</a>. Thanks to FROM, who made DTXMania and the DTX format, and to everyone who has kept DTXMania going.</p>
+    <ul class="credits">
+      <li>The code is under the <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/LICENSE">MIT License</a>.</li>
+      <li>The drum transcription model (from ADTOF) is licensed for non-commercial use only, and the licenses of the stem separation models aren't clear, so use those two features only for non-commercial personal use.</li>
+      <li>The built-in kit sounds come from GeneralUser GS, CC0 sound sources and sounds synthesized by this editor (CC0), so they can go into charts you share.</li>
+      <li>Songs, videos and sounds you bring in belong to their rights holders. Respect their rights when you share charts.</li>
+      <li>“Neon Skyline” in the pictures is an original demo song made for them (it isn't a real song). The DTXManiaST picture is made from the screenshots in its README; the game's artwork is under CC BY 4.0 (credit: DTXManiaST).</li>
+    </ul>
+    <p>The full credits are in <a href="https://github.com/check5004/dtx-mania-web-editor#credits-and-rights">Credits and rights in the README</a>, and the notices of the libraries in the app are in <a href="../THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</p>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <p><a href="../">Open the app</a> · <a href="https://github.com/check5004/dtx-mania-web-editor/blob/main/README.md">Manual (README)</a> · <a href="https://github.com/check5004/dtx-mania-web-editor">GitHub</a> · <a href="../privacy.html?lang=en">Privacy Policy</a> · <a href="../terms.html?lang=en">Terms of Use</a> · <a href="https://dtxmaniast.tates.app/">DTXManiaST</a></p>
+  <p><a href="../ja/about/" hreflang="ja" lang="ja">日本語のページ</a></p>
+</footer>
+</body>
+</html>
