@@ -11,6 +11,8 @@ import { setYoutube, useSidecar } from '../store/sidecar';
 import { ensureClues, lookupSong, stopLookup, useSongInfo, type InfoField, type LookupResult, type Suggestion, type SuggestSource } from '../store/songinfo';
 import { alignSongFields, editSong, setSongField, songFieldLabel, toastSongEdit, useOtherDiffs, useSongFieldSplits, type FieldSplit } from '../store/songSync';
 import { countGameKinds, EXTRA_LANE_KEYS, extraLaneLabel, extraLaneValues, GAME_KINDS, readExtraLanes, startingLanes, type ExtraLanes } from '../dtx/extraLanes';
+import { toBase36x2 } from '../dtx/base36';
+import { namedRideBell, readRideBells, RIDE_BELL_KEY, rideBellValue, rideSounds } from '../dtx/rideBell';
 import { setField } from '../edit/ops';
 import { ART_PRESETS, artPreset, loadArtImage, saveArt, type ArtPreset } from './artExport';
 import { applySongInfo, infoChanges } from '../app/songInfoApply';
@@ -73,7 +75,7 @@ const groups = (): { id: string; title: string; fields: FieldDef[] }[] => [
   },
 ];
 
-const KNOWN = new Set([...groups().flatMap((g) => g.fields.map((f) => f.key)), ...EXTRA_LANE_KEYS]);
+const KNOWN = new Set([...groups().flatMap((g) => g.fields.map((f) => f.key)), ...EXTRA_LANE_KEYS, RIDE_BELL_KEY]);
 const SKIP = /^(WAV|VOLUME|WAVVOL|PAN|WAVPAN|BPM|BMP|BMPTEX|AVI|AVIPAN|BGA|BGAPAN|SIZE)[0-9A-Z]{2}$/;
 const fieldLabel = (k: InfoField): string =>
   ({ TITLE: tr('曲名', 'Title'), ARTIST: tr('アーティスト', 'Artist'), GENRE: tr('ジャンル', 'Genre'), COMMENT: tr('コメント', 'Comment'), PANEL: tr('パネル', 'Panel') })[k];
@@ -130,6 +132,7 @@ export function SongInfoPage() {
             </section>
           ))}
           <ExtraLaneCard split={splits.some((x) => (EXTRA_LANE_KEYS as readonly string[]).includes(x.key))} />
+          <RideBellCard />
           {others.length > 0 && (
             <section className="card info-group">
               <h3>{tr('ほかの項目', 'Other fields')}</h3>
@@ -219,6 +222,71 @@ function ExtraLaneCard({ split }: { split: boolean }) {
               </Fragment>
             );
           })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * DTXManiaST のライドのベル: ライドのレーンの音のうち、どれがベル（カップ）の音かを、この譜面で決める（#RIDEBELL）。
+ * 決めなければ DTXManiaST が音で見分ける。#WAV の番号で書くので難易度ごと（曲のものにしない）
+ */
+function RideBellCard() {
+  const doc = useEditor((s) => s.doc);
+  const bells = readRideBells(doc.fields);
+  const sounds = useMemo(() => rideSounds(doc), [doc]);
+  const change = tr('DTXManiaST のライドのベルを変更', 'Change the DTXManiaST ride bells');
+  const write = (wavs: Iterable<number> | null) => setFieldValue(RIDE_BELL_KEY, wavs === null ? undefined : rideBellValue(wavs), change);
+  const toggle = (no: number, on: boolean) => {
+    const next = new Set(bells ?? []);
+    if (on) next.add(no);
+    else next.delete(no);
+    write(next);
+  };
+  const fileName = (path: string) => path.replace(/\\/g, '/').split('/').pop() || tr('（ファイル無し）', '(no file)');
+  return (
+    <section className="card info-group">
+      <h3>{tr('DTXManiaST のライドのベル', 'DTXManiaST ride bells')}</h3>
+      <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.6 }}>
+        {tr(
+          'DTXManiaST では、ライドのレーンの音符のうち、ベル（カップ）を叩く音符を形を変えて出します。決めなければ DTXManiaST が音で見分けます。ここで決めると、この難易度の譜面はこの分け方になります。ほかの DTXMania はこの設定を読み飛ばすので、今までどおり遊べます。',
+          "DTXManiaST shows ride notes played on the bell (cup) with their own shape. If you don't set them, DTXManiaST finds bells by their sound. Set them here and this difficulty's chart always uses your choice. Other DTXMania versions skip this setting, so the chart plays as before.",
+        )}
+      </p>
+      <label className="row" style={{ gap: 8, minHeight: 30, marginTop: 6 }}>
+        <input
+          type="checkbox"
+          checked={bells !== null}
+          onChange={(e) => write(e.target.checked ? sounds.filter(namedRideBell).map((x) => x.no) : null)}
+        />
+        <span>{tr('この譜面で決める', 'Set them for this chart')}</span>
+      </label>
+      {bells === null ? (
+        <p className="lbl" style={{ margin: 0 }}>
+          {tr('決めなければ、DTXManiaST が音で見分けます。', "If you don't, DTXManiaST finds them by their sound.")}
+        </p>
+      ) : sounds.length === 0 ? (
+        <p className="lbl" style={{ margin: 0 }}>
+          {tr('この譜面のライドのレーンには音符がありません。', 'This chart has no notes on the ride lane.')}
+        </p>
+      ) : (
+        <div className="info-grid">
+          {sounds.map((x) => (
+            <Fragment key={x.no}>
+              <span className="lbl info-label">
+                {`#WAV${toBase36x2(x.no)} ${fileName(x.path)}`}
+                <span className="info-hint">
+                  {x.label ? `${x.label} · ` : ''}
+                  {tr(`ライドのレーンに ${x.count} 個`, `${x.count} on the ride lane`)}
+                </span>
+              </span>
+              <label className="row" style={{ gap: 8, minHeight: 30 }}>
+                <input type="checkbox" checked={bells.has(x.no)} onChange={(e) => toggle(x.no, e.target.checked)} />
+                <span>{tr('ベル', 'Bell')}</span>
+              </label>
+            </Fragment>
+          ))}
         </div>
       )}
     </section>
