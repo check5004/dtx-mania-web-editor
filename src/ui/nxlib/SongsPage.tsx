@@ -580,12 +580,17 @@ function PlaceMenu({ close }: { close: () => void }) {
     const down = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('.nx-menu-wrap')) close();
     };
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    // Esc は、下の画面の Esc（戻る・しぼりこみを外す）より先に受けて、メニューだけを閉じる
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      close();
+    };
     window.addEventListener('pointerdown', down);
-    window.addEventListener('keydown', key);
+    window.addEventListener('keydown', key, true);
     return () => {
       window.removeEventListener('pointerdown', down);
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
     };
   }, [close]);
   if (!place) return null;

@@ -1,7 +1,7 @@
 // ブラウザの「戻る」「進む」（Alt+←・マウスの戻るボタン・スマホの戻る）で、アプリの中の前の画面へ動けるようにする。
 // - 画面（ホーム・DTXMania の曲・エディタと、その中のページ）が変わるたびに、ブラウザの履歴に 1 つ足す。アドレスは変えない
 // - アプリの中の「戻る」（Esc・「エディタに戻る」・左上のロゴ）で戻ったときは、履歴も同じだけ戻す（あとで戻るを何度も押すはめにならない）
-// - 窓・☰ のメニュー・全画面のプレビューが出ているときの「戻る」は、それを閉じるだけ（Esc と同じ）
+// - 窓・小さい窓・☰ のメニュー・全画面のプレビュー・大きくした参照映像が出ているときの「戻る」は、それを閉じるだけ
 // - AI難易度生成・テンポ合わせに反映していない物があれば、いつもの確かめ（leaveGen・leaveTempo）をしてから戻る
 // - ページを読み直す前の履歴と、もう閉じた譜面の履歴は、押した向きへ飛ばす
 // - iPad・iPhone のホーム画面のアプリには「戻る」のボタンが無く、端からなぞる動きだけなので、譜面からホームへは戻さない
@@ -11,6 +11,7 @@ import { setDrawer, useDevice } from '../store/device';
 import { leaveGen } from '../store/gen';
 import { leaveTempo } from '../store/tempoUi';
 import { usePreview } from '../store/preview';
+import { setYtBig, useYtView } from '../store/ytView';
 import { openNxPage } from '../nxlib/actions';
 import { IS_IOS } from '../platform';
 import { STANDALONE_AT_START } from '../pwa/display';
@@ -134,15 +135,25 @@ function sync() {
   }
 }
 
-const OVERLAYS = '.modal-back, .t-modal-back, .t-drawer-back, .ps-drawer-back, .kg, .ctx-menu, .menu-pop, .hp-menu-pop';
+/** Esc で閉じる窓とメニュー */
+const WINDOWS = '.modal-back, .t-modal-back, .t-drawer-back, .ps-drawer-back, .kg, .ctx-menu, .menu-pop';
+/** 外を押すと閉じる小さい窓（Esc だと、譜面に出ている候補を消すなど、下の画面の Esc も一緒に動く） */
+const POPS = '.t-pop:not(.t-selbar-pop), .p-pop, .sp-pop, .mix-pop, .nx-pop, .hp-menu-pop, .history-pop, .sec-pop, .stem-pop, .flam-panel';
 
-const overlayOpen = () => useDevice.getState().drawer || usePreview.getState().mode === 'full' || !!document.querySelector(OVERLAYS);
-
-/** いちばん上に出ている物を閉じる（Esc を押したのと同じ） */
-function closeOverlay() {
-  if (useDevice.getState().drawer) return setDrawer(false);
-  if (usePreview.getState().mode === 'full') return usePreview.setState({ mode: 'side' });
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+/** いちばん上に出ている物の閉じ方（何も出ていなければ null） */
+function overlay(): (() => void) | null {
+  if (useDevice.getState().drawer) return () => setDrawer(false);
+  const body = document.body;
+  if (document.querySelector(WINDOWS)) return () => void body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+  if (document.querySelector(POPS))
+    return () => {
+      body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    };
+  if (usePreview.getState().mode === 'full') return () => usePreview.setState({ mode: 'side' });
+  const s = useEditor.getState();
+  if (s.screen === 'editor' && s.page === 'chart' && useYtView.getState().big) return () => void setYtBig(false);
+  return null;
 }
 
 async function show(p: Place) {
@@ -202,17 +213,19 @@ function onPop(e: PopStateEvent) {
   const dir = to < phys ? -1 : 1;
   phys = to;
   // 確かめの窓が出ている間にもう一度押した：窓を閉じる（＝今の画面にとどまる）
-  if (asking) return closeOverlay();
+  if (asking) return overlay()?.();
   if (gone(list[to]) || (to !== at && samePlace(list[to], list[at]))) {
     list[to] = list[at];
     at = to;
     history.go(dir);
     return;
   }
-  if (to < at && overlayOpen()) {
-    closeOverlay();
+  const close = to < at ? overlay() : null;
+  if (close) {
+    // 先に履歴を戻しておく（閉じて画面が変わったら、戻り終わってから合わせる）
     go(at - to);
     phys = at;
+    close();
     return;
   }
   if (to !== at) void travel(to);

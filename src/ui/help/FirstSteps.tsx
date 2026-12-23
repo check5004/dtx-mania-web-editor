@@ -3,9 +3,12 @@
 // - PC は右のパネルのいちばん上（譜面を隠さない）。iPad・iPhone は譜面の上の端の帯に、いまの手順だけを 1 行で
 // - いまの手順のボタン（▶・保存）は輪で光らせる（body の data-step。help.css）
 import { useEffect, useState, type ReactNode } from 'react';
-import { tr } from '../../i18n';
+import { pl, tr } from '../../i18n';
 import { useDevice } from '../../store/device';
-import { toast, useEditor } from '../../store/editor';
+import { stop, toast, useEditor } from '../../store/editor';
+import { closeMeasureGen } from '../../store/measureGen';
+import { closePhrase } from '../../store/phrase';
+import { toggleVelMode } from '../../store/velocity';
 import { toMeasure } from '../../dtx/base36';
 import { closeSteps, doneStep, STEP_IDS, useSteps, type StepId } from '../../store/firstSteps';
 import { openHelp } from '../../store/help';
@@ -47,18 +50,36 @@ function useGhostBars(): number {
   return visibleGhost()?.measures.length ?? 0;
 }
 
-/** 「試してみる」：続きの点線を出す。全部打ってある曲（デモ曲など）では、4 小節を空けて出す */
-function tryMore(touch: boolean, setCleared: (v: boolean) => void = () => {}) {
+/** 「試してみる」：続きの点線を出す。全部打ってある曲（デモ曲など）では、小節を空けて出す。setCleared：空けた小節の数（帯の 1 行に） */
+function tryMore(touch: boolean, setCleared: (n: number) => void = () => {}) {
+  // 点線は、再生中や、ベロシティの編集・小節の生成などを開いている間は出ない。
+  // 止めると、譜面は次のコマで聴いていた所に落ち着くので、そのあとで点線の所へ動かす
+  if (useEditor.getState().playing) {
+    stop();
+    requestAnimationFrame(() => tryMore(touch, setCleared));
+    return;
+  }
+  toggleVelMode(false);
+  closePhrase();
+  closeMeasureGen();
   const r = tryCompletion();
   if (!r) {
     toast(tr('続きの候補を出せる所がありませんでした。空いた小節にチップを置くと出ます', 'No spot to suggest anything. Place chips in an empty measure to see it'), 'info');
     return;
   }
   // 指の端末は、帯の 1 行で伝える（知らせを重ねない）
-  if (touch) setCleared(r.cleared);
+  const n = r.to - r.from + 1;
+  if (touch) setCleared(r.cleared ? n : 0);
   if (!r.cleared || touch) return;
   const [a, b] = [toMeasure(r.from), toMeasure(r.to)];
-  toast(tr(`小節 ${a}〜${b} を空けて、続きを点線で出しました。Ctrl+Z で元に戻せます`, `Cleared measures ${a}–${b} and drew what comes next. Ctrl+Z brings them back`), 'info', 7000);
+  toast(
+    tr(
+      `小節 ${n > 1 ? `${a}〜${b}` : a} を空けて、続きを点線で出しました。Ctrl+Z で元に戻せます`,
+      `Cleared ${pl(n, 'measure')} ${n > 1 ? `${a}–${b}` : a} and drew what comes next. Ctrl+Z brings ${n > 1 ? 'them' : 'it'} back`,
+    ),
+    'info',
+    7000,
+  );
 }
 
 /** 点線を入れるボタンの名前（スマホの帯は、2 小節から「全部入れる」になる。phone/PhoneCands） */
@@ -200,7 +221,7 @@ export function FirstStepsBand() {
   const on = useSteps((s) => s.on);
   const done = useSteps((s) => s.done);
   const phone = useDevice((s) => s.phone);
-  const [cleared, setCleared] = useState(false);
+  const [cleared, setCleared] = useState(0);
   const cur = useCurrent();
   // 「準備ができました」の帯と、点線の候補の帯とは重ねない
   const setup = useSetupReady();
@@ -213,7 +234,7 @@ export function FirstStepsBand() {
   const line = !cur
     ? tr('ひととおりできました。続きはヘルプから', "That's the basics. More in Help")
     : cur === 'more' && ghost && cleared
-      ? tr(`4 小節を空けて点線を出しました。「${insertName(ghost, phone)}」で入ります`, `Cleared 4 measures and drew dotted notes. Press ${insertName(ghost, phone)}`)
+      ? tr(`${cleared} 小節を空けて点線を出しました。「${insertName(ghost, phone)}」で入ります`, `Cleared ${cleared} ${pl(cleared, 'measure')} and drew dotted notes. Press ${insertName(ghost, phone)}`)
       : stepText(cur, ghost, phone).line;
   return (
     <section className={`fs-band ${phone ? 'phone' : ''} ${ghost ? 'ghost' : ''}`} aria-label={tr('はじめの案内', 'First steps')}>

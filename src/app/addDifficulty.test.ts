@@ -189,4 +189,17 @@ describe('set.def に載せる', () => {
     expect(await unlistedCharts(folder)).toEqual([]);
     expect(await textOf(folder, 'set.def')).toContain('#FONTCOLOR #FFD040\r\n#L1LABEL BASIC\r\n#L1FILE easy.dtx\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
   });
+  it('足す窓の 4 つの難易度：載っていない譜面に印が付く。同じ難易度の譜面が 2 つなら、載っている方を出す', async () => {
+    const charts = { 'mstr.dtx': song('840'), 'ext.dtx': song('700'), 'bsc.dtx': song('300'), 'bsc_2.dtx': song('200') };
+    const set = SET.replace(/#L3.*\r\n/g, '').replace('#L4LABEL', '#L1LABEL BASIC\r\n#L1FILE bsc_2.dtx\r\n#L4LABEL');
+    await open(charts, set);
+    const rows = async () => (await readSlots()).rows.map((r) => `${r.slot}:${r.file ?? '-'}${r.unlisted ? '（無い）' : ''}`);
+    expect(await rows()).toEqual(['BASIC:bsc_2.dtx', 'ADVANCED:-', 'EXTREME:ext.dtx（無い）', 'MASTER:mstr.dtx']);
+    expect(await listInSetDef('ext.dtx', 'EXTREME')).toBe(true);
+    expect(await rows()).toEqual(['BASIC:bsc_2.dtx', 'ADVANCED:-', 'EXTREME:ext.dtx', 'MASTER:mstr.dtx']);
+  });
+  it('set.def が無い曲では、載っていない印を付けない', async () => {
+    await open({ 'mstr.dtx': song('840'), 'ext.dtx': song('700') });
+    expect((await readSlots()).rows.some((r) => r.unlisted)).toBe(false);
+  });
 });

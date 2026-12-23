@@ -1,6 +1,7 @@
 // ヘルプの窓：キーの一覧（F1・?）・この版で増えたこと・不具合や要望を送る。どの画面からも開ける（App に 1 つだけ置く）。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DRUM_LANES } from '../../dtx/model';
+import { issueLink, issueTitle } from '../../help/report';
 import { catName, CATS, helpKeys, keyCaps, touchHelp, type HelpKey } from '../../help/shortcuts';
 import { cmpVer, whatsNew, type NewsGo, type NewsItem } from '../../help/whatsNew';
 import { getLang, LANG_NAMES, tr } from '../../i18n';
@@ -8,9 +9,9 @@ import { keyLabel, useInputSettings } from '../../input/settings';
 import { browserLabel, IS_IOS, IS_IPHONE, PC_OS } from '../../platform';
 import { useDevice } from '../../store/device';
 import { openSettings, toast, useEditor } from '../../store/editor';
-import { restartSteps } from '../../store/firstSteps';
 import { closeHelp, closeNewsCard, markNewsSeen, openHelp, unseenNews, useHelp } from '../../store/help';
 import { APP_VERSION } from '../../store/pwa';
+import { kindForKey } from '../../store/special';
 import { openDemoSong } from '../../app/demoSong';
 import { manualUrl, REPO_URL } from '../HomeLinks';
 import { Icon } from '../icons';
@@ -26,6 +27,12 @@ export function Caps({ combo }: { combo: string }) {
     </span>
   );
 }
+
+/** 譜面で叩く音（レーンか種類）に決めたキーか。? のキーを自分で決めていれば、Shift を足した音が先 */
+const isDrumKey = (code: string) => {
+  const s = useEditor.getState();
+  return s.screen === 'editor' && s.page === 'chart' && (useInputSettings.getState().keys[code] !== undefined || kindForKey(code) !== null);
+};
 
 export function HelpHost() {
   const open = useHelp((s) => s.open);
@@ -44,8 +51,12 @@ export function HelpHost() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-      if (e.key === 'F1' || (e.key === '?' && !typing)) {
-        if (!w && document.querySelector('.modal-back')) return;
+      if (e.key === 'F1' || (e.key === '?' && !typing && (w || !isDrumKey(e.code)))) {
+        if (!w && document.querySelector('.modal-back')) {
+          // ほかの窓が出ている間は開かない（F1 でブラウザのヘルプのページも開かない）
+          if (e.key === 'F1') e.preventDefault();
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         if (w === 'keys') closeHelp();
@@ -236,17 +247,14 @@ function LaneKeys() {
 // ---- この版で増えたこと ---------------------------------------------------------------------
 
 function goText(go: NewsGo): string {
-  return { keys: tr('一覧を開く', 'Open the list'), demo: tr('試す', 'Try it'), report: tr('開く', 'Open'), steps: tr('出す', 'Show') }[go];
+  return { keys: tr('一覧を開く', 'Open the list'), demo: tr('試す', 'Try it'), report: tr('開く', 'Open') }[go];
 }
 export function runGo(go: NewsGo) {
   if (go === 'keys') openHelp('keys');
   else if (go === 'report') openHelp('report');
-  else if (go === 'demo') {
+  else {
     closeHelp();
-    void openDemoSong();
-  } else {
-    closeHelp();
-    restartSteps();
+    void openDemoSong(true);
   }
 }
 
@@ -394,11 +402,38 @@ export function envRows(): [string, string][] {
   ];
 }
 
+/** 書きかけの文。窓を閉じても残す（外を押して閉じたとき・GitHub の画面で文が消えたときに、書き直さなくてよいように） */
+let draft: { kind: Kind; text: string; withEnv: boolean } = { kind: 'bug', text: '', withEnv: true };
+
+/** いま押した操作の中で写す（このあと別のタブを開くと、クリップボードの API は「見えていない画面」として断ることがある） */
+function copyNow(s: string): boolean {
+  const el = document.createElement('textarea');
+  el.value = s;
+  // iPad・iPhone：キーボードを出さない・画面を拡大しない（16px より小さい字の欄は拡大される）・select() だけでは選ばれないことがある
+  el.readOnly = true;
+  el.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.append(el);
+  el.select();
+  el.setSelectionRange(0, s.length);
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    el.remove();
+  }
+}
+
 function ReportWindow() {
   const tablet = useDevice((s) => s.tablet);
-  const [kind, setKind] = useState<Kind>('bug');
-  const [text, setText] = useState('');
-  const [withEnv, setWithEnv] = useState(true);
+  const [kind, setKind] = useState<Kind>(draft.kind);
+  const [text, setText] = useState(draft.text);
+  const [withEnv, setWithEnv] = useState(draft.withEnv);
+  /** 前に書いた文を出している（まだ直していない） */
+  const [old, setOld] = useState(draft.text);
+  useEffect(() => {
+    draft = { kind, text, withEnv };
+  }, [kind, text, withEnv]);
   const rows = useMemo(envRows, []);
   const kinds: [Kind, string][] = [
     ['bug', tr('不具合', 'A problem')],
@@ -410,16 +445,14 @@ function ReportWindow() {
     idea: tr('どんなときに、何ができるとうれしいですか？', 'When would you use it, and what should it do?'),
     ask: tr('知りたいことを書いてください', 'What would you like to know?'),
   }[kind];
-  const body = () => {
-    const env = withEnv ? `\n\n---\n${rows.map(([a, b]) => `- ${a}: ${b}`).join('\n')}` : '';
-    return `${text.trim() || hint.split('\n')[0]}${env}`;
-  };
-  const title = () => {
-    const first = text.trim().split('\n')[0].slice(0, 60);
-    return `[${kinds.find(([k]) => k === kind)![1]}] ${first}`;
-  };
-  const url = () => `${REPO_URL}/issues/new?title=${encodeURIComponent(title())}&body=${encodeURIComponent(body())}`;
+  const env = withEnv ? `\n\n---\n${rows.map(([a, b]) => `- ${a}: ${b}`).join('\n')}` : '';
+  const body = `${text.trim() || hint.split('\n')[0]}${env}`;
+  const title = issueTitle(kinds.find(([k]) => k === kind)![1], text);
+  const link = issueLink(REPO_URL, title, body);
+  // 長い文は GitHub に届かないので、写しておいて Issue の画面で貼ってもらう
+  const href = link.fits ? link.url : issueLink(REPO_URL, title, tr('（ここに貼り付けてください。書いた文はコピーしてあります）', '(Paste here. Your text has been copied)')).url;
   const btn = tablet ? 't-btn' : 'btn';
+  const copyFailed = () => toast(tr('コピーできませんでした。文を選んで、手でコピーしてください', "Couldn't copy it. Select the text and copy it yourself"), 'error', 6000);
   return (
     <>
       <Head icon={Icon.mail(18)} title={tr('不具合・要望を送る', 'Report a problem or an idea')} sub={tr('作者の GitHub に送ります', "Goes to the author's GitHub")} />
@@ -432,6 +465,20 @@ function ReportWindow() {
           ))}
         </div>
         <textarea className="field" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={hint} autoFocus={!tablet} />
+        {old && old === text && (
+          <p className="lbl hp-rep-old">
+            {tr('前に書いた文です。', 'This is what you wrote earlier.')}
+            <button
+              type="button"
+              onClick={() => {
+                setText('');
+                setOld('');
+              }}
+            >
+              {tr('消して新しく書く', 'Clear it and start over')}
+            </button>
+          </p>
+        )}
         <div className="hp-env">
           <label className="hp-env-h">
             <input type="checkbox" checked={withEnv} onChange={(e) => setWithEnv(e.target.checked)} />
@@ -450,25 +497,49 @@ function ReportWindow() {
             {Icon.shield(13)} {tr('曲名・譜面・音・AI のキーは入りません', 'Never included: song names, charts, audio or AI keys')}
           </p>
         </div>
-        <p className="lbl hp-rep-note">
-          {tr(
-            'GitHub の画面が開き、書いた文が入っています。そこで見直してから送ります。GitHub のアカウントが要り、送った文はだれでも読めます。',
-            'GitHub opens with your text filled in, so you can check it before sending. You need a GitHub account, and anyone can read what you send.',
-          )}
+        <p className={`lbl hp-rep-note ${link.fits ? '' : 'long'}`}>
+          {link.fits
+            ? tr(
+                'GitHub の画面が開き、書いた文が入っています。そこで見直してから送ります。GitHub のアカウントが要り、送った文はだれでも読めます。',
+                'GitHub opens with your text filled in, so you can check it before sending. You need a GitHub account, and anyone can read what you send.',
+              )
+            : tr(
+                '文が長いので、GitHub の画面には自動で入りません。下のボタンで文をコピーして開くので、本文の所に貼り付けてから送ってください。GitHub のアカウントが要り、送った文はだれでも読めます。',
+                'Your text is too long to fill in automatically. The button below copies it and opens GitHub, so paste it into the description, then send. You need a GitHub account, and anyone can read what you send.',
+              )}
         </p>
       </div>
       <footer className="hp-foot">
         <button
           className={`${btn} ghost`}
           onClick={() => {
-            void navigator.clipboard.writeText(`${title()}\n\n${body()}`).then(() => toast(tr('文をコピーしました', 'Copied'), 'ok'));
+            const all = `${title}\n\n${body}`;
+            const ok = () => toast(tr('文をコピーしました', 'Copied'), 'ok');
+            if (copyNow(all)) ok();
+            else if (navigator.clipboard) void navigator.clipboard.writeText(all).then(ok, copyFailed);
+            else copyFailed();
           }}
         >
           {Icon.copy(14)} {tr('文をコピー', 'Copy the text')}
         </button>
         <span className="grow" />
-        <a className={`${btn} primary ${text.trim() ? '' : 'disabled'}`} aria-disabled={!text.trim()} href={text.trim() ? url() : undefined} target="_blank" rel="noreferrer" onClick={() => text.trim() && closeHelp()}>
-          {Icon.github(14)} {tr('GitHub で開く', 'Open on GitHub')} {Icon.external(12)}
+        <a
+          className={`${btn} primary ${text.trim() ? '' : 'disabled'}`}
+          aria-disabled={!text.trim()}
+          href={text.trim() ? href : undefined}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => {
+            if (!text.trim()) return;
+            if (!link.fits && !copyNow(body)) {
+              e.preventDefault();
+              copyFailed();
+              return;
+            }
+            closeHelp();
+          }}
+        >
+          {Icon.github(14)} {link.fits ? tr('GitHub で開く', 'Open on GitHub') : tr('コピーして GitHub を開く', 'Copy and open GitHub')} {Icon.external(12)}
         </a>
       </footer>
     </>

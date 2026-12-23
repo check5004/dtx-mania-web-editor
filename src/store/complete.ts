@@ -2,7 +2,7 @@
 // 予測は assist/complete（この曲で打った小節を写す）、原曲の構造は assist/measureAudio、原曲との照合は assist/evidence、
 // 原曲で聞こえるドラム（採譜モデルの打点）との合い方は assist/heard が受け持つ。
 // 点線を出すのは、チップを置いた（足した）ときだけ。足した中でいちばん後ろの小節の次から、空いている小節にだけ出す。
-import { tr, withTr } from '../i18n';
+import { pl, tr, withTr } from '../i18n';
 import { create } from 'zustand';
 import { AiError } from '../ai/openrouter';
 import { buildContext, decodeCandidates, phraseSchema, phrasePrompt, type PhraseCandidate } from '../ai/phrase';
@@ -24,7 +24,7 @@ import { drumsAudible, readyDrums, useDrums } from './drums';
 import { drumHits, type DrumHit } from '../transcribe/peaks';
 import type { DrumActivations } from '../transcribe/model';
 import { bgmSource, tempoOf } from './derived';
-import { edit, prepareSounds, setCursorBeat, songEndMeasure, toast, useEditor, wavForChannel, wavForVoice } from './editor';
+import { edit, openedDocs, prepareSounds, setCursorBeat, songEndMeasure, toast, undo, useEditor, wavForChannel, wavForVoice } from './editor';
 import { levelOfField } from './guideline';
 import { usePhrase } from './phrase';
 import { humanMeasure, markAuto } from './provenance';
@@ -365,10 +365,18 @@ function structureAudio(doc: DtxDoc, tempo: TempoMap): MeasureAudio | null {
 
 // ---- 予測 ------------------------------------------------------------------------
 
+interface PredictAt {
+  ahead: number;
+  min: number;
+  minNext: number;
+  audio: MeasureAudio | null;
+  heard?: HeardDrums | null;
+}
+
 /** 小節 at からの続きを予測する（空いている小節だけ、設定の小節数まで） */
-export function predictAt(doc: DtxDoc, at: number, o: { ahead: number; min: number; minNext: number; audio: MeasureAudio | null; heard?: HeardDrums | null }): Candidate[] {
-  const tempo = tempoOf(doc);
-  const contents = measureContents(doc);
+export const predictAt = (doc: DtxDoc, at: number, o: PredictAt): Candidate[] => predictIn(measureContents(doc), tempoOf(doc), at, o);
+
+function predictIn(contents: ChartSource['contents'], tempo: TempoMap, at: number, o: PredictAt): Candidate[] {
   let len = 0;
   while (len < o.ahead && at + len < 3600 && !contents.has(at + len) && (!o.audio || o.audio.has(at + len))) len++;
   if (len === 0) return [];
@@ -477,8 +485,11 @@ function hide() {
   set({ at: null, cands: [], index: 0, summoned: false, aiError: null });
 }
 
+// 別の譜面を開いたら消す（曲をブラウザに入れ終わった・難易度のタブが増えただけなら、出している点線はそのまま）
+let seenDocs = openedDocs;
 useEditor.subscribe((s, prev) => {
-  if (s.meta !== prev.meta || s.screen !== prev.screen) {
+  if (openedDocs !== seenDocs || s.screen !== prev.screen) {
+    seenDocs = openedDocs;
     reset();
     return;
   }
@@ -568,39 +579,67 @@ export function summon() {
   revealCurrent({ from: m, len: 1 });
 }
 
-/** 「試してみる」で空ける小節の数 */
+/** 「試してみる」で空ける小節の数（設定の小節数が少なければ、その数） */
 const TRY_LEN = 4;
+/** 空ける所を探すときに調べる数の上限（長い曲ではとびとびに見て、待たせない） */
+const TRY_SPOTS = 48;
 
-/** 全部打ってある曲で、空けても当たりやすい 4 小節（今の譜面と予測がいちばん合う所。同じなら前の方）を探す */
-function bestTrial(doc: DtxDoc, last: number): number | null {
+/**
+ * 全部打ってある曲で、空けても当たりやすい所（今の譜面と点線がいちばん合う 4 小節。同じなら前の方）を探す。
+ * 点線が 4 小節続かない曲では、続く分だけ
+ */
+function bestTrial(doc: DtxDoc): { from: number; len: number } | null {
+  const tempo = tempoOf(doc);
   const contents = measureContents(doc);
-  let best: { m: number; fit: number } | null = null;
+  const audio = structureAudio(doc, tempo);
+  const heard = audio ? heardOf(doc, tempo) : null;
+  const c = get();
+  /** at から len 小節を空けたら出る点線（refresh と同じ出し方） */
+  const after = (at: number, len: number): Candidate | undefined => {
+    const left = new Map(contents);
+    for (let i = 0; i < len; i++) left.delete(at + i);
+    return predictIn(left, tempo, at, { ahead: Math.min(len, c.ahead), min: SUMMON_MIN, minNext: AMOUNT[c.amount].min, audio, heard })[0];
+  };
+  const want = Math.min(TRY_LEN, c.ahead);
+  const bars = [...contents.keys()];
   // 写す元が前にあるように、8 小節打ってある所から
-  for (let m = Math.min(...contents.keys()) + 8; m + TRY_LEN <= last; m++) {
-    const real = Array.from({ length: TRY_LEN }, (_, i) => contents.get(m + i));
-    if (real.some((r) => !r)) continue;
-    const cand = copyCandidates(doc, m, TRY_LEN, 1)[0];
-    if (!cand || cand.measures.length < TRY_LEN) continue;
+  const first = Math.min(...bars) + 8;
+  const last = Math.max(...bars) - want;
+  const step = Math.max(1, Math.ceil((last - first + 1) / TRY_SPOTS));
+  let best: { from: number; len: number; fit: number } | null = null;
+  for (let m = first; m <= last; m += step) {
+    if (Array.from({ length: want }, (_, i) => contents.has(m + i)).includes(false)) continue;
+    let len = want;
+    let cand = after(m, len);
+    while (cand && cand.measures.length < len) {
+      len = cand.measures.length;
+      cand = after(m, len);
+    }
+    if (!cand) continue;
     let same = 0;
     let all = 0;
-    real.forEach((r, i) => {
-      const keys = new Set(cand.measures[i].map((n) => noteKey(n.ch, n.f)));
-      for (const k of keys) if (r!.keys.has(k)) same++;
-      all += Math.max(keys.size, r!.keys.size);
+    cand.measures.forEach((ns, i) => {
+      const keys = new Set(ns.map((n) => noteKey(n.ch, n.f)));
+      const real = contents.get(m + i)!.keys;
+      for (const k of keys) if (real.has(k)) same++;
+      all += Math.max(keys.size, real.size);
     });
     const fit = all ? same / all : 0;
-    if (!best || fit > best.fit + 1e-6) best = { m, fit };
+    if (!best || len > best.len || (len === best.len && fit > best.fit + 1e-6)) best = { from: m, len, fit };
+    if (len === want && fit > 1 - 1e-6) break;
   }
-  return best?.m ?? null;
+  return best;
 }
 
 /**
  * はじめの案内の「試してみる」：続きの点線を、その場で出してみせる。
- * 曲の途中に空きがあれば、そこに。全部打ってある曲（デモ曲など）では、当たりやすい 4 小節を空けてから出す
+ * 曲の途中に空きがあれば、そこに。全部打ってある曲（デモ曲など）では、当たりやすい小節（4 つまで）を空けてから出す
  * （空けるのも 1 回の操作なので、元に戻すと戻る）。出せたら小節の範囲を返す
  */
 export function tryCompletion(): { from: number; to: number; cleared: boolean } | null {
   if (!get().enabled) setCompleteSettings({ enabled: true });
+  // 点線を出せない間（再生中など）に、小節だけ空けてしまわないように
+  if (!canShow()) return null;
   const show = (at: number): Ghost | null => {
     cancelAi();
     set({ at, summoned: true, dismissed: false, aiError: null });
@@ -618,14 +657,17 @@ export function tryCompletion(): { from: number; to: number; cleared: boolean } 
     const g = show(gap);
     if (g) return { from: g.from, to: g.from + g.measures.length - 1, cleared: false };
   }
-  const from = bestTrial(doc, Math.max(...contents.keys()));
-  if (from === null) return null;
-  edit(tr('はじめの案内：4 小節を空ける', 'First steps: clear 4 measures'), (d) => {
-    d.chips = d.chips.filter((c) => !(drumChannel(c.ch) && c.m >= from && c.m < from + TRY_LEN));
+  const spot = bestTrial(doc);
+  if (!spot) return null;
+  const { from, len } = spot;
+  edit(tr(`はじめの案内：${len} 小節を空ける`, `First steps: clear ${len} ${pl(len, 'measure')}`), (d) => {
+    d.chips = d.chips.filter((c) => !(drumChannel(c.ch) && c.m >= from && c.m < from + len));
   });
   setCursorBeat(tempoOf(useEditor.getState().doc).beatOf(from, { n: 0, d: 1 }));
   const g = show(from);
-  return g ? { from: g.from, to: g.from + g.measures.length - 1, cleared: true } : null;
+  if (g) return { from: g.from, to: g.from + g.measures.length - 1, cleared: true };
+  undo();
+  return null;
 }
 
 /** 点線を消す（次にチップを足すまで出さない）。消したら true */

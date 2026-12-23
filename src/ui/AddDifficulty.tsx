@@ -6,7 +6,7 @@ import { switchDifficulty } from '../app/fileActions';
 import type { Difficulty } from '../gen/simplify';
 import { SLOTS, slotOf, slotRank, type Slot } from '../gen/targets';
 import { useDevice } from '../store/device';
-import { openPage, useEditor } from '../store/editor';
+import { openPage, toast, useEditor } from '../store/editor';
 import { initGen, selectDiff } from '../store/gen';
 import { confirmDialog, customDialog } from './dialogs';
 import { Icon } from './icons';
@@ -40,6 +40,9 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
   const [from, setFrom] = useState<From>('copy');
   const [busy, setBusy] = useState(false);
   const full = slot === null;
+  // set.def に載っていない譜面を選んだ：足すのではなく、その譜面を載せる
+  const picked = st.rows.find((r) => r.slot === slot);
+  const listing = picked?.unlisted && picked.file ? picked.file : null;
   // AI難易度生成は、開いている譜面より下の難易度だけ
   const aiOk = !!slot && slot !== 'MASTER' && slotRank(slot) > slotRank(cur);
   const how: From = from === 'ai' && !aiOk ? 'copy' : from;
@@ -47,6 +50,11 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
   const btn = tablet ? 't-btn' : 'btn';
   const go = async () => {
     if (!slot) return;
+    if (listing) {
+      done(true);
+      await listChart(listing, slot);
+      return;
+    }
     if (how === 'ai') {
       done(true);
       openPage('ai');
@@ -85,10 +93,10 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
               const used = !!r.file || here;
               return (
                 <div key={r.slot} className="ad-slot-w">
-                  <button type="button" role="radio" aria-checked={slot === r.slot} className={`ad-slot ${cls(r.slot)} ${used ? 'used' : ''} ${slot === r.slot ? 'on' : ''}`} disabled={used} onClick={() => setSlot(r.slot)}>
+                  <button type="button" role="radio" aria-checked={slot === r.slot} className={`ad-slot ${cls(r.slot)} ${used && !r.unlisted ? 'used' : ''} ${slot === r.slot ? 'on' : ''}`} disabled={used && !r.unlisted} onClick={() => setSlot(r.slot)}>
                     <b>{r.slot}</b>
                     {used ? <span className="mono">{r.level != null ? `Lv ${r.level.toFixed(2)}` : (r.file ?? file)}</span> : <span>{tr('空き', 'Free')}</span>}
-                    <small>{here ? tr('いまの譜面', 'This chart') : used ? tr('もうある', 'Already there') : ' '}</small>
+                    <small>{r.unlisted ? tr('set.def に無い', 'Not in set.def') : here ? tr('いまの譜面', 'This chart') : used ? tr('もうある', 'Already there') : ' '}</small>
                   </button>
                   {r.file && !here && (
                     <button type="button" className="ad-slot-x" onClick={() => void removeAndBack(r.file!, r.slot)} aria-label={tr(`${r.slot} を消す…`, `Delete ${r.slot}…`)} title={tr(`${r.slot}（${r.file}）を消す…`, `Delete ${r.slot} (${r.file})…`)}>
@@ -122,7 +130,14 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
           )}
         </section>
         <section>
-          {full ? (
+          {listing ? (
+            <p className="ad-full">
+              {tr(
+                `${slot} の譜面（${listing}）は曲フォルダにありますが、set.def に載っていないので、DTXMania の選曲に出ません。載せると出るようになります。譜面は変わりません。`,
+                `The ${slot} chart (${listing}) is in the song folder but not in set.def, so DTXMania does not show it. List it to make it appear. The chart itself does not change.`,
+              )}
+            </p>
+          ) : full ? (
             <p className="ad-full">{tr('4 つとも埋まっています。使わない難易度をごみ箱のボタンで消すと、空いた所に足せます。', 'All four are taken. Delete one you no longer need with its trash button, then add yours in its place.')}</p>
           ) : (
             <>
@@ -152,7 +167,11 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
       <footer className="ad-foot">
         <span className="lbl ad-files">
           {!full &&
-            (how === 'ai' ? (
+            (listing ? (
+              <>
+                {tr('書く物:', 'Writes:')} <b className="mono">set.def</b>
+              </>
+            ) : how === 'ai' ? (
               tr('この時点では何も書きません', 'Nothing is written yet')
             ) : (
               <>
@@ -169,7 +188,7 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
           </button>
         )}
         <button type="submit" className={`${btn} primary`} disabled={full || busy}>
-          {how === 'ai' ? tr('AI難易度生成を開く', 'Open the AI generator') : slot ? tr(`${slot} を足す`, `Add ${slot}`) : tr('足す', 'Add')}
+          {listing ? tr('set.def に載せる', 'List it in set.def') : how === 'ai' ? tr('AI難易度生成を開く', 'Open the AI generator') : slot ? tr(`${slot} を足す`, `Add ${slot}`) : tr('足す', 'Add')}
         </button>
       </footer>
     </form>
@@ -288,7 +307,11 @@ async function askRemove(file: string, label: string) {
 async function askList(file: string) {
   const st = await readSlots();
   const slot = await customDialog<Slot>((done) => <ListBody st={st} file={file} done={done} />, { className: 'ad-win small' });
-  if (slot) await listInSetDef(file, slot);
+  if (slot) await listChart(file, slot);
+}
+
+async function listChart(file: string, slot: Slot) {
+  if (await listInSetDef(file, slot)) toast(tr(`${slot} として set.def に載せました（${file}）`, `Listed in set.def as ${slot} (${file})`), 'ok');
 }
 
 function ListBody({ st, file, done }: { st: SlotState; file: string; done: (v: Slot | null) => void }) {

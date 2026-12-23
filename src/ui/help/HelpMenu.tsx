@@ -18,7 +18,7 @@ export function helpMenuItems(tablet: boolean): MenuEntry[] {
     { label: tr('説明書を開く ↗', 'Open the manual ↗'), run: () => void window.open(manualUrl(), '_blank', 'noreferrer') },
     { label: tablet ? tr('操作の一覧…', 'Controls…') : tr('キーの一覧…', 'Keyboard shortcuts…'), key: tablet ? undefined : 'F1', run: () => openHelp('keys') },
     { label: tr('はじめの案内を出す', 'Show first steps'), run: restartSteps },
-    { label: tr('デモ曲を開く', 'Open the demo song'), run: () => void openDemoSong() },
+    { label: tr('デモ曲を開く', 'Open the demo song'), run: () => void openDemoSong(true) },
     '-',
     { label: tr(`この版で増えたこと…（v${APP_VERSION}）`, `What's new… (v${APP_VERSION})`), run: () => openHelp('news') },
     { label: tr('不具合・要望を送る…', 'Report a problem or an idea…'), run: () => openHelp('report') },
@@ -65,7 +65,7 @@ export function HelpButton({ look = 'pc' }: { look?: 'pc' | 'tablet' | 'phone' }
             <span className="t">{tablet ? tr('操作の一覧', 'Controls') : tr('キーの一覧', 'Keyboard shortcuts')}</span>
             {!tablet && <span className="k">F1</span>}
           </button>
-          <button role="menuitem" onClick={go(() => void openDemoSong())}>
+          <button role="menuitem" onClick={go(() => void openDemoSong(true))}>
             {Icon.drum(s)}
             <span className="t">{hasDoc ? tr('デモ曲を開く', 'Open the demo song') : tr('デモ曲で試す', 'Try the demo song')}</span>
           </button>

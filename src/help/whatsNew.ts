@@ -5,7 +5,7 @@ import { tr } from '../i18n';
 import { useDevice } from '../store/device';
 
 /** 知らせの行から行ける所 */
-export type NewsGo = 'keys' | 'demo' | 'report' | 'steps';
+export type NewsGo = 'keys' | 'demo' | 'report';
 
 export interface NewsItem {
   text: string;

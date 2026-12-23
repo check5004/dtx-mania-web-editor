@@ -37,6 +37,8 @@ export interface SlotRow {
   level?: number | null;
   /** 開いている譜面 */
   current?: boolean;
+  /** set.def があるのに載っていない（DTXMania に出ない） */
+  unlisted?: boolean;
 }
 
 export interface SlotState {
@@ -92,18 +94,22 @@ const isDrumNote = (ch: number) => drumChannel(ch)?.kind === 'normal';
 export async function readSlots(): Promise<SlotState> {
   const s = get();
   const folder = s.folder;
-  const listed = folder ? parseSetDef((await setDefText(folder)) ?? '').flatMap((b) => b.levels) : [];
+  const setDef = folder ? await setDefText(folder) : null;
+  const listed = parseSetDef(setDef ?? '').flatMap((b) => b.levels);
+  const unlisted = (file: string) => setDef !== null && !listed.some((l) => same(l.file, file));
   // 名前から分からない難易度（「REAL」など）は、set.def の段（L1〜L4）で
   const slotFor = (label: string | undefined, file: string): Slot | null => slotOf(label, file) ?? BY_LEVEL[(listed.find((l) => same(l.file, file))?.index ?? 0) - 1] ?? null;
   const current = slotFor(s.meta.siblings.find((x) => same(x.file, s.meta.fileName))?.label, s.meta.fileName);
   const rows = new Map<Slot, SlotRow>();
-  if (current) rows.set(current, { slot: current, file: s.meta.fileName, level: levelOf(s.doc.fields['DLEVEL'], s.doc.fields['DLVDEC']), current: true });
+  if (current) rows.set(current, { slot: current, file: s.meta.fileName, level: levelOf(s.doc.fields['DLEVEL'], s.doc.fields['DLVDEC']), current: true, unlisted: unlisted(s.meta.fileName) });
   if (folder) {
-    for (const c of await otherCharts(folder, s.meta.fileName)) {
+    // 同じ難易度の譜面が 2 つあれば、set.def に載っている方
+    const others = await otherCharts(folder, s.meta.fileName);
+    for (const c of [...others.filter((x) => !unlisted(x.file.name)), ...others.filter((x) => unlisted(x.file.name))]) {
       const slot = slotFor(c.label, c.file.name);
       if (!slot || rows.has(slot)) continue;
       const d = await readChart(folder, c.file);
-      rows.set(slot, { slot, file: c.file.name, level: d ? levelOf(d.fields['DLEVEL'], d.fields['DLVDEC']) : null });
+      rows.set(slot, { slot, file: c.file.name, level: d ? levelOf(d.fields['DLEVEL'], d.fields['DLVDEC']) : null, unlisted: unlisted(c.file.name) });
     }
   }
   return {
@@ -293,7 +299,7 @@ export async function unlistedCharts(folder: SongFolder): Promise<string[]> {
     .filter((f) => !listed.has(f.toLowerCase()));
 }
 
-/** 開いている譜面を set.def に載せる（「名前を付けて保存」のチェック・タブの右クリック） */
+/** 曲フォルダにある譜面を set.def に載せる（「名前を付けて保存」のチェック・タブの右クリック・足す窓） */
 export async function listInSetDef(file: string, slot: Slot): Promise<boolean> {
   const s = get();
   const folder = s.folder;

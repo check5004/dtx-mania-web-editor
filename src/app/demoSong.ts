@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { getLang, tr } from '../i18n';
 import { readZip, songFoldersOf } from '../fs/zip';
 import type { SongFolder } from '../fs/folder';
-import { toast } from '../store/editor';
+import { dismissToast, toast, updateToast } from '../store/editor';
 import { DEMO_MB, DEMO_NAME, pickWorkFile } from './demoZip';
 import { openNamedSong } from './fileActions';
 
@@ -50,8 +50,38 @@ async function load(): Promise<SongFolder | null> {
   }
 }
 
-/** デモ曲を開く（MASTER から） */
-export async function openDemoSong(): Promise<boolean> {
+/** 読み込みの進み具合を知らせで出す。すぐに読み終わるとき（2 回目からなど）は出さない。返り値で終わり */
+function notice(): () => void {
+  let id: number | null = null;
+  let timer = 0;
+  const text = () => {
+    const n = Math.round((useDemo.getState().progress ?? 1) * 100);
+    return tr(`デモ曲を読み込んでいます… ${n}%`, `Loading the demo song… ${n}%`);
+  };
+  const end = () => {
+    clearTimeout(timer);
+    timer = 0;
+    if (id !== null) dismissToast(id);
+    id = null;
+  };
+  const off = useDemo.subscribe((s) => {
+    if (s.progress === null) end();
+    else if (id !== null) updateToast(id, { text: text() });
+    else if (!timer) timer = window.setTimeout(() => (id = toast(text(), 'info', 600_000)), 400);
+  });
+  return () => {
+    off();
+    end();
+  };
+}
+
+/** デモ曲を開く（MASTER から）。told：進み具合を知らせで出す（ヘルプから開いたとき。ホームのカードは自分で出す） */
+export async function openDemoSong(told = false): Promise<boolean> {
   if (useDemo.getState().progress !== null) return false;
-  return openNamedSong(DEMO_NAME, 'mstr.dtx', load);
+  const end = told ? notice() : null;
+  try {
+    return await openNamedSong(DEMO_NAME, 'mstr.dtx', load);
+  } finally {
+    end?.();
+  }
 }

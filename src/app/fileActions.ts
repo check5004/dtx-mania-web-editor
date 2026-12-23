@@ -54,7 +54,7 @@ import { removeSongFile, songDir, writeSongFile } from '../fs/opfs';
 import { deleteRecent, draftFor, getRecent, listRecent, listRecentSongs, putRecent, recentIdFor, trimRecent, type RecentEntry, type RecentSong } from '../fs/recent';
 import { bumpLocal, localPlace, refreshLocalSongs, setCopying, useLocalSongs } from '../store/localSongs';
 import { NO_FOLDER_PICK, useDevice } from '../store/device';
-import { createDoc, dismissToast, isDirty, openDocument, prepareSounds, switchDocument, toast, undoIfLast, updateToast, useEditor, withSongEnd, type DocMeta, type EditorState, type NewSongInfo } from '../store/editor';
+import { createDoc, dismissToast, isDirty, openDocument, openedDocs, prepareSounds, switchDocument, toast, undoIfLast, updateToast, useEditor, withSongEnd, type DocMeta, type EditorState, type NewSongInfo } from '../store/editor';
 import { glowReflected } from '../store/glow';
 import { prepareForNx } from '../store/nxNames';
 import { planBgmSwap, rememberFullMix } from '../store/fullMix';
@@ -617,8 +617,13 @@ export async function openNamedSong(name: string, chart: string, load: () => Pro
   const folder: SongFolder = { name, files: new Map() };
   const dup = await checkLocalDuplicate(folder);
   if (dup !== 'go') return dup === 'opened';
+  const opened = openedDocs;
+  const doc = get().doc;
   const got = await load();
-  if (!got) return false;
+  // 読んでいる間に、ほかの曲を開いた・作った
+  if (!got || openedDocs !== opened) return false;
+  // 読んでいる間に、開いていた譜面を直した
+  if (get().doc !== doc && !(await confirmDiscard())) return false;
   for (const [k, f] of got.files) folder.files.set(k, f);
   quietKeep.add(folder);
   const f = findFile(folder, chart) ?? dtxFiles(folder)[0];
@@ -1230,10 +1235,11 @@ async function refreshSiblings(folder: SongFolder) {
   return { siblings, fresh: siblings.some((x) => !known.has(x.file.toLowerCase())) };
 }
 
-/** 名前を付けて保存したあと：難易度のタブに出し、選んでいれば set.def に載せる */
-async function afterSaveAs(fileName: string, slot: Slot | null) {
-  if (slot) await listInSetDef(fileName, slot);
-  else await reloadSiblings();
+/** 名前を付けて保存したあと：難易度のタブに出し、選んでいれば set.def に載せる。載せた難易度を返す（載せない・載せられなかったら null） */
+async function afterSaveAs(fileName: string, slot: Slot | null): Promise<Slot | null> {
+  if (slot && (await listInSetDef(fileName, slot))) return slot;
+  await reloadSiblings();
+  return null;
 }
 
 /** 難易度タブを今の曲フォルダに合わせる（難易度を足した・消した・set.def に載せたあと） */
@@ -1674,8 +1680,8 @@ export async function save(opts: { as?: boolean; toFolder?: boolean; chained?: b
       if (side) await writeFile(folder, sidecarName(fileName), side);
       markSidecarSaved();
       markSaved(doc, { meta: { ...get().meta, fileName, recentId: recentIdFor(folder, fileName) } });
-      if (opts.as) await afterSaveAs(fileName, asSlot);
-      toast(`${tr('保存しました: ', 'Saved: ')}${folder.name}/${fileName}${asSlot ? tr(`（${asSlot} として set.def に載せました）`, ` (listed in set.def as ${asSlot})`) : ''}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 4000);
+      const listed = opts.as ? await afterSaveAs(fileName, asSlot) : null;
+      toast(`${tr('保存しました: ', 'Saved: ')}${folder.name}/${fileName}${listed ? tr(`（${listed} として set.def に載せました）`, ` (listed in set.def as ${listed})`) : ''}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 4000);
       void afterSaveFx(folder, fileName, doc, fxPrev, useSidecar.getState().fx);
       // 初めて PC のフォルダに保存したときだけ、DTXMania で遊ぶまでの手順を出す
       if (!opts.chained) void tellPlayGuide({ folder: folder.name, inLibrary: false });

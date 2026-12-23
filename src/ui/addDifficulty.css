@@ -131,6 +131,8 @@
   min-height: 15px;
   font-size: 10.5px;
   color: var(--mute);
+  /* 狭いタイルでは「set.def」と「に無い」の間で折り返す */
+  word-break: keep-all;
 }
 
 .ad-slot:not(:disabled):hover {

@@ -645,6 +645,33 @@ html.phone .hp-news-row > .t-ib {
   line-height: 1.65;
 }
 
+/* 文が長くて GitHub の画面に入らないとき */
+.hp-rep-note.long {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(255, 199, 104, 0.08);
+  color: #ffdb9e;
+}
+
+/* 前に書いた文を出しているとき */
+.hp-rep-old {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin: -4px 0 0;
+}
+
+.hp-rep-old button {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ---- ホームの上のバーの「？ ヘルプ」 ---- */
 
 .hp-menu {

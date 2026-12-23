@@ -39,7 +39,7 @@ export function SectionPopover({ m, x, y, onClose }: { m: number; x: number; y: 
   const color = name.trim() ? sectionColor(name.trim(), colors) : '#8B95A4';
 
   return (
-    <div ref={ref} className="popover" style={{ left: x, top: y, width: 268 }} onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={ref} className="popover sec-pop" style={{ left: x, top: y, width: 268 }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="row" style={{ marginBottom: 8 }}>
         <b>{tr(`小節 ${toMeasure(m)} からのセクション`, `Section from measure ${toMeasure(m)}`)}</b>
         <span className="grow" />
