@@ -31,7 +31,7 @@ export function whatsNew(device = deviceNow()): News[] {
   const all: News[] = [
     {
       v: '0.75.0',
-      date: '2026-12-24',
+      date: '2026-12-23',
       items: [
         { text: tr('デモ曲ですぐに試せる', 'Try it right away with a demo song'), sub: tr('4 つの難易度・ステム入りの曲をホームから開けます', 'Open a song with 4 difficulties and stems from the home screen'), go: 'demo' },
         { text: tr('難易度を「＋」で足せる', 'Add a difficulty with “+”'), sub: tr('空・写し・AI から。DTXMania の選曲にも出ます', 'Start empty, from a copy or with AI. DTXMania lists it too') },
