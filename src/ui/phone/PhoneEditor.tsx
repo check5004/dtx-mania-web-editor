@@ -59,16 +59,28 @@ const PORT = { top: 44, tools: 44, transport: 52, tabs: 50, head: 22, minChart: 
  * 横はレーン 48 のまま打点と波形が入るので初めから出す
  */
 const audioColsMem = { port: false, land: true };
+/** スマホの画面にする前の「原曲の列を出すか」（タブレットの窓を狭めてスマホの画面になった間だけ持つ。広げたら戻す） */
+let audioColsBefore: boolean | null = null;
 
 function useAudioColsByOrientation(portrait: boolean) {
   const key = portrait ? 'port' : 'land';
   useLayoutEffect(() => {
+    if (audioColsBefore === null) audioColsBefore = useAssist.getState().audioCols;
     useAssist.setState({ audioCols: audioColsMem[key] });
     return useAssist.subscribe((s, prev) => {
-      if (s.audioCols !== prev.audioCols) audioColsMem[key] = s.audioCols;
+      // スマホの画面の間に変えた分だけ覚える（スマホの画面をやめて戻した分は覚えない）
+      if (s.audioCols !== prev.audioCols && useDevice.getState().phone) audioColsMem[key] = s.audioCols;
     });
   }, [key]);
 }
+
+// スマホの画面をやめた（iPad の窓を広げた・設定でタブレットにした）ら、タブレットの画面で出していたとおりに戻す
+// （ホームやほかの画面にいる間に広げても戻るよう、譜面の画面の出入りではなく、画面の種類の変わり目で）
+useDevice.subscribe((s, prev) => {
+  if (!prev.phone || s.phone || audioColsBefore === null) return;
+  useAssist.setState({ audioCols: audioColsBefore });
+  audioColsBefore = null;
+});
 
 /** 横で縮めた大きさ（before: 縮める前、set: 縮めた大きさ）と、この横の間にもう決めたか */
 let landZoom: { before: number; set: number } | null = null;

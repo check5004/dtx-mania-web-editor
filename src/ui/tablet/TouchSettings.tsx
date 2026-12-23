@@ -60,9 +60,17 @@ export function TouchSettings() {
           sub={
             d.phoneScreen
               ? tr('自動：スマホならスマホ用、指で使うタブレットならタブレット用の画面にします（この端末はスマホです）', 'Auto: the phone layout on phones, the tablet layout on touch tablets (this is a phone)')
-              : d.touchDevice
-                ? tr('自動：指で使う端末ならタブレット用の画面にします（この端末は指で使う端末です）', 'Auto: use the tablet layout on touch-first devices (this is one)')
-                : tr('自動：指で使う端末ならタブレット用の画面にします（この端末はマウスで使う端末です）', 'Auto: use the tablet layout on touch-first devices (this one uses a mouse)')
+              : d.narrow
+                ? tr(
+                    '自動：指で使う端末ならタブレット用の画面にします。窓の幅が 600 より狭い間（Split View など）は、スマホ用の画面にします（いまは窓が狭いので、スマホ用の画面です）',
+                    'Auto: use the tablet layout on touch-first devices. While the window is narrower than 600 (Split View and so on), the phone layout is used (the window is narrow now, so this is the phone layout)',
+                  )
+                : d.touchDevice
+                  ? tr(
+                      '自動：指で使う端末ならタブレット用の画面にします（この端末は指で使う端末です）。窓の幅が 600 より狭い間（Split View など）は、スマホ用の画面にします',
+                      'Auto: use the tablet layout on touch-first devices (this is one). While the window is narrower than 600 (Split View and so on), the phone layout is used',
+                    )
+                  : tr('自動：指で使う端末ならタブレット用の画面にします（この端末はマウスで使う端末です）', 'Auto: use the tablet layout on touch-first devices (this one uses a mouse)')
           }
         >
           <Seg<UiMode>
@@ -101,6 +109,15 @@ export function TouchSettings() {
                 ]}
                 onChange={(v) => setTouchPrefs({ panelSide: v })}
               />
+            </Row>
+            <Row
+              title={tr('縦でレーンが細くなるときは、右の列を畳む', 'In portrait, fold the right columns when lanes get narrow')}
+              sub={tr(
+                '縦でレーンが指で押し分けにくい細さになる幅（iPad mini など）のとき、譜面の右の BGA・原曲の波形・打点の列を順に畳んで、レーンを広げます。横にすると出ます',
+                'When portrait lanes would get too narrow to tap apart (iPad mini and so on), the BGA, waveform and hits columns right of the chart are folded away in that order to widen the lanes. They come back in landscape',
+              )}
+            >
+              <Switch on={d.foldCols} onChange={(v) => setTouchPrefs({ foldCols: v })} label={tr('右の列を畳む', 'Fold the right columns')} />
             </Row>
           </>
         )}

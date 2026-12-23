@@ -9,10 +9,11 @@ import { grabLoop, placeLoopPoint, type LoopBeats, type LoopGrab, type LoopMark 
 import { copyMeasureInto, measureSignatures, sameMeasures } from '../assist/similar';
 import type { DtxDoc } from '../dtx/model';
 import { bgmSource, tempoOf, wavPath } from './derived';
-import { drumHitsByClass, setDrumSource } from './drums';
+import { drumHitsByClass, setDrumSource, startDrums, useDrums } from './drums';
+import { iosName } from '../platform';
 import type { OnsetRows } from '../ai/phrase';
 import { snapToGrid } from '../edit/ops';
-import { edit, toast, useEditor } from './editor';
+import { dismissToast, edit, toast, useEditor } from './editor';
 import { markAuto } from './provenance';
 
 export type { LoopBeats, LoopMark } from '../assist/loopPoints';
@@ -125,6 +126,29 @@ export interface AnalysisSource {
   name: string;
 }
 let analysisProvider: (() => AnalysisSource | null) | null = null;
+
+// iPad：採譜は自動で始めないので、まだ採譜していない音になったら、始めるボタンを知らせに出す（音ごとに 1 回）
+let offeredDrums: string | null = null;
+let offerToast = 0;
+useDrums.subscribe((d, prev) => {
+  // ほかの所（耳コピのパネル・打点の見出しの小窓）から始めた・別の音になったら、知らせは片付ける
+  if (!d.waiting && prev.waiting && offerToast) {
+    dismissToast(offerToast);
+    offerToast = 0;
+  }
+  if (!d.waiting || prev.waiting || d.key === offeredDrums) return;
+  offeredDrums = d.key;
+  if (useEditor.getState().screen === 'home') return;
+  offerToast = toast(
+    tr(
+      `${iosName('iPad')} では、原曲のドラムの打点の聞き取り（採譜）を自動では始めません（電池と発熱をおさえるため）`,
+      `On ${iosName('iPad')}, detecting drum hits in the original (transcription) doesn't start by itself, to save battery and heat`,
+    ),
+    'info',
+    9000,
+    { label: tr('聞き取る', 'Detect'), run: startDrums },
+  );
+});
 
 export function setAnalysisProvider(fn: (() => AnalysisSource | null) | null) {
   analysisProvider = fn;

@@ -413,10 +413,15 @@ export function LibraryPage() {
                 {all.length === 0 ? tr('標準キットの音を読み込んでいます…', 'Loading the built-in kit sounds…') : tr('条件に合う音がありません。', 'No sounds match.')}
                 {st.samples.length === 0 && (
                   <p className="lbl">
-                    {tr(
-                      '「曲フォルダから取り込む」で、DTXManiaの曲フォルダにある音をライブラリに入れられます。譜面で使われているレーンから楽器を自動で判定します。',
-                      'Use "Import from song folders" to add sounds from DTXMania song folders to the library. Instruments are detected automatically from the lanes the charts use them in.',
-                    )}
+                    {NO_FOLDER_PICK
+                      ? tr(
+                          '「曲のZIPから取り込む」で、DTXMania の曲の ZIP にある音をライブラリに入れられます。譜面で使われているレーンから楽器を自動で判定します。',
+                          'Use "Import from a song ZIP" to add the sounds in a DTXMania song ZIP to the library. Instruments are detected automatically from the lanes the charts use them in.',
+                        )
+                      : tr(
+                          '「曲フォルダから取り込む」で、DTXManiaの曲フォルダにある音をライブラリに入れられます。譜面で使われているレーンから楽器を自動で判定します。',
+                          'Use "Import from song folders" to add sounds from DTXMania song folders to the library. Instruments are detected automatically from the lanes the charts use them in.',
+                        )}
                   </p>
                 )}
               </div>

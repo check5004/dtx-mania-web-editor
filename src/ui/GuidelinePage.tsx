@@ -12,7 +12,7 @@ import { ensureNxPerm, pickNxPlace, rescanNx, setNxView, useNxLib } from '../nxl
 import { canAddLevel } from '../nxlib/view';
 import { taskCostEstimate, useAi, useHasAiKey } from '../store/ai';
 import { openKeyGate } from '../store/aiGuide';
-import { NO_FOLDER_PICK } from '../store/device';
+import { iosName, NO_FOLDER_PICK } from '../store/device';
 import { goBack, toast, useEditor } from '../store/editor';
 import {
   addRow,
@@ -541,10 +541,15 @@ function EmptyCard(p: { nxSupported: boolean; hasPlace: boolean; granted: boolea
       <p className="lbl">
         {p.nxSupported
           ? tr('DTXMania の曲に、物差しに使える譜面がまだありません。', 'Your DTXMania songs have no charts the ruler can use yet.')
-          : tr(
-              'このブラウザでは DTXMania のフォルダを覚えられないので、曲のフォルダ（iPad は曲の ZIP）から足してください。PC の Chrome・Edge なら、DTXMania の曲から自動で作ります。',
-              "This browser can't remember the DTXMania folder, so add songs from a song folder (a song ZIP on iPad). In Chrome or Edge on a PC, the ruler is built from your DTXMania songs automatically.",
-            )}
+          : NO_FOLDER_PICK
+            ? tr(
+                `${iosName('iPad')} では DTXMania のフォルダを選べないので、曲の ZIP から足してください。PC の Chrome・Edge なら、DTXMania の曲から自動で作ります。`,
+                `The DTXMania folder can't be chosen on ${iosName('iPad')}, so add songs from a song ZIP. In Chrome or Edge on a PC, the ruler is built from your DTXMania songs automatically.`,
+              )
+            : tr(
+                'このブラウザでは DTXMania のフォルダを覚えられないので、曲のフォルダから足してください。PC の Chrome・Edge なら、DTXMania の曲から自動で作ります。',
+                "This browser can't remember the DTXMania folder, so add songs from a song folder. In Chrome or Edge on a PC, the ruler is built from your DTXMania songs automatically.",
+              )}
       </p>
       <button className="btn primary" onClick={p.onAdd}>
         {NO_FOLDER_PICK ? tr('曲の ZIP から足す…', 'Add from a song ZIP…') : tr('曲のフォルダから足す…', 'Add from a song folder…')}

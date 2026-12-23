@@ -92,7 +92,7 @@ JavaScript の機能は `tsconfig.json` の `lib`（ES2023 = Safari 16.4 以降�
 
 ## 5. 画面での案内と確かめ方
 
-- ホーム（PC・タブレット）の上に、Safari かホーム画面のアプリのときだけ「まだ実機で確かめていません。うまく動かないときは Chrome を」の案内を出す（`src/ui/SafariNotice.tsx`、閉じたら出さない）。
+- ホームに、Safari かホーム画面のアプリのときだけ「まだ実機で確かめていません。うまく動かないときは Chrome を」の案内を出す（`src/ui/SafariNotice.tsx`、閉じたら出さない）。PC はホームの上の 1 枚、タブレットは「iPad で使うとき」の 1 枚の中（`src/ui/tablet/HomeGuide.tsx`。ホーム画面に追加・ZIP・パッドの話と一緒に、✕ 1 つで閉じる）。
 - 設定の「音の出力」（`src/ui/AudioCheck.tsx`）: 出力の様子・テスト音・出力の作り直し・読める音の形式。iPad で音が出ないと言われたら、ここの様子を送ってもらう。
 - 実機が無いときの確かめ方:
   1. `npx vitest run src/audio/engineSafari.test.ts src/platform.test.ts src/safariRules.test.ts`

@@ -20,6 +20,7 @@ import { setLevelText } from '../store/check';
 import { applyKitToChips, kitChoices, kitFile, setKit, useKit } from '../store/kit';
 import { useLibrary } from '../store/library';
 import { useSidecar } from '../store/sidecar';
+import { useDevice } from '../store/device';
 import { canRecut, openRecut } from '../store/cut';
 import { AuditionButton, AuditionProgress } from './Audition';
 import { SpecialKitSection } from './SpecialUi';
@@ -80,6 +81,8 @@ function followKit(ch: number) {
 }
 
 function KitTab() {
+  // 指で使う画面（iPad・スマホ）。下の「HHオープンなどの置き方」を指の言い方にする
+  const touchUi = useDevice((d) => d.tablet);
   const fields = useEditor((s) => s.doc.fields);
   const laneWav = useEditor((s) => s.laneWav);
   const folder = useEditor((s) => s.folder);
@@ -241,7 +244,13 @@ function KitTab() {
         );
       })}
       <p className="lbl" style={{ margin: 0 }}>
-        {isJa() ? (
+        {touchUi ? (
+          // 指で使う画面（iPad・スマホ）：Shift+クリックの代わりに、長押しのメニューでの置き方を言う
+          tr(
+            'HHオープン・左バスドラム・リム（クロススティック）は、レーンの空いた所を長押しして出るメニューの「HHオープンを置く」などで置きます（＊の行の音）。置いたチップを長押しして切り替えることもできます。リムは DTXMania ではスネアのチップで、音だけが違います。',
+            'To place HH open, the left bass drum or a rim (cross-stick), long-press an empty spot in the lane and pick its "Place …" item in the menu (the sounds in the * rows). You can also long-press a placed chip to switch it. In DTXMania a rim is a snare chip with a different sound.',
+          )
+        ) : isJa() ? (
           <>
             <kbd>Shift</kbd>+クリックで、HH は HHオープン、LP は左バスドラム、SD はリム（クロススティック）を置きます（＊の行の音）。リムは DTXMania ではスネアのチップで、音だけが違います。
           </>
@@ -750,6 +759,7 @@ function BgaTab() {
   const st = useBga();
   // 幅が足りなくて BGA の列を隠しているか（パネルの幅・ベロシティの編集で変わるので、譜面の幅が変わるたびに見る）
   const folded = useBgaFolded();
+  const touchUi = useDevice((d) => d.tablet);
   useThumbs((s) => s.ver);
   const mats = materials(doc);
   const bmps = mats.filter((m) => m.kind === 'bmp');
@@ -812,10 +822,15 @@ function BgaTab() {
       </div>
       {folded && (
         <p className="lbl" style={{ margin: '0 0 6px', lineHeight: 1.6 }}>
-          {tr(
-            '譜面の幅が足りないので、原曲の打点・波形に重ならないよう BGA の列を隠しています。パネルを閉じるか、「出す」で原曲の波形の右側に重ねて出せます。',
-            "The chart is too narrow, so the BGA columns are hidden to keep them off the original audio's hits and waveform. Close a panel, or choose Show to draw them over the right side of the waveform.",
-          )}
+          {touchUi
+            ? tr(
+                '縦の画面ではレーンが細くなるので、BGA の列を畳んでレーンを広げています。横にするか、「出す」にすると出ます。',
+                'In portrait the lanes get narrow, so the BGA columns are folded away to widen them. Turn to landscape or choose Show to bring them back.',
+              )
+            : tr(
+                '譜面の幅が足りないので、原曲の打点・波形に重ならないよう BGA の列を隠しています。パネルを閉じるか、「出す」で原曲の波形の右側に重ねて出せます。',
+                "The chart is too narrow, so the BGA columns are hidden to keep them off the original audio's hits and waveform. Close a panel, or choose Show to draw them over the right side of the waveform.",
+              )}
         </p>
       )}
       <label className="row lbl" style={{ gap: 6, marginBottom: 6 }}>
@@ -823,10 +838,15 @@ function BgaTab() {
         {tr('列を広げて画像のサムネイルを出す', 'Widen the columns to show image thumbnails')}
       </label>
       <p className="lbl" style={{ margin: '0 0 10px', lineHeight: 1.6 }}>
-        {tr(
-          '下の一覧で素材を選び、譜面の BGA 列をクリックすると置けます。ダブルクリックで消す、ドラッグで動かす、右クリックでメニューはドラムと同じです。',
-          'Pick an asset in the list below, then click a BGA column in the chart to place it. Double-click to delete, drag to move and right-click for a menu, just like drums.',
-        )}
+        {touchUi
+          ? tr(
+              '下の一覧で素材を選び、譜面の BGA 列をタップすると置けます。ダブルタップで消す、長押しのままなぞって動かす、長押しでメニューはドラムと同じです。',
+              'Pick an asset in the list below, then tap a BGA column in the chart to place it. Double-tap to delete, long-press and drag to move, and long-press for a menu, just like drums.',
+            )
+          : tr(
+              '下の一覧で素材を選び、譜面の BGA 列をクリックすると置けます。ダブルクリックで消す、ドラッグで動かす、右クリックでメニューはドラムと同じです。',
+              'Pick an asset in the list below, then click a BGA column in the chart to place it. Double-click to delete, drag to move and right-click for a menu, just like drums.',
+            )}
       </p>
 
       <div className="section-title">

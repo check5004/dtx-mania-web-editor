@@ -25,6 +25,12 @@ function nudge(dBeat: -1 | 0 | 1, dLane: -1 | 0 | 1) {
   if (!ok) toast(dLane ? tr('これ以上レーンを動かせません', "Can't move the lanes any further") : tr('これ以上動かせません', "Can't move any further"), 'info', 1800);
 }
 
+/** 選んだチップをコピーして、数と貼り付け方を知らせる（選択バーと長押しのメニューで同じ文） */
+export function copyAndTell() {
+  const n = copySelection();
+  toast(tr(`${n}個をコピーしました（貼り付けは ▶ の所・長押しメニュー）`, `Copied ${n} (paste at ▶ or from the long-press menu)`), 'ok', 2500);
+}
+
 export function SelectionBar() {
   const sel = useEditor((s) => s.selection);
   const clip = useEditor((s) => s.clipboard.length);
@@ -56,7 +62,7 @@ export function SelectionBar() {
       <div className="t-selbar-grp" ref={velRef}>
         <BarBtn icon={Icon.bars(18)} label={tr('ベロシティ', 'Velocity')} onClick={openVel} />
         <BarBtn icon={Icon.flam(18)} label={tr('フラム', 'Flam')} onClick={() => toggleFlamSelection()} title={tr('フラムにする・1打に戻す（Alt+F）', 'Make a flam / back to one note (Alt+F)')} />
-        <BarBtn icon={Icon.copy(18)} label={tr('コピー', 'Copy')} onClick={() => toast(tr(`${copySelection()}個をコピーしました（貼り付けは ▶ の所・長押しメニュー）`, `Copied ${n} (paste at ▶ or from the long-press menu)`), 'ok', 2500)} />
+        <BarBtn icon={Icon.copy(18)} label={tr('コピー', 'Copy')} onClick={copyAndTell} />
         <BarBtn icon={Icon.cut(18)} label={tr('切り取り', 'Cut')} onClick={() => cutSelection()} />
         <BarBtn icon={Icon.trash(18)} label={tr('削除', 'Delete')} danger onClick={del} />
       </div>

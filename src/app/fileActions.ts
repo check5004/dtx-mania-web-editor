@@ -53,7 +53,7 @@ import {
 import { songDir, writeSongFile } from '../fs/opfs';
 import { deleteRecent, draftFor, getRecent, listRecent, listRecentSongs, putRecent, recentIdFor, trimRecent, type RecentEntry, type RecentSong } from '../fs/recent';
 import { bumpLocal, localPlace, refreshLocalSongs, setCopying, useLocalSongs } from '../store/localSongs';
-import { useDevice } from '../store/device';
+import { NO_FOLDER_PICK, useDevice } from '../store/device';
 import { createDoc, dismissToast, isDirty, openDocument, prepareSounds, switchDocument, toast, undoIfLast, updateToast, useEditor, withSongEnd, type DocMeta, type EditorState, type NewSongInfo } from '../store/editor';
 import { glowReflected } from '../store/glow';
 import { prepareForNx } from '../store/nxNames';
@@ -255,7 +255,15 @@ async function openDtxFile(
     markSidecarUnsaved(side.unsaved);
     warnLibraryFolder(folder);
   }
-  if (useRecent) toast(tr('前回の自動保存から続きを開きました（まだ曲フォルダには保存されていません）', "Opened from your last autosave (not saved to the song folder yet)"), 'warn', 6000);
+  // フォルダを選べない端末（iPad・iPhone）は、曲フォルダと言わない（曲は本体に置いている）
+  if (useRecent)
+    toast(
+      NO_FOLDER_PICK
+        ? tr('前回の自動保存から続きを開きました（まだ保存していません）', "Opened from your last autosave (not saved yet)")
+        : tr('前回の自動保存から続きを開きました（まだ曲フォルダには保存されていません）', "Opened from your last autosave (not saved to the song folder yet)"),
+      'warn',
+      6000,
+    );
 }
 
 export { recentIdFor };
@@ -798,7 +806,14 @@ export async function openDroppedFiles(files: File[]) {
   if (dtx) {
     const folder = folderFromFiles(files, dtx.name.replace(/\.dtx$/i, ''));
     await openDtxFile(folder, folder.files.get(dtx.name.toLowerCase())!);
-    if (files.length === 1) toast(tr('DTXだけを開きました。音を鳴らすには曲フォルダごと開いてください', 'Opened only the DTX file. Open the whole song folder to hear the sounds'), 'info', 6000);
+    if (files.length === 1)
+      toast(
+        NO_FOLDER_PICK
+          ? tr('DTXだけを開きました。音を鳴らすには、曲の ZIP を開くか、DTX と音のファイルをまとめて選んでください', 'Opened only the DTX file. To hear the sounds, open the song ZIP or select the DTX and sound files together')
+          : tr('DTXだけを開きました。音を鳴らすには曲フォルダごと開いてください', 'Opened only the DTX file. Open the whole song folder to hear the sounds'),
+        'info',
+        6000,
+      );
     return;
   }
   const audio = files.filter((f) => /\.(ogg|wav|mp3|m4a|flac|opus)$/i.test(f.name));
@@ -1954,6 +1969,7 @@ function autosaveEntry(s: EditorState): RecentEntry {
     bpm: f['BPM'] ?? '',
     level: f['DLEVEL'] ?? '',
     fileName: s.meta.fileName,
+    label: s.meta.siblings.find((x) => x.file.toLowerCase() === s.meta.fileName.toLowerCase())?.label,
     folderName: s.folder?.name ?? '',
     dir: isDiskFolder(s.folder) ? s.folder.dir : undefined,
     local: s.folder?.local,
@@ -2093,7 +2109,14 @@ async function openRecentEntry(e: RecentEntry) {
   openDocument(parsed.doc, { ...newMeta(e.fileName, null), ...(e.local ? {} : { recentId: e.id }), warnings: parsed.warnings, hasRandom: parsed.hasRandom }, null, { dirty: !e.saved || !!e.local });
   await loadSidecarFor(null, e.fileName, e.sidecar);
   if (e.local) toastLocalMissing();
-  else toast(tr('自動保存した譜面だけを開きました。音を鳴らすには曲フォルダを開いてください', 'Opened only the autosaved chart. Open the song folder to hear the sounds'), 'info', 6000);
+  else
+    toast(
+      NO_FOLDER_PICK
+        ? tr('自動保存した譜面だけを開きました。音を鳴らすには曲の ZIP を開いてください', 'Opened only the autosaved chart. Open the song ZIP to hear the sounds')
+        : tr('自動保存した譜面だけを開きました。音を鳴らすには曲フォルダを開いてください', 'Opened only the autosaved chart. Open the song folder to hear the sounds'),
+      'info',
+      6000,
+    );
 }
 
 // ---- ZIP（iPad：フォルダを選べない・書けない） ------------------------------------------
