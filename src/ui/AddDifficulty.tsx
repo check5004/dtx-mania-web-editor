@@ -76,74 +76,78 @@ function AddBody({ st, done }: { st: SlotState; done: (v: true | null) => void }
           {Icon.close(tablet ? 20 : 16)}
         </button>
       </header>
-      <div className="ad-body scroll">
-        <h3>{tr('どの難易度を', 'Which difficulty')}</h3>
-        <div className="ad-slots" role="radiogroup" aria-label={tr('どの難易度を', 'Which difficulty')}>
-          {st.rows.map((r) => {
-            const here = r.current || (!st.current && r.slot === cur);
-            const used = !!r.file || here;
-            return (
-              <div key={r.slot} className="ad-slot-w">
-                <button type="button" role="radio" aria-checked={slot === r.slot} className={`ad-slot ${cls(r.slot)} ${used ? 'used' : ''} ${slot === r.slot ? 'on' : ''}`} disabled={used} onClick={() => setSlot(r.slot)}>
-                  <b>{r.slot}</b>
-                  {used ? <span className="mono">{r.level != null ? `Lv ${r.level.toFixed(2)}` : (r.file ?? file)}</span> : <span>{tr('空き', 'Free')}</span>}
-                  <small>{here ? tr('いまの譜面', 'This chart') : used ? tr('もうある', 'Already there') : ' '}</small>
-                </button>
-                {r.file && !here && (
-                  <button type="button" className="ad-slot-x" onClick={() => void removeAndBack(r.file!, r.slot)} aria-label={tr(`${r.slot} を消す…`, `Delete ${r.slot}…`)} title={tr(`${r.slot}（${r.file}）を消す…`, `Delete ${r.slot} (${r.file})…`)}>
-                    {Icon.trash(tablet ? 17 : 14)}
+      <div className="ad-body ad-two scroll">
+        <section>
+          <h3>{tr('どの難易度を', 'Which difficulty')}</h3>
+          <div className="ad-slots" role="radiogroup" aria-label={tr('どの難易度を', 'Which difficulty')}>
+            {st.rows.map((r) => {
+              const here = r.current || (!st.current && r.slot === cur);
+              const used = !!r.file || here;
+              return (
+                <div key={r.slot} className="ad-slot-w">
+                  <button type="button" role="radio" aria-checked={slot === r.slot} className={`ad-slot ${cls(r.slot)} ${used ? 'used' : ''} ${slot === r.slot ? 'on' : ''}`} disabled={used} onClick={() => setSlot(r.slot)}>
+                    <b>{r.slot}</b>
+                    {used ? <span className="mono">{r.level != null ? `Lv ${r.level.toFixed(2)}` : (r.file ?? file)}</span> : <span>{tr('空き', 'Free')}</span>}
+                    <small>{here ? tr('いまの譜面', 'This chart') : used ? tr('もうある', 'Already there') : ' '}</small>
                   </button>
-                )}
+                  {r.file && !here && (
+                    <button type="button" className="ad-slot-x" onClick={() => void removeAndBack(r.file!, r.slot)} aria-label={tr(`${r.slot} を消す…`, `Delete ${r.slot}…`)} title={tr(`${r.slot}（${r.file}）を消す…`, `Delete ${r.slot} (${r.file})…`)}>
+                      {Icon.trash(tablet ? 17 : 14)}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {!st.current && (
+            <label className="ad-cur lbl">
+              {tr(`いまの譜面（${file}）は`, `This chart (${file}) is listed as`)}
+              <select
+                className="field"
+                value={cur}
+                onChange={(e) => {
+                  const v = e.target.value as Slot;
+                  setCur(v);
+                  setSlot(firstFree(st.rows, v));
+                }}
+              >
+                {UP.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {tr('として一緒に載せます', '')}
+            </label>
+          )}
+        </section>
+        <section>
+          {full ? (
+            <p className="ad-full">{tr('4 つとも埋まっています。使わない難易度をごみ箱のボタンで消すと、空いた所に足せます。', 'All four are taken. Delete one you no longer need with its trash button, then add yours in its place.')}</p>
+          ) : (
+            <>
+              <h3>{tr('どこから始める', 'Start from')}</h3>
+              <div className="ad-from" role="radiogroup" aria-label={tr('どこから始める', 'Start from')}>
+                <Pick on={how === 'copy'} pick={() => setFrom('copy')} icon={Icon.copy(tablet ? 20 : 17)} title={tr(`${curName} の写し`, `A copy of ${curName}`)} sub={
+                    slot && slotRank(slot) < slotRank(cur)
+                      ? tr(`${st.notes} 個のチップをそのまま。足して作るときに`, `All ${st.notes} chips as they are, to build on`)
+                      : tr(`${st.notes} 個のチップをそのまま。減らして作るときに`, `All ${st.notes} chips as they are, to thin out`)
+                  }
+                />
+                <Pick on={how === 'empty'} pick={() => setFrom('empty')} icon={Icon.file(tablet ? 20 : 17)} title={tr('空の譜面', 'An empty chart')} sub={tr('ドラムのチップだけ空に。テンポ・拍子・原曲・ステムはそのまま', 'No drum chips. Tempo, meters, audio and stems stay')} />
+                <Pick
+                  on={how === 'ai'}
+                  pick={() => setFrom('ai')}
+                  off={!aiOk}
+                  icon={Icon.sparkle(tablet ? 20 : 17)}
+                  amber
+                  title={tr('AI難易度生成で作る', 'Make it with AI')}
+                  sub={aiOk ? tr('やさしくした案を作り、聴き比べてから入れます', 'Drafts an easier version to compare before adding') : tr('いまの譜面より下の難易度のときに使えます', 'For difficulties below this chart')}
+                />
               </div>
-            );
-          })}
-        </div>
-        {!st.current && (
-          <label className="ad-cur lbl">
-            {tr(`いまの譜面（${file}）は`, `This chart (${file}) is listed as`)}
-            <select
-              className="field"
-              value={cur}
-              onChange={(e) => {
-                const v = e.target.value as Slot;
-                setCur(v);
-                setSlot(firstFree(st.rows, v));
-              }}
-            >
-              {UP.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            {tr('として一緒に載せます', '')}
-          </label>
-        )}
-        {full ? (
-          <p className="ad-full">{tr('4 つとも埋まっています。使わない難易度をごみ箱のボタンで消すと、空いた所に足せます。', 'All four are taken. Delete one you no longer need with its trash button, then add yours in its place.')}</p>
-        ) : (
-          <>
-            <h3>{tr('どこから始める', 'Start from')}</h3>
-            <div className="ad-from" role="radiogroup" aria-label={tr('どこから始める', 'Start from')}>
-              <Pick on={how === 'copy'} pick={() => setFrom('copy')} icon={Icon.copy(tablet ? 20 : 17)} title={tr(`${curName} の写し`, `A copy of ${curName}`)} sub={
-                  slot && slotRank(slot) < slotRank(cur)
-                    ? tr(`${st.notes} 個のチップをそのまま。足して作るときに`, `All ${st.notes} chips as they are, to build on`)
-                    : tr(`${st.notes} 個のチップをそのまま。減らして作るときに`, `All ${st.notes} chips as they are, to thin out`)
-                }
-              />
-              <Pick on={how === 'empty'} pick={() => setFrom('empty')} icon={Icon.file(tablet ? 20 : 17)} title={tr('空の譜面', 'An empty chart')} sub={tr('ドラムのチップだけ空に。テンポ・拍子・原曲・ステムはそのまま', 'No drum chips. Tempo, meters, audio and stems stay')} />
-              <Pick
-                on={how === 'ai'}
-                pick={() => setFrom('ai')}
-                off={!aiOk}
-                icon={Icon.sparkle(tablet ? 20 : 17)}
-                amber
-                title={tr('AI難易度生成で作る', 'Make it with AI')}
-                sub={aiOk ? tr('やさしくした案を作り、聴き比べてから入れます', 'Drafts an easier version to compare before adding') : tr('いまの譜面より下の難易度のときに使えます', 'For difficulties below this chart')}
-              />
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </section>
       </div>
       <footer className="ad-foot">
         <span className="lbl ad-files">
