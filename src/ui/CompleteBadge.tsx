@@ -6,6 +6,7 @@ import { toMeasure } from '../dtx/base36';
 import { taskCostEstimate, useAi, useHasAiKey } from '../store/ai';
 import { useAssist } from '../store/assist';
 import { acceptGhost, askAi, dismissGhost, ghostBadge, sourceLabel, stepGhost, useComplete } from '../store/complete';
+import { useDevice } from '../store/device';
 import { useEditor } from '../store/editor';
 import { usePhrase } from '../store/phrase';
 import { useVel } from '../store/velocity';
@@ -50,6 +51,8 @@ export function CompleteBadge({ anchor, sized }: { anchor: (from: number, len: n
   useVel((s) => s.mode);
   useAssist((s) => s.data);
   const inputMode = useAssist((s) => s.inputMode);
+  // 指で使う画面（iPad など）は、ボタンにキーの名前（Tab）を出さない
+  const touchUi = useDevice((d) => d.tablet);
   const hasKey = useHasAiKey();
   const model = useAi((s) => modelLabel(s.tasks.phrase.model, s.models));
   const cost = useAi(() => taskCostEstimate('phrase'));
@@ -133,7 +136,7 @@ export function CompleteBadge({ anchor, sized }: { anchor: (from: number, len: n
     <div className="tab-ghost" style={style} onPointerDown={stop}>
       <div className="tg-row">
         <button className="tg-accept" onClick={() => acceptGhost()} title={tr('点線の小節をまとめて入れます（Tab）。Ctrl+Z で戻せます', 'Insert the dashed measures (Tab). Undo with Ctrl+Z')}>
-          <kbd>Tab</kbd>
+          {touchUi ? Icon.check(13) : <kbd>Tab</kbd>}
           {arrow}
           {tr('小節', 'Insert measure')} <span className="mono">{range}</span>
           {tr(' を入れる', '')}

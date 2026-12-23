@@ -62,6 +62,7 @@ import { sectionAt, sectionColor, useSidecar } from '../store/sidecar';
 import { applyVel, nudgeSelection, useVel, weakVel } from '../store/velocity';
 import { addPoint, cancelLive, chipFx, chipValueAt, finishLive, fxSide, movePointLive, pointBeatOf, selectPoint, shapeName, sideBeats, specTypes, typeName, useFx, valueText } from '../store/fx';
 import { FX_COLORS, PITCH_RANGE, isFilter, pitchX, sortPoints, valueAt, xPitch, type FxCurve, type FxSide, type FxType } from '../fx/model';
+import { inFirstSteps } from '../store/firstSteps';
 import { flamModHeld, flamOptions, flamRoles, placeFlam, useFlam, wantFlam } from '../store/flam';
 import { flamSpot } from '../edit/flam';
 import { keyLabel, laneAt, shiftLane, slotOf, useInputSettings } from '../input/settings';
@@ -74,9 +75,9 @@ import { noteId, noteRim, type ProposedNote } from '../edit/merge';
 import { rimWavs } from '../dtx/rim';
 import { GenBadge } from './GenBadge';
 import { gotoNextIssue, issuesOf, useCheck, type Issue } from '../store/check';
-import { bgaChipLabel, bgaVisible, materials, placeBga, setBgaFits, useBga } from '../store/bga';
+import { bgaChipLabel, bgaVisible, hasBga, materials, placeBga, setBgaFits, useBga } from '../store/bga';
 import { thumb, useThumbs } from './thumbs';
-import { drumHitsByClass, drumStatusText, readyDrums, useDrums } from '../store/drums';
+import { drumHitsByClass, drumStatusText, readyDrums, startDrums, useDrums } from '../store/drums';
 import { DRUM_CLASSES, CLASS_LABEL, type DrumClass } from '../bench/classes';
 import { ADTOF } from '../transcribe/model';
 import type { OffsetReport } from '../assist/offsetCheck';
@@ -166,20 +167,108 @@ export const PHONE_GEO = {
 /** タブレット版の小節番号のボタンの高さ（小節線から上） */
 const MEASURE_BTN_H = 44;
 
+/** タブレットで、指で押し分けやすいレーンの幅。縦でこれを切るときは、右の列を畳んでレーンに回す */
+export const TABLET_LANE_MIN = 44;
+
 /**
- * 列の幅を決め直す（画面の幅・タブレットか・原曲の列・ベロシティのレーン・BGA の列で変わる）。変えたら true
+ * タブレットの縦で、レーンを広げるために畳んでいる右の列。
+ * wave: 原曲の波形（スペクトル）の列、hits: 原曲の打点の列も、bga: BGA の列（自動のとき。store/bga の bgaVisible）。
+ * tight: 畳まなければレーンが TABLET_LANE_MIN を切る（設定で畳まないようにしているときも true。画面の案内に使う）
  */
-/** タブレットで譜面の幅が w のときのレーンの幅（applyGeo と同じ計算。パネルを重ねるかどうかを決めるのに使う） */
+export interface ColsFold {
+  wave: boolean;
+  hits: boolean;
+  bga: boolean;
+  tight: boolean;
+}
+export const useColsFold = create<ColsFold>(() => ({ wave: false, hits: false, bga: false, tight: false }));
+function setColsFold(f: ColsFold) {
+  const c = useColsFold.getState();
+  if (c.wave === f.wave && c.hits === f.hits && c.bga === f.bga && c.tight === f.tight) return;
+  useColsFold.setState(f);
+  if (f.wave || f.bga) tellFoldOnce();
+}
+/**
+ * はじめて列を畳んだときに、1 度だけ知らせる（列がどこへ行ったか・出し方。前の版では縦でも出ていたので）。
+ * 曲を開いたときのほかの知らせに重ねないよう、出ている知らせが消えてから出す。はじめの案内の途中も、終わるか閉じるまで待つ
+ */
+const FOLD_TOLD_KEY = 'dtxe.foldCols.told';
+let foldTellTimer = 0;
+function foldTold(): boolean {
+  try {
+    return !!localStorage.getItem(FOLD_TOLD_KEY);
+  } catch {
+    return true;
+  }
+}
+function tellFoldOnce() {
+  if (foldTellTimer || foldTold()) return;
+  const tell = () => {
+    foldTellTimer = 0;
+    const f = useColsFold.getState();
+    // 待っている間に畳むのをやめた（横にした・設定を変えた・譜面を閉じた）
+    if (!(f.wave || f.bga) || !chartWrap || foldTold()) return;
+    if (useEditor.getState().toasts.length || inFirstSteps()) {
+      foldTellTimer = window.setTimeout(tell, 2500);
+      return;
+    }
+    showFoldToast(f);
+  };
+  foldTellTimer = window.setTimeout(tell, 1500);
+}
+function showFoldToast(f: ColsFold) {
+  try {
+    localStorage.setItem(FOLD_TOLD_KEY, '1');
+  } catch {
+    return;
+  }
+  const text = f.hits
+    ? tr('縦の画面ではレーンを広げるため、原曲の打点と波形の列を畳んでいます。横にすると出ます', 'In portrait, the hits and waveform columns are folded away to widen the lanes. Turn to landscape to see them')
+    : f.wave
+      ? tr('縦の画面ではレーンを広げるため、原曲の波形の列を畳んでいます。横にすると出ます', 'In portrait, the waveform column is folded away to widen the lanes. Turn to landscape to see it')
+      : tr('縦の画面ではレーンを広げるため、BGA の列を畳んでいます。横にすると出ます', 'In portrait, the BGA columns are folded away to widen the lanes. Turn to landscape to see them');
+  toast(text, 'info', 9000, {
+    label: tr('畳まずに出す', 'Show anyway'),
+    run: () => setTouchPrefs({ foldCols: false }),
+  });
+}
+/** いま打点の列まで畳んでいるか（原曲の列を出す設定でも、列は無い） */
+let foldHits = false;
+/** 原曲の列（打点・波形）を譜面に出しているか。タブレットの縦で打点の列まで畳んでいるときは出していない */
+const audioColsShown = () => useAssist.getState().audioCols && !foldHits;
+
+/**
+ * タブレットで譜面の幅が w のときのレーンの幅（右の列を畳まないときの applyGeo と同じ計算。横でパネルを重ねるかどうかを決めるのに使う。
+ * 縦で列を畳んでいても変わらないよう、BGA の列は「出したいか」で数える）
+ */
 export function tabletLaneW(w: number): number {
   const a = useAssist.getState();
   const v = useVel.getState();
-  const bga = bgaVisible() ? bgaW() + 6 : 0;
+  const bga = bgaOn(useEditor.getState().doc) ? bgaW() + 6 : 0;
   const velW = v.mode ? DESK_GEO.velGap + v.lanes.length * DESK_GEO.velW : 0;
-  const audio = a.audioCols ? 4 + 40 + 4 + 38 : 0;
+  const audio = a.audioCols ? TABLET_AUDIO_W : 0;
   const n = specialColumns(useEditor.getState().doc).length;
+  return tabletLaneFor(w, audio, velW, bga, n);
+}
+
+/** タブレットの原曲の列の幅：打点（40）と波形（いちばん細くて 38）と間、打点だけ */
+const TABLET_AUDIO_W = 4 + 40 + 4 + 38;
+const TABLET_HITS_W = 4 + 40;
+
+/** タブレットで譜面の幅が w のとき、右の列（原曲 audio・ベロシティ velW・BGA bga）を引いた残りを分けたレーンの幅（n: 特殊ノーツの列の数） */
+function tabletLaneFor(w: number, audio: number, velW: number, bga: number, n: number): number {
   return Math.floor((w - 54 - 6 - 98 - audio - velW - bga - (n ? 4 : 0)) / (10 + n));
 }
 
+/** BGA の列を出したいか（畳むかどうかを決める前）：「出す」に決めたか、自動で BGA のある曲 */
+function bgaOn(doc: DtxDoc): boolean {
+  const c = useBga.getState().column;
+  return c === 'show' || (c === 'auto' && hasBga(doc));
+}
+
+/**
+ * 列の幅を決め直す（画面の幅・タブレットか・原曲の列・ベロシティのレーン・BGA の列で変わる）。変えたら true
+ */
 function applyGeo(w: number): boolean {
   const dev = useDevice.getState();
   const tablet = dev.tablet;
@@ -193,11 +282,25 @@ function applyGeo(w: number): boolean {
   const n = sp.length;
   // PC：BGA の列が原曲の列に重ならずに入るか（決めていなければ、入らないときは隠す。store/bga の bgaVisible）
   if (!tablet && !phone) setBgaFits(deskCoreW(n, a.audioCols) + BGA_GAP + bgaW() + deskVelW(v) <= w - DESK_GEO.miniW - 16);
-  const bga = bgaVisible() ? bgaW() + 6 : 0;
   const fx = tablet && useFx.getState().open;
-  const key = `${tablet}|${phone}|${land}|${w}|${a.audioCols}|${v.mode ? v.lanes.length : 0}|${bga}|${fx}|${specialLayout(doc).key}|${sp.map((k) => k.id + k.dest + k.color + k.code).join(',')}`;
+  // タブレットの縦：右の列を出すとレーンが 44 を切るなら、BGA の列（自動のとき）→ 波形の列 → 打点の列 の順に畳んでレーンに回す
+  const foldable = tablet && !phone && dev.portrait && !fx;
+  const tLane = (audio: number, bgaCol: number) => tabletLaneFor(w, audio, v.mode ? DESK_GEO.velGap + v.lanes.length * DESK_GEO.velW : 0, bgaCol, n);
+  const audioAll = a.audioCols ? TABLET_AUDIO_W : 0;
+  const tight = foldable && tLane(audioAll, bgaOn(doc) ? bgaW() + 6 : 0) < TABLET_LANE_MIN;
+  if (tablet && !phone) setBgaFits(!(tight && dev.foldCols));
+  const bga = bgaVisible() ? bgaW() + 6 : 0;
+  let foldWave = false;
+  let foldAll = false;
+  if (tight && dev.foldCols && a.audioCols && tLane(TABLET_AUDIO_W, bga) < TABLET_LANE_MIN) {
+    foldWave = true;
+    foldAll = tLane(TABLET_HITS_W, bga) < TABLET_LANE_MIN;
+  }
+  const key = `${tablet}|${phone}|${land}|${w}|${a.audioCols}|${v.mode ? v.lanes.length : 0}|${bga}|${fx}|${foldWave}|${foldAll}|${specialLayout(doc).key}|${sp.map((k) => k.id + k.dest + k.color + k.code).join(',')}`;
+  setColsFold({ wave: foldWave, hits: foldAll, bga: tight && dev.foldCols && bgaOn(doc) && !bga, tight });
   if (key === geoKey) return false;
   geoKey = key;
+  foldHits = foldAll;
   tabletGeo = tablet;
   phoneGeo = phone;
   spKinds = sp;
@@ -241,7 +344,7 @@ function applyGeo(w: number): boolean {
     GEO.laneX = 98;
     GEO.miniW = 54;
     // エフェクトの編集では、カーブの列（原曲の列を広げる）の幅を先に取り、残りをレーンに分ける
-    const audio = fx ? 4 + 40 + 4 + FX_W_TABLET : a.audioCols ? 4 + 40 + 4 + 38 : 0;
+    const audio = fx ? 4 + 40 + 4 + FX_W_TABLET : !a.audioCols || foldAll ? 0 : foldWave ? TABLET_HITS_W : TABLET_AUDIO_W;
     const spGap = n ? 4 : 0;
     const room = w - GEO.miniW - 6 - GEO.laneX - audio - velW - bga - spGap;
     GEO.laneW = Math.max(22, Math.min(64, Math.floor(room / (10 + n))));
@@ -255,8 +358,9 @@ function applyGeo(w: number): boolean {
     x = GEO.bgmX + GEO.bgmW;
     GEO.hitsX = x + 4;
     GEO.hitsW = 40;
-    GEO.waveX = GEO.hitsX + GEO.hitsW + 4;
-    GEO.waveW = Math.max(38, Math.min(196, w - GEO.miniW - 6 - GEO.waveX - velW - bga));
+    // 縦で畳んでいるときは、波形の列を出さない（幅 0。スマホの縦と同じく打点の列のすぐ右で終わる。打点の列まで畳んだら audioColsShown が false で、列ごと描かない）
+    GEO.waveX = GEO.hitsX + GEO.hitsW + (foldWave ? 0 : 4);
+    GEO.waveW = foldWave ? 0 : Math.max(38, Math.min(196, w - GEO.miniW - 6 - GEO.waveX - velW - bga));
     GEO.chipHW = Math.max(8, Math.round((GEO.laneW - 10) / 2));
     GEO.graceHW = Math.max(6, Math.round(GEO.chipHW * 0.7));
     GEO.chipH = 12;
@@ -716,7 +820,7 @@ function liveChartH(): number {
 /** BGA 列の左端（譜面の左端から）。原曲の列の右に置く */
 const BGA_GAP = 6;
 function coreWidth(): number {
-  return useAssist.getState().audioCols ? fullW() : BASE_W;
+  return audioColsShown() ? fullW() : BASE_W;
 }
 function bgaW(): number {
   return useBga.getState().wide ? 92 : 46;
@@ -1211,7 +1315,8 @@ export function ChartCanvas() {
     setPadViewport(visibleBeats);
     unsubs.push(
       useDevice.subscribe((cur, prev) => {
-        if (cur.tablet !== prev.tablet || cur.pen !== prev.pen) l.dirty = true;
+        // 列の幅が変わるもの（縦横・右の列を畳むか）も描き直す
+        if (cur.tablet !== prev.tablet || cur.pen !== prev.pen || cur.portrait !== prev.portrait || cur.foldCols !== prev.foldCols) l.dirty = true;
       }),
     );
     return () => {
@@ -1754,7 +1859,7 @@ export function ChartCanvas() {
       return true;
     }
     const a = useAssist.getState();
-    if (!a.audioCols) return false;
+    if (!audioColsShown()) return false;
     const rx = x - g.ox;
     if (rx >= GEO.hitsX && rx < GEO.hitsX + GEO.hitsW) {
       setHelp({ x: g.ox + GEO.hitsX, y: GEO.head + 4 });
@@ -2480,12 +2585,14 @@ export function ChartCanvas() {
 function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => void }) {
   const dr = useDrums();
   const model = dr.enabled && dr.status === 'ready';
+  // 指で使う画面（タブレット）：パネルの名前と押し方の言い方を変え、ボタンを指で押せる大きさにする
+  const touchUi = useDevice((s) => s.tablet);
   return (
     <div className="popover" style={{ left: x - 200, top: y, width: 300 }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="row" style={{ marginBottom: 6 }}>
         <b>{model ? tr('原曲の打点（ドラムの採譜）', 'Hits in the original (drum transcription)') : tr('原曲の打点（低・中・高）', 'Hits in the original (low, mid, high)')}</b>
         <span className="grow" />
-        <button className="ib" style={{ width: 24, height: 24 }} onClick={onClose} aria-label={tr('閉じる', 'Close')}>
+        <button className="ib" style={touchUi ? { width: 40, height: 40, margin: '-8px -8px -8px 0' } : { width: 24, height: 24 }} onClick={onClose} aria-label={tr('閉じる', 'Close')}>
           ✕
         </button>
       </div>
@@ -2510,7 +2617,9 @@ function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => voi
           </div>
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.7 }}>
             {onsetAccuracy()}
-            {tr('右のパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Hit sensitivity" in the right panel.')}
+            {touchUi
+              ? tr('耳コピのパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Sensitivity" in the Assist panel.')
+              : tr('右のパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Hit sensitivity" in the right panel.')}
           </p>
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.6, fontSize: 10.5 }}>
             {tr('モデル: ', 'Model: ')}
@@ -2544,17 +2653,45 @@ function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => voi
                     `${drumStatusText(dr)}。採譜が終わると、ドラムの5種（BD・SD・タム・HH・シンバル）の打点に切り替わります。`,
                     `${drumStatusText(dr)}. When transcription finishes, this switches to hits for 5 drum types (BD, SD, toms, HH, cymbals).`,
                   )
-                : tr('原曲が読み込まれると、ドラムの採譜モデルで5種の打点に切り替わります。', 'Once the original loads, the drum transcription model switches this to hits for 5 drum types.')
-              : tr(
-                  'ドラムの採譜モデルは右のパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
-                  'The drum transcription model is turned off in the right panel. Turn it on to see hits for 5 drum types (more accurate than this).',
-                )}
+                : dr.waiting
+                  ? tr(
+                      'ドラムの採譜モデルで聞き取ると、ドラムの5種（BD・SD・タム・HH・シンバル）の打点に切り替わります（こちらより正確）。',
+                      'Detecting with the drum transcription model switches this to hits for 5 drum types (BD, SD, toms, HH, cymbals), which is more accurate.',
+                    )
+                  : tr('原曲が読み込まれると、ドラムの採譜モデルで5種の打点に切り替わります。', 'Once the original loads, the drum transcription model switches this to hits for 5 drum types.')
+              : touchUi
+                ? tr(
+                    'ドラムの採譜モデルは耳コピのパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
+                    'The drum transcription model is turned off in the Assist panel. Turn it on to see hits for 5 drum types (more accurate than this).',
+                  )
+                : tr(
+                    'ドラムの採譜モデルは右のパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
+                    'The drum transcription model is turned off in the right panel. Turn it on to see hits for 5 drum types (more accurate than this).',
+                  )}
           </p>
+          {dr.enabled && dr.waiting && (
+            // iPad：自動では始めないので、ここからも始められる
+            <button
+              className={touchUi ? 't-btn' : 'btn small'}
+              style={{ marginTop: 6 }}
+              onClick={() => {
+                startDrums();
+                onClose();
+              }}
+            >
+              {tr('打点を聞き取る', 'Detect hits')}
+            </button>
+          )}
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.7 }}>
-            {tr(
-              '波形だけでは埋もれて見えない音を探す目印です。「原曲の波形」の見出しをクリックするとスペクトログラムに切り替わります。',
-              'Use these to find sounds that are buried in the waveform. Click the "Original wave" heading to switch to a spectrogram.',
-            )}
+            {touchUi
+              ? tr(
+                  '波形だけでは埋もれて見えない音を探す目印です。波形の列の見出し（⇄）をタップするとスペクトログラムに切り替わります。',
+                  'Use these to find sounds that are buried in the waveform. Tap the heading of the wave column (⇄) to switch to a spectrogram.',
+                )
+              : tr(
+                  '波形だけでは埋もれて見えない音を探す目印です。「原曲の波形」の見出しをクリックするとスペクトログラムに切り替わります。',
+                  'Use these to find sounds that are buried in the waveform. Click the "Original wave" heading to switch to a spectrogram.',
+                )}
           </p>
         </>
       )}
@@ -3065,7 +3202,7 @@ function colAt(g: Geom, x: number): number | 'gutter' | 'gen' | 'audio' | 'loop'
   if (spKinds.length && rx >= GEO.spX && rx < GEO.spX + GEO.spW * spKinds.length) return spCol(Math.floor((rx - GEO.spX) / GEO.spW));
   if (rx >= GEO.bgmX - 2 && rx < GEO.bgmX + GEO.bgmW) return COL_BGM;
   if (bgaVisible() && rx >= bgaX() && rx < bgaX() + bgaW()) return COL_BGA;
-  if (useAssist.getState().audioCols && rx >= GEO.hitsX && rx < fullW()) return 'audio';
+  if (audioColsShown() && rx >= GEO.hitsX && rx < fullW()) return 'audio';
   return null;
 }
 
@@ -3547,7 +3684,7 @@ function tipFor(l: Local, g: Geom, h: Hit | null, x: number, y: number): Tip | n
   }
   const a = useAssist.getState();
   const rx = x - g.ox;
-  if (h.kind === 'header' && a.audioCols && rx >= GEO.hitsX && rx < GEO.hitsX + GEO.hitsW) {
+  if (h.kind === 'header' && audioColsShown() && rx >= GEO.hitsX && rx < GEO.hitsX + GEO.hitsW) {
     const sl = stemLagWarn();
     if (sl) return at(`stemlag:${sl.key}`, 'warn', tr('ステムと原曲のずれ', 'Stem vs. original offset'), [stemLagText(sl.lag!, sl.name), tr('クリック: 直し方', 'Click: how to fix')]);
     const r = offsetReport();
@@ -3555,7 +3692,7 @@ function tipFor(l: Local, g: Geom, h: Hit | null, x: number, y: number): Tip | n
       return at(`offset:${r.verdict}`, 'warn', tr('譜面と原曲の打点のずれ', 'Chart vs. original hits offset'), [offsetSummary(r), tr('クリック: 直し方', 'Click: how to fix')]);
     }
   }
-  const inWave = a.audioCols && rx >= GEO.waveX && rx < GEO.waveX + waveColW();
+  const inWave = audioColsShown() && rx >= GEO.waveX && rx < GEO.waveX + waveColW();
   if (h.kind === 'header' && inWave) {
     const z = a.waveMode === 'spec' && y >= SPEC_ZONE_Y ? specZoneAt(rx - GEO.waveX) : null;
     if (z) {
@@ -3982,9 +4119,9 @@ function draw(ctx: CanvasRenderingContext2D, l: Local) {
   }
 
   // 原曲の打点と波形
-  if (a.audioCols) drawAudioCols(ctx, l, g, tempo, a, H);
+  if (audioColsShown()) drawAudioCols(ctx, l, g, tempo, a, H);
   // エフェクトのカーブ（スペクトルの上）
-  if (a.audioCols && useFx.getState().open && !phoneGeo) drawFxCol(ctx, l, g, tempo, H);
+  if (audioColsShown() && useFx.getState().open && !phoneGeo) drawFxCol(ctx, l, g, tempo, H);
   // BGA・動画の列
   if (bgaVisible()) {
     const bx = ox + bgaX();
@@ -4530,13 +4667,13 @@ function draw(ctx: CanvasRenderingContext2D, l: Local) {
     ctx.fillStyle = '#4DD0C0';
     ctx.fillText('BGA', ox + bgaX() + bgaW() / 2, GEO.head / 2);
   }
-  if (a.audioCols && phoneGeo) {
+  if (audioColsShown() && phoneGeo) {
     // スマホ：見出しは1段（打点・波形）。打点の5種は色で見分ける
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillStyle = '#A3ADBB';
     ctx.fillText(tr('打点', 'Hits'), ox + GEO.hitsX + GEO.hitsW / 2, GEO.head / 2);
     if (GEO.waveW > 0) ctx.fillText(a.waveMode === 'spec' ? tr('スペクトル', 'Spectrum') : tr('波形', 'Wave'), ox + GEO.waveX + GEO.waveW / 2, GEO.head / 2);
-  } else if (a.audioCols) {
+  } else if (audioColsShown()) {
     ctx.font = '9px system-ui, sans-serif';
     ctx.fillStyle = '#A3ADBB';
     // 譜面のチップと原曲の打点がずれていれば、見出しの代わりにずれを出す（クリックで直し方）
@@ -4588,7 +4725,9 @@ function draw(ctx: CanvasRenderingContext2D, l: Local) {
     const waveRight = bgaVisible() && bgaX() < fullW() ? Math.max(GEO.waveX + 40, bgaX() - 2) : GEO.waveX + waveColW();
     const narrowWave = waveRight - GEO.waveX < 80;
     if (useFx.getState().open) drawFxHeader(ctx, ox, waveRight);
-    else if (a.waveMode === 'spec') drawSpecHeader(ctx, ox, waveRight, a);
+    else if (waveColW() <= 0) {
+      // タブレットの縦で波形の列を畳んでいる：見出しも出さない
+    } else if (a.waveMode === 'spec') drawSpecHeader(ctx, ox, waveRight, a);
     else ctx.fillText(narrowWave ? tr('波形 ⇄', 'Wave ⇄') : tr('原曲の波形 ⇄', 'Original wave ⇄'), ox + (GEO.waveX + waveRight) / 2, GEO.head / 2);
   }
 

@@ -2061,6 +2061,11 @@ html.tablet .toasts {
   max-width: calc(100% - 32px);
 }
 
+/* はじめの案内の帯が下にある間（点線の候補の札が上に出るとき。ui/help/help.css の .fs-band.ghost）は、その上に */
+html.tablet:not(.phone) body:has(.fs-band.ghost) .toasts {
+  bottom: calc(158px + env(safe-area-inset-bottom));
+}
+
 html.tablet .toast {
   max-width: 560px;
   padding: 12px 16px;
@@ -2085,6 +2090,78 @@ html.tablet .toast-close {
   height: 40px;
   margin: -8px -10px -8px -6px;
   font-size: 20px;
+}
+
+/* ---- 縦でレーンを広げるために畳んだ右の列の案内（耳コピのパネル。タブレットの縦だけ） ---- */
+.cols-fold-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #151a21;
+}
+
+.cols-fold-note > .lbl {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+.cols-fold-note > .btn {
+  flex: none;
+}
+
+/* ---- チップのメニュー（タブレット）：よく使うコピー・切り取り・削除を見出しのすぐ下に 1 行で ---- */
+
+.ctx-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 2px 6px 4px;
+}
+
+.ctx-quick button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid var(--line3);
+  background: var(--raise);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ctx-quick button svg {
+  flex: none;
+  color: var(--mute);
+}
+
+.ctx-quick button.danger,
+.ctx-quick button.danger svg {
+  color: #ff8a8f;
+}
+
+.ctx-quick button:active {
+  background: #222a35;
+}
+
+.ctx-menu.touch .ctx-quick {
+  gap: 6px;
+  padding: 0 8px 6px;
+}
+
+.ctx-menu.touch .ctx-quick button {
+  height: 46px;
+  border-radius: 10px;
+  font-size: 14px;
+  gap: 8px;
 }
 
 /* ---- 長押しのメニュー（指の右に出す・行は 48） ---- */
@@ -2702,10 +2779,90 @@ html.tablet .tempo-head h1 {
   font-size: 14px;
 }
 
-.th-start {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* 1 枚にまとめた案内（tablet/HomeGuide）：ホーム画面に追加の行（押すと手順）・2 列の話・幅いっぱいの Safari の話 */
+.th-guide-install {
+  display: flex;
+  align-items: center;
   gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #1d3345;
+}
+
+.th-guide-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.th-guide-text b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.th-guide-text b svg,
+.th-tips-cols b svg {
+  flex: none;
+  color: #8ad8ff;
+}
+
+.th-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #1d3345;
+  font-size: 14px;
+}
+
+.th-tips-cols > .th-guide-wide {
+  grid-column: 1 / -1;
+}
+
+.th-guide-wide .safari-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 2px;
+}
+
+/* ファイルを選んで始める（1 枚）：選べる物の 3 つの説明と、ボタン 1 つ */
+.th-open-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+
+.th-open-kinds > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.th-open-kinds b {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.th-open-kinds b svg {
+  flex: none;
+  color: #8ad8ff;
+}
+
+.th-open-kinds .th-pill {
+  margin-left: 2px;
+  height: 22px;
+}
+
+.th-open .th-actions {
+  margin-top: 4px;
 }
 
 .th-card {
@@ -2841,6 +2998,29 @@ html.tablet .tempo-head h1 {
   color: rgba(231, 235, 241, 0.7);
 }
 
+/* ジャケット（控えに入れてある小さい画像）があれば、札いっぱいに出す（スマホの .ph-art も） */
+.th-recent-art.img,
+.th-recent-art.ph-art.img {
+  padding: 0;
+  overflow: hidden;
+  background: #0d1116;
+}
+
+.th-recent-art.img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 最近の曲の「すべて表示」：見出しの行に収まる高さ（押せる幅は広く） */
+.th-section-head .th-recent-all {
+  align-self: center;
+  height: 40px;
+  margin: -8px 0;
+  font-size: 13px;
+}
+
 .th-recent-text {
   flex: 1;
   min-width: 0;
@@ -2917,10 +3097,15 @@ html.tablet .tempo-head h1 {
 
 @media (max-width: 760px) {
   .th-tips-cols,
-  .th-start,
+  .th-open-kinds,
   .th-recent,
   .th-basics {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .th-guide-install {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -3152,6 +3337,29 @@ html.tablet :is(.stems-page, .gen-page) > .transport .play-btn {
   width: 52px;
   height: 44px;
   border-radius: 22px;
+}
+
+/* 縦：2 段にする（1 段だと右がはみ出し、横にスクロールできるのに気づけなかった）。
+   区切りの線（.bar-break）の所で折り返す：上の段は再生、下の段は聞こえ方・ループ・表示の大きさ */
+html.tablet.tablet-port :is(.stems-page, .gen-page) > .transport {
+  height: auto;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+html.tablet.tablet-port :is(.stems-page, .gen-page) > .transport > .bar-break {
+  flex-basis: 100%;
+  width: auto;
+  height: 0;
+  margin: 0;
+  background: none;
+}
+
+/* 下の段：表示の大きさは右に寄せる */
+html.tablet.tablet-port :is(.stems-page, .gen-page) > .transport > .grow {
+  flex: 1 1 0;
 }
 
 html.tablet :is(.stems-page, .gen-page, .t-pane) button.ms {

@@ -207,7 +207,8 @@ function GenTransport() {
           ))}
         </div>
       </div>
-      <div className="vsep" />
+      {/* iPad の縦は、ここで 2 段に折り返す（tablet.css の .bar-break） */}
+      <div className="vsep bar-break" />
       <LoopControls />
       <SpeedControl />
       <div className="vsep" />

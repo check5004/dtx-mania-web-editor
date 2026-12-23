@@ -480,47 +480,76 @@
   gap: 8px;
 }
 
-/* iPad・iPhone のホーム：ほかのカード（.th-tips）と同じ形で、いちばん上に */
-.hp-news-card.on-home {
+/* iPad・iPhone のホーム：いちばん上に 1 行だけ（最近の曲と開く所を下へ押さないように）。iPhone は「くわしく」を下の行に */
+.hp-news-row {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 8px 14px 16px;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 8px 9px 16px;
   border-radius: 14px;
   border: 1px solid #234156;
   background: #0f1c26;
 }
 
-.hp-news-card.on-home .hp-news-card-h {
+.hp-news-row-i {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
+
+.hp-news-row-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hp-news-row-t b {
   font-size: 16px;
 }
 
-.hp-news-card.on-home ul {
-  flex-direction: row;
-  gap: 16px;
-  margin: 0;
-  padding-right: 8px;
+.hp-news-row-t .lbl {
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
-.hp-news-card.on-home li {
-  flex: 1 1 0;
+html.phone .hp-news-row {
+  position: relative;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px 4px 15px;
 }
 
-.hp-news-card.on-home li b {
-  font-size: 14px;
+html.phone .hp-news-row-t {
+  align-items: flex-start;
+  gap: 2px;
 }
 
-.hp-news-card.on-home li .lbl {
+html.phone .hp-news-row-t b {
+  font-size: 15px;
+}
+
+html.phone .hp-news-row-t .lbl {
   font-size: 13px;
 }
 
-.hp-news-card.on-home .hp-news-card-f {
-  padding-right: 8px;
+html.phone .hp-news-row > .t-ib {
+  position: absolute;
+  top: 1px;
+  right: 1px;
 }
 
-html.phone .hp-news-card.on-home ul {
-  flex-direction: column;
-  gap: 8px;
+.hp-news-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13.5px;
 }
 
 /* ---- 不具合・要望を送る ---- */

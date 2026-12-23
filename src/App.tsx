@@ -29,7 +29,8 @@ import { VideoExtractHost } from './ui/VideoExtract';
 import { AiGuideHost } from './ui/aiGuide/AiGuide';
 import { KeyGateHost } from './ui/aiGuide/KeyGate';
 import { HelpHost, NewsCard } from './ui/help/HelpHost';
-import { initHelp, initNews } from './store/help';
+import { initSteps } from './store/firstSteps';
+import { initNews } from './store/help';
 import { initAppHistory } from './app/appHistory';
 import { hasFiles } from './fs/dropped';
 
@@ -107,7 +108,7 @@ export function App() {
   // 難易度ガイドライン：DTXMania の曲の一覧を読み終えたら、裏で変わった譜面だけ物差しに足す
   useEffect(() => initGuideline(), []);
   useEffect(() => initPcSync(), []);
-  useEffect(() => initHelp(), []);
+  useEffect(() => initSteps(), []);
   // ブラウザの「戻る」「進む」で、アプリの中の前の画面へ（下の resumeAfterReload で曲を開き直す前に。ホームへ戻れるように）
   useEffect(() => initAppHistory(), []);
   // 開いている曲の印を持つ（同じ曲をほかの窓・タブで開いたら知らせるため）

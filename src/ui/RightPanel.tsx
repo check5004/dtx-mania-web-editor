@@ -18,7 +18,7 @@ import { judgeCurrent, useAiLevel } from '../store/aiLevel';
 import { makeCandidates, openPhrase } from '../store/phrase';
 import { openMeasureGen } from '../store/measureGen';
 import { AMOUNT, setCompleteSettings, useComplete, type CompleteAmount } from '../store/complete';
-import { drumStatusText, setDrumsEnabled, useDrums } from '../store/drums';
+import { drumsManualStart, drumStatusText, setDrumsEnabled, startDrums, useDrums } from '../store/drums';
 import { ADTOF } from '../transcribe/model';
 import { taskCostEstimate, useAi, useHasAiKey } from '../store/ai';
 import { formatUsd } from '../ai/tasks';
@@ -27,10 +27,10 @@ import { adoptLevel, gotoIssue, issuesOf, levelOf, setShowIssues, useCheck } fro
 import { levelToField } from '../check/level';
 import { promptDialog } from './dialogs';
 import { usePlayBeat } from './hooks';
-import { visibleBeats } from './ChartCanvas';
+import { useColsFold, visibleBeats } from './ChartCanvas';
 import { Icon } from './icons';
 import { AiButton, KeyGateLink } from './aiGuide/KeyGate';
-import { useDevice } from '../store/device';
+import { setTouchPrefs, useDevice } from '../store/device';
 import { ReferenceCard } from './ReferenceCard';
 import { YtPanelTop } from './YtView';
 import { SourceCard } from './SourceCard';
@@ -590,6 +590,7 @@ export function AssistCard() {
         <input type="checkbox" checked={a.audioCols} onChange={(e) => useAssist.setState({ audioCols: e.target.checked })} />
         {tr('譜面の右に原曲の打点と波形（スペクトル）を出す', 'Show detected hits and the waveform (spectrum) of the original right of the chart')}
       </label>
+      {a.audioCols && <ColsFoldNote />}
       {a.audioCols && (
         <label className="slider-row" style={{ marginTop: 6, gridTemplateColumns: '68px minmax(0, 1fr) 36px' }} title={tr('上げると弱い音も打点として出します（関係ない音も増えます）', 'Higher values also detect quiet hits (and more unrelated sounds)')}>
           <span className="lbl">{tr('打点の感度', 'Sensitivity')}</span>
@@ -603,6 +604,36 @@ export function AssistCard() {
 }
 
 /** ドラムの採譜モデルを使うか・進み具合 */
+/**
+ * タブレットの縦で、レーンを広げるために原曲の列（波形・打点）を畳んでいるときの案内（畳まずに出す・畳むの切り替えも）。
+ * BGA の列だけのときは、音のパネルの「画像」に出す
+ */
+function ColsFoldNote() {
+  const f = useColsFold();
+  const foldCols = useDevice((d) => d.foldCols);
+  if (!f.tight || (foldCols && !f.wave)) return null;
+  return (
+    <div className="cols-fold-note">
+      <span className="lbl">
+        {!foldCols
+          ? tr('右の列を出しているので、レーンが細くなっています。', 'The columns on the right are shown, so the lanes are narrow.')
+          : f.hits
+            ? tr(
+                '縦の画面ではレーンが細くなるので、打点と波形（スペクトル）の列を畳んでレーンを広げています。横にすると出ます。',
+                'In portrait the lanes get narrow, so the hits and waveform (spectrum) columns are folded away to widen them. They come back in landscape.',
+              )
+            : tr(
+                '縦の画面ではレーンが細くなるので、波形（スペクトル）の列を畳んでレーンを広げています（打点の列は出しています）。横にすると出ます。',
+                'In portrait the lanes get narrow, so the waveform (spectrum) column is folded away to widen them (the hits column stays). It comes back in landscape.',
+              )}
+      </span>
+      <button className="btn small" onClick={() => setTouchPrefs({ foldCols: !foldCols })}>
+        {foldCols ? tr('畳まずに出す', 'Show anyway') : tr('畳んでレーンを広げる', 'Fold to widen the lanes')}
+      </button>
+    </div>
+  );
+}
+
 function DrumModelRow() {
   const d = useDrums();
   const text = drumStatusText(d);
@@ -628,10 +659,29 @@ function DrumModelRow() {
           </div>
         </div>
       )}
+      {d.enabled && d.waiting && (
+        // iPad：自動では始めない（電池と発熱をおさえる）。ボタンで始める
+        <div style={{ marginTop: 6 }}>
+          <button className="btn small" onClick={startDrums}>
+            {Icon.ear(14)} {tr('打点を聞き取る', 'Detect hits')}
+          </button>
+          <div className="lbl" style={{ marginTop: 6, lineHeight: 1.6 }}>
+            {tr(
+              `${iosName('iPad')} では、電池と発熱をおさえるため、自動では始めません。1 回聞き取れば覚えておき、次に開いたときはすぐ出します。それまでは、低・中・高の3帯域の打点を出しています。`,
+              `On ${iosName('iPad')} this doesn't start by itself, to save battery and heat. Once done it is remembered and shows right away the next time. Until then, hits from the 3 bands (low, mid, high) are shown.`,
+            )}
+          </div>
+        </div>
+      )}
       {d.enabled && d.status === 'error' && (
         <div className="notice" style={{ marginTop: 6 }}>
           <span style={{ flex: 'none', marginTop: 1 }}>{Icon.warn(14)}</span>
           <span>{tr(`${text}。低・中・高の3帯域の打点を出しています。`, `${text}. Showing hits from the 3 bands (low, mid, high) instead.`)}</span>
+          {drumsManualStart() && (
+            <button className="btn small" style={{ flex: 'none' }} onClick={startDrums}>
+              {tr('もう一度', 'Try again')}
+            </button>
+          )}
         </div>
       )}
       {d.enabled && d.status === 'ready' && (
@@ -656,6 +706,8 @@ export function CompleteCard() {
   const drumsReady = useDrums((d) => d.enabled && d.status === 'ready');
   // スマホはキーボードが無いので、キーの案内の代わりに譜面の下の帯の使い方を出す
   const phone = useDevice((d) => d.phone);
+  // タブレット（iPad など）も指で使うので、キーの案内の代わりに譜面の上の札の使い方を出す
+  const tablet = useDevice((d) => d.tablet);
   return (
     <div className="card">
       <div className="row" style={{ marginBottom: 6 }}>
@@ -697,6 +749,15 @@ export function CompleteCard() {
               {tr(
                 '点線が出ると、譜面の下の端に帯が出ます。帯の「入れる」（全部入れる・1小節だけ）で入れ、‹ › で前・次の候補、× で消します。',
                 'When dotted chips appear, a strip shows at the bottom of the chart. "Insert" (Insert all, Just one) adds them, ‹ › switches ideas and × dismisses them.',
+              )}{' '}
+              <span style={{ color: '#FF9F43' }}>{tr('オレンジの枠', 'Orange outline')}</span>
+              {tr(' … 原曲でその音が聞こえない所（バスドラム・スネア・タム）', " … that sound isn't heard in the original there (bass drum, snare, toms)")}
+            </p>
+          ) : tablet ? (
+            <p className="lbl" style={{ margin: '8px 0 0', lineHeight: 1.7, color: 'var(--text3)' }}>
+              {tr(
+                '点線が出ると、譜面の上の端に札が出ます。札の「小節 … を入れる」でまとめて入れ、「1小節だけ」で最初の 1 小節だけ入れます。‹ › で前・次の候補、× で消します。',
+                'When dotted chips appear, a bar shows at the top of the chart. "Insert measure …" adds them all and "Just one" adds only the first measure. ‹ › switches ideas and × dismisses them.',
               )}{' '}
               <span style={{ color: '#FF9F43' }}>{tr('オレンジの枠', 'Orange outline')}</span>
               {tr(' … 原曲でその音が聞こえない所（バスドラム・スネア・タム）', " … that sound isn't heard in the original there (bass drum, snare, toms)")}

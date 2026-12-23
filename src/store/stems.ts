@@ -1,5 +1,6 @@
 // ステム音源：読み込み・DTM風の再生（ミュート・ソロ・音量・パン）・聞こえ方のプリセット・書き出しとエディタ（譜面）への反映。
 // ステムは BGM チップ（ch01）の位置から鳴らす。ステムがあるときは、その BGM の代わりにステムを鳴らす（ステムの合計＝原曲）。
+import { IS_IOS } from '../platform';
 import { tr, withTr, pl } from '../i18n';
 import { create } from 'zustand';
 import { engine, STEM_BASE, type StemStrip } from '../audio/engine';
@@ -853,7 +854,7 @@ export async function exportStems(o: ExportOptions): Promise<string[]> {
   const doc0 = useEditor.getState().doc;
   const folder = useEditor.getState().folder;
   if (!folder) {
-    toast(tr('先に曲フォルダを開いてください', 'Open a song folder first'), 'warn');
+    toast(IS_IOS ? tr('先に曲の ZIP を開いてください', 'Open the song ZIP first') : tr('先に曲フォルダを開いてください', 'Open a song folder first'), 'warn');
     return [];
   }
   const list = readyStems().filter((t) => o.include.includes(t.file));

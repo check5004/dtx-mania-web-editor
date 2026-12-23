@@ -8,7 +8,8 @@ import { keyLabel, useInputSettings } from '../../input/settings';
 import { browserLabel, IS_IOS, IS_IPHONE, PC_OS } from '../../platform';
 import { useDevice } from '../../store/device';
 import { openSettings, toast, useEditor } from '../../store/editor';
-import { closeHelp, closeNewsCard, markNewsSeen, openHelp, restartSteps, unseenNews, useHelp } from '../../store/help';
+import { restartSteps } from '../../store/firstSteps';
+import { closeHelp, closeNewsCard, markNewsSeen, openHelp, unseenNews, useHelp } from '../../store/help';
 import { APP_VERSION } from '../../store/pwa';
 import { openDemoSong } from '../../app/demoSong';
 import { manualUrl, REPO_URL } from '../HomeLinks';
@@ -298,10 +299,11 @@ function NewsWindow() {
   );
 }
 
-/** 更新のあとに一度だけ出す。PC は知らせの並びの上、iPad・iPhone はホームのいちばん上（始めるボタンや譜面に重ねない） */
+/** 更新のあとに一度だけ出す。PC は知らせの並びの上、iPad・iPhone はホームのいちばん上に 1 行（最近の曲と開く所を下へ押さない） */
 export function NewsCard({ home = false }: { home?: boolean }) {
   const card = useHelp((s) => s.newsCard);
   const tablet = useDevice((s) => s.tablet);
+  const phone = useDevice((s) => s.phone);
   // エディタの上には出さない（更新のあとエディタに戻ったら、次にホームに来たとき）
   const on = useEditor((s) => s.screen === 'home') && card && home === tablet;
   useEffect(() => {
@@ -316,14 +318,41 @@ export function NewsCard({ home = false }: { home?: boolean }) {
   if (!list.length) return null;
   const top = list[0];
   const rest = list.length - 1;
+  const title = tr(`v${top.v} になりました`, `Updated to v${top.v}`);
+  const details = tr('くわしく', 'Details');
+  if (home) {
+    return (
+      <section className="hp-news-row" role="status">
+        <span className="hp-news-row-i">{Icon.gift(phone ? 20 : 22)}</span>
+        <span className="hp-news-row-t">
+          <b>{title}</b>
+          <span className="lbl">{top.items.map((it) => it.text).join(tr('・', ' · '))}</span>
+          {phone && (
+            <button className="hp-news-more" onClick={() => openHelp('news')}>
+              {details}
+              {Icon.chevronRight(14)}
+            </button>
+          )}
+        </span>
+        {!phone && (
+          <button className="t-btn" onClick={() => openHelp('news')}>
+            {details}
+          </button>
+        )}
+        <button className="t-ib" onClick={closeNewsCard} aria-label={tr('閉じる', 'Close')}>
+          {Icon.close(phone ? 18 : 20)}
+        </button>
+      </section>
+    );
+  }
   return (
-    <section className={`hp-news-card ${home ? 'on-home' : 'toast'}`} role="status">
+    <section className="toast hp-news-card" role="status">
       <div className="hp-news-card-h">
         <span className="hp-news-card-i">{Icon.gift(16)}</span>
-        <b>{tr(`v${top.v} になりました`, `Updated to v${top.v}`)}</b>
+        <b>{title}</b>
         <span className="grow" />
-        <button className={home ? 't-ib' : 'toast-close'} onClick={closeNewsCard} aria-label={tr('閉じる', 'Close')}>
-          {home ? Icon.close(20) : '×'}
+        <button className="toast-close" onClick={closeNewsCard} aria-label={tr('閉じる', 'Close')}>
+          ×
         </button>
       </div>
       <ul>
@@ -337,8 +366,8 @@ export function NewsCard({ home = false }: { home?: boolean }) {
       <div className="hp-news-card-f">
         {rest > 0 && <span className="lbl">{tr(`ほか ${rest} 版分`, `and ${rest} more`)}</span>}
         <span className="grow" />
-        <button className={home ? 't-btn' : 'btn small'} onClick={() => openHelp('news')}>
-          {tr('くわしく', 'Details')}
+        <button className="btn small" onClick={() => openHelp('news')}>
+          {details}
         </button>
       </div>
     </section>

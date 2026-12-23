@@ -57,6 +57,7 @@ import { channelName, chipBpmLabel, chipName, formatPosition, formatTime, meterL
 import { songEndM } from './hooks';
 import { Icon } from './icons';
 import { currentTrackStop, setTrackStop, trackStopLabel, trackStopNote } from './Splitter';
+import { copyAndTell } from './tablet/SelectionBar';
 
 /** タブレットでは「ダブルタップ」、PC では「ダブルクリック」 */
 const dblHint = () => (useDevice.getState().tablet ? tr('ダブルタップ', 'Double-tap') : tr('ダブルクリック', 'Double-click'));
@@ -184,11 +185,17 @@ function Frame({ menu }: { menu: CtxMenu }) {
 
 // ---- 部品 ---------------------------------------------------------------------
 
-/** キーボードのショートカットの文字か（スマホでは出さない） */
+/** キーボードのショートカットの文字か（スマホと、指の長押しで開いたメニューでは出さない） */
 const isKeyHint = (h: string) => /^(Ctrl|Alt|Shift|Delete|Esc|F\d|\[|\]|[A-Z]$|\/$)/.test(h);
 
+/** キーの文字を出さないメニューか：スマホと、指で開いたメニュー（iPad にキーボードをつないで右クリックしたときは出す） */
+const noKeyHints = () => useDevice.getState().phone || !!useCtxMenu.getState().menu?.touch;
+
+/** タブレットの画面か（スマホの画面は別）。チップのメニューで、よく使うコピー・切り取り・削除を上に出す */
+const tabletMenu = () => useDevice.getState().tablet && !useDevice.getState().phone;
+
 function Item({ icon, label, hint, onClick, disabled, danger, title }: { icon?: ReactNode; label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean; title?: string }) {
-  const showHint = hint && !(useDevice.getState().phone && isKeyHint(hint));
+  const showHint = hint && !(noKeyHints() && isKeyHint(hint));
   return (
     <button className={`ctx-item ${danger ? 'danger' : ''}`} role="menuitem" disabled={disabled} onClick={onClick} title={title}>
       <span className="ctx-ic">{icon}</span>
@@ -320,6 +327,17 @@ function ChipMenu({ ids, anchor, seq }: { ids: number[]; anchor: number; seq: nu
     relaneChips(moving, lane, 'main');
     hear(drumIds, anchor);
   };
+  const copy = then(() => {
+    useEditor.setState({ selection: [...ids] });
+    copySelection();
+  });
+  const cut = then(() => {
+    useEditor.setState({ selection: [...ids] });
+    cutSelection();
+  });
+  const del = then(() => deleteChips(ids));
+  // タブレット：よく使うコピー・切り取り・削除は見出しのすぐ下に 1 行で出す（長いメニューのいちばん下まで指を運ばなくてよいように）
+  const quick = tabletMenu();
 
   return (
     <>
@@ -338,6 +356,30 @@ function ChipMenu({ ids, anchor, seq }: { ids: number[]; anchor: number; seq: nu
           </button>
         )}
       </div>
+      {quick && (
+        <>
+          <div className="ctx-quick">
+            <button
+              onClick={then(() => {
+                useEditor.setState({ selection: [...ids] });
+                copyAndTell();
+              })}
+            >
+              {Icon.copy(15)}
+              <span>{tr('コピー', 'Copy')}</span>
+            </button>
+            <button onClick={cut}>
+              {Icon.cut(15)}
+              <span>{tr('切り取り', 'Cut')}</span>
+            </button>
+            <button className="danger" onClick={del} aria-label={chips.length > 1 ? tr(`${chips.length} 個を削除`, `Delete ${chips.length}`) : tr('削除', 'Delete')}>
+              {Icon.trash(15)}
+              <span>{tr('削除', 'Delete')}</span>
+            </button>
+          </div>
+          <Sep />
+        </>
+      )}
       {velIds.length > 0 && (
         <>
           <VelBlock ids={velIds} anchor={anchor} group={`ctx-vel-${seq}`} />
@@ -441,35 +483,25 @@ function ChipMenu({ ids, anchor, seq }: { ids: number[]; anchor: number; seq: nu
           onClick={then(() => openRecut(recutFile))}
         />
       )}
-      {(drums.length > 0 || makeIds.length > 0 || cutAt || recutFile) && <Sep />}
+      {(drums.length > 0 || makeIds.length > 0 || cutAt || recutFile) && (!quick || isBpm || extras.length > 0) && <Sep />}
       {isBpm && <Item label={tr('BPM を変える…', 'Change BPM…')} hint={dblHint()} onClick={then(() => void askBpm({ m: one!.m, f: one!.f }))} />}
       {extras.map((it, i) => (
         <ExtraItem key={i} it={it} />
       ))}
-      {(isBpm || extras.length > 0) && <Sep />}
-      <Item
-        label={tr('コピー', 'Copy')}
-        hint="Ctrl+C"
-        onClick={then(() => {
-          useEditor.setState({ selection: [...ids] });
-          copySelection();
-        })}
-      />
-      <Item
-        label={tr('切り取り', 'Cut')}
-        hint="Ctrl+X"
-        onClick={then(() => {
-          useEditor.setState({ selection: [...ids] });
-          cutSelection();
-        })}
-      />
-      <Item
-        icon={Icon.trash(13)}
-        danger
-        label={chips.length > 1 ? tr(`${chips.length} 個を削除`, `Delete ${chips.length}`) : tr('削除', 'Delete')}
-        hint={isBpm ? 'Delete' : useDevice.getState().tablet ? tr('ダブルタップ', 'Double-tap') : tr('ダブルクリック・Delete', 'Double-click / Delete')}
-        onClick={then(() => deleteChips(ids))}
-      />
+      {!quick && (
+        <>
+          {(isBpm || extras.length > 0) && <Sep />}
+          <Item label={tr('コピー', 'Copy')} hint="Ctrl+C" onClick={copy} />
+          <Item label={tr('切り取り', 'Cut')} hint="Ctrl+X" onClick={cut} />
+          <Item
+            icon={Icon.trash(13)}
+            danger
+            label={chips.length > 1 ? tr(`${chips.length} 個を削除`, `Delete ${chips.length}`) : tr('削除', 'Delete')}
+            hint={isBpm ? 'Delete' : useDevice.getState().tablet ? tr('ダブルタップ', 'Double-tap') : tr('ダブルクリック・Delete', 'Double-click / Delete')}
+            onClick={del}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -993,9 +1025,11 @@ function GridPicker({ m }: { m: number }) {
         <span>
           {tr('グリッド', 'Grid')} <b className="mono ctx-cur">1/{div}</b>
         </span>
-        <span className="ctx-dim" title={tr('[ と ] でも1段ずつ変えられます', '[ and ] also step through them')}>
-          <kbd>[</kbd> <kbd>]</kbd>
-        </span>
+        {!noKeyHints() && (
+          <span className="ctx-dim" title={tr('[ と ] でも1段ずつ変えられます', '[ and ] also step through them')}>
+            <kbd>[</kbd> <kbd>]</kbd>
+          </span>
+        )}
       </div>
       {rows.map((row) => (
         <div className="ctx-grid-row" key={row.key}>

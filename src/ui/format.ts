@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { toMeasure } from '../dtx/base36';
 import { bgaChannel, CH, drumChannel, type Chip, type DtxDoc } from '../dtx/model';
 import { rimChipName } from '../dtx/rim';
+import { slotOf } from '../gen/targets';
 import { levelOf } from '../nxlib/parse';
 import type { TempoMap } from '../dtx/timing';
 
@@ -71,4 +72,16 @@ export function meterLabel(len: number): string {
   const s = len * 16;
   if (Math.abs(s - Math.round(s)) < 1e-9) return `${Math.round(s)}/16`;
   return `×${len}`;
+}
+
+/**
+ * 「最近の曲」の札に出す難易度の名前（タブレット・スマホのホーム）：set.def の名前 → ファイル名から分かる BASIC〜MASTER →
+ * ファイル名（拡張子なし・大文字）。mstr.dtx は「MSTR」ではなく「MASTER」と出す
+ */
+export function recentDiffName(e: { label?: string; fileName: string }): string {
+  const stem = e.fileName.replace(/\.dtx$/i, '');
+  const label = e.label?.trim();
+  // set.def に名前があれば、作者の付けた名前のまま（無い曲は、控えにファイル名が入っている）
+  if (label && label.toLowerCase() !== stem.toLowerCase()) return label;
+  return slotOf(undefined, e.fileName) ?? stem.toUpperCase();
 }

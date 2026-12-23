@@ -7,7 +7,8 @@ import { tr } from '../../i18n';
 import { useDevice } from '../../store/device';
 import { toast, useEditor } from '../../store/editor';
 import { toMeasure } from '../../dtx/base36';
-import { closeSteps, doneStep, STEP_IDS, useSteps, openHelp, type StepId } from '../../store/help';
+import { closeSteps, doneStep, STEP_IDS, useSteps, type StepId } from '../../store/firstSteps';
+import { openHelp } from '../../store/help';
 import { tryCompletion, useComplete, visibleGhost } from '../../store/complete';
 import { useSetupReady } from '../SetupReady';
 import { Icon } from '../icons';
@@ -38,12 +39,12 @@ interface StepText {
   line: string;
 }
 
-/** 続きの点線が出ているか（「続きを入れる」の説明を替える） */
-function useGhostShown(): boolean {
+/** 続きの点線が出ている小節の数（0 は出ていない。「続きを入れる」の説明を替える） */
+function useGhostBars(): number {
   useComplete();
   useEditor((s) => s.doc);
   useEditor((s) => s.playing);
-  return !!visibleGhost();
+  return visibleGhost()?.measures.length ?? 0;
 }
 
 /** 「試してみる」：続きの点線を出す。全部打ってある曲（デモ曲など）では、4 小節を空けて出す */
@@ -60,7 +61,11 @@ function tryMore(touch: boolean, setCleared: (v: boolean) => void = () => {}) {
   toast(tr(`小節 ${a}〜${b} を空けて、続きを点線で出しました。Ctrl+Z で元に戻せます`, `Cleared measures ${a}–${b} and drew what comes next. Ctrl+Z brings them back`), 'info', 7000);
 }
 
-function stepText(id: StepId, touch: boolean, ghost = false): StepText {
+/** 点線を入れるボタンの名前（スマホの帯は、2 小節から「全部入れる」になる。phone/PhoneCands） */
+const insertName = (bars: number, phone: boolean) => (phone && bars > 1 ? tr('全部入れる', 'Insert all') : tr('入れる', 'Insert'));
+
+/** ghost：点線の小節の数。phone：スマホの画面（保存は絵だけのボタン） */
+function stepText(id: StepId, ghost: number, phone = false): StepText {
   switch (id) {
     case 'listen':
       return {
@@ -92,19 +97,19 @@ function stepText(id: StepId, touch: boolean, ghost = false): StepText {
             <Caps combo="Tab" /> {tr('でまとめて入れます', 'accepts them')}
           </>
         ),
-        line: ghost ? tr('点線が続きの候補。「入れる」を押す', 'Dotted notes are the suggestion. Press Insert') : tr('打つと、続きの候補が点線で出ます', 'Dotted notes suggest what comes next'),
+        line: ghost
+          ? tr(`点線が続きの候補。「${insertName(ghost, phone)}」を押す`, `Dotted notes are the suggestion. Press ${insertName(ghost, phone)}`)
+          : tr('打つと、続きの候補が点線で出ます', 'Dotted notes suggest what comes next'),
       };
     case 'save':
       return {
         title: tr('保存する', 'Save'),
-        how: touch ? (
-          tr('右上の「保存」', 'Save, at the top right')
-        ) : (
+        how: (
           <>
             <Caps combo="Ctrl+S" /> {tr('で保存。DTXMania でそのまま読めます', 'saves. DTXMania can read it as is')}
           </>
         ),
-        line: tr('右上の「保存」で保存する', 'Press Save at the top right'),
+        line: phone ? tr('右上の青いボタンで保存する', 'Save with the blue button at the top right') : tr('右上の「保存」で保存する', 'Press Save at the top right'),
       };
   }
 }
@@ -131,7 +136,7 @@ export function FirstStepsCard() {
   const on = useSteps((s) => s.on);
   const done = useSteps((s) => s.done);
   const cur = useCurrent();
-  const ghost = useGhostShown();
+  const ghost = useGhostBars();
   useStepWatch(on);
   useSpot(on ? cur : null);
   if (!on) return null;
@@ -167,7 +172,7 @@ export function FirstStepsCard() {
       ) : (
         <ol>
           {STEP_IDS.map((id, i) => {
-            const t = stepText(id, false, ghost);
+            const t = stepText(id, ghost);
             const ok = !!done[id];
             return (
               <li key={id} className={`${ok ? 'ok' : ''} ${cur === id ? 'cur' : ''}`}>
@@ -199,12 +204,17 @@ export function FirstStepsBand() {
   const cur = useCurrent();
   // 「準備ができました」の帯と、点線の候補の帯とは重ねない
   const setup = useSetupReady();
-  const ghost = useGhostShown();
+  const ghost = useGhostBars();
   const show = on && !setup;
   useStepWatch(on);
   useSpot(show ? cur : null);
   if (!show) return null;
   const n = STEP_IDS.filter((id) => done[id]).length;
+  const line = !cur
+    ? tr('ひととおりできました。続きはヘルプから', "That's the basics. More in Help")
+    : cur === 'more' && ghost && cleared
+      ? tr(`4 小節を空けて点線を出しました。「${insertName(ghost, phone)}」で入ります`, `Cleared 4 measures and drew dotted notes. Press ${insertName(ghost, phone)}`)
+      : stepText(cur, ghost, phone).line;
   return (
     <section className={`fs-band ${phone ? 'phone' : ''} ${ghost ? 'ghost' : ''}`} aria-label={tr('はじめの案内', 'First steps')}>
       <span className="fs-dots" aria-label={tr(`${STEP_IDS.length} つのうち ${n} つできました`, `${n} of ${STEP_IDS.length} done`)}>
@@ -214,7 +224,7 @@ export function FirstStepsBand() {
           </i>
         ))}
       </span>
-      <span className="fs-line">{cur === 'more' && ghost && cleared ? tr('4 小節を空けて点線を出しました。「入れる」で入ります', 'Cleared 4 measures and drew dotted notes. Press Insert') : cur ? stepText(cur, true, ghost).line : tr('ひととおりできました。続きはヘルプから', "That's the basics. More in Help")}</span>
+      <span className="fs-line">{line}</span>
       {cur === 'more' && !ghost && (
         <button className="t-btn fs-try" onClick={() => tryMore(true, setCleared)}>
           {tr('試す', 'Try it')}

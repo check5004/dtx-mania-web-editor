@@ -11,9 +11,12 @@ export interface NewsItem {
   text: string;
   sub?: string;
   go?: NewsGo;
-  /** PC だけの物（iPad・iPhone の画面には出さない） */
-  pc?: true;
+  /** この端末の画面にだけ出す（無ければどれにも） */
+  on?: readonly NewsDevice[];
 }
+
+export type NewsDevice = 'pc' | 'tablet' | 'phone';
+const deviceNow = (): NewsDevice => (useDevice.getState().phone ? 'phone' : useDevice.getState().tablet ? 'tablet' : 'pc');
 
 export interface News {
   v: string;
@@ -22,11 +25,12 @@ export interface News {
   items: NewsItem[];
 }
 
-/** 版ごとの「増えたこと」（新しい順。touch：iPad・iPhone の画面） */
-export function whatsNew(touch = useDevice.getState().tablet): News[] {
+/** 版ごとの「増えたこと」（新しい順。その端末に関わる物だけ） */
+export function whatsNew(device = deviceNow()): News[] {
+  const touch = device !== 'pc';
   const all: News[] = [
     {
-      v: '0.74.0',
+      v: '0.75.0',
       date: '2026-12-24',
       items: [
         { text: tr('デモ曲ですぐに試せる', 'Try it right away with a demo song'), sub: tr('4 つの難易度・ステム入りの曲をホームから開けます', 'Open a song with 4 difficulties and stems from the home screen'), go: 'demo' },
@@ -35,11 +39,21 @@ export function whatsNew(touch = useDevice.getState().tablet): News[] {
       ],
     },
     {
+      v: '0.74.0',
+      date: '2026-12-23',
+      items: [
+        { text: tr('最近の曲がいちばん上に', 'Your recent songs come first'), sub: tr('ホームで。曲の画像と、難易度の名前も出ます', 'On the home screen, with the song picture and the difficulty name'), on: ['tablet'] },
+        { text: tr('狭い窓でも使える', 'Works in a narrow window'), sub: tr('Split View などでは、スマホ用の画面になります', 'Split View and other narrow windows use the phone layout'), on: ['tablet'] },
+        { text: tr('原曲の打点の聞き取りは、押してから', 'Hit detection starts when you ask'), sub: tr('電池をおさえるため、曲を開いても自動では始めません', 'To save battery, it no longer starts by itself when you open a song'), on: ['tablet'] },
+        { text: tr('最近の曲に、曲の画像と難易度の名前', 'Recent songs show a picture and the difficulty name'), on: ['phone'] },
+      ],
+    },
+    {
       v: '0.73.0',
       date: '2026-12-23',
       items: [
-        { text: tr('曲フォルダを落として開ける', 'Drop a song folder to open it'), sub: tr('ホームでもエディタでも、どこに落としても', 'Anywhere on the home screen or in the editor'), pc: true },
-        { text: tr('曲を ZIP に書き出せる', 'Export a song as a ZIP'), sub: tr('PC の曲フォルダの曲。ファイル › ZIP に書き出す…', 'For songs in a folder on your PC. File › Export as ZIP…'), pc: true },
+        { text: tr('曲フォルダを落として開ける', 'Drop a song folder to open it'), sub: tr('ホームでもエディタでも、どこに落としても', 'Anywhere on the home screen or in the editor'), on: ['pc'] },
+        { text: tr('曲を ZIP に書き出せる', 'Export a song as a ZIP'), sub: tr('PC の曲フォルダの曲。ファイル › ZIP に書き出す…', 'For songs in a folder on your PC. File › Export as ZIP…'), on: ['pc'] },
         { text: tr('更新しても、開いていた所に戻る', 'Updates bring you back where you were'), sub: tr('曲・難易度・位置と、保存していない続きも', 'Same song, difficulty and position, with your unsaved changes') },
       ],
     },
@@ -51,7 +65,7 @@ export function whatsNew(touch = useDevice.getState().tablet): News[] {
     {
       v: '0.70.0',
       date: '2026-12-07',
-      items: [{ text: tr('シンバルのチョークを置ける', 'Cymbal chokes'), sub: tr('左右のシンバルとライドの列で Shift+クリック', 'Shift+Click on the cymbal and ride lanes'), pc: true }],
+      items: [{ text: tr('シンバルのチョークを置ける', 'Cymbal chokes'), sub: tr('左右のシンバルとライドの列で Shift+クリック', 'Shift+Click on the cymbal and ride lanes'), on: ['pc'] }],
     },
     {
       v: '0.66.0',
@@ -69,7 +83,7 @@ export function whatsNew(touch = useDevice.getState().tablet): News[] {
       items: [{ text: tr('このアプリで曲を消せる', 'Delete songs from this app'), sub: touch ? tr('☰ のファイルから', 'From File in the ☰ menu') : tr('DTXMania の曲の一覧とファイルメニューから', 'From the DTXMania song list and the File menu') }],
     },
   ];
-  return all.map((n) => (touch ? { ...n, items: n.items.filter((i) => !i.pc) } : n)).filter((n) => n.items.length > 0);
+  return all.map((n) => ({ ...n, items: n.items.filter((i) => !i.on || i.on.includes(device)) })).filter((n) => n.items.length > 0);
 }
 
 /** 版の番号を比べる（a が新しければ正） */

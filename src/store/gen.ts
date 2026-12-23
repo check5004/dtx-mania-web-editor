@@ -6,6 +6,7 @@
 // - 作った譜面には、このアプリで作った印（#DTXE_ORIGIN）を付けて書き出す（dtx/origin）
 // AI は区間ごとの方針だけを決め、配置は gen/simplify のルールで行う。キーが無ければ標準の方針で作る。
 // 再生はエディタと共通（▶・ループ・速さ）で、この画面にいる間は「聴く」譜面（元の譜面・既存の譜面・作った難易度）の音を鳴らす。
+import { IS_IOS } from '../platform';
 import { insertLevel, rememberInsertLevel } from './playLevel';
 import { tr } from '../i18n';
 import { create } from 'zustand';
@@ -1452,7 +1453,7 @@ export async function writeOut(): Promise<boolean> {
     return false;
   }
   if (!folder) {
-    toast(tr('先に曲を保存して、曲フォルダを決めてください', 'Save the song first to choose its song folder'), 'warn', 6000);
+    toast(IS_IOS ? tr('先に曲を保存してください', 'Save the song first') : tr('先に曲を保存して、曲フォルダを決めてください', 'Save the song first to choose its song folder'), 'warn', 6000);
     return false;
   }
   // 残す既存の譜面（set.def に残す・上書きしない）

@@ -36,7 +36,7 @@ export const GESTURE_OK = {
   'src/ui/SettingsPage.tsx#LatencySettings>start': '遅延テストのボタン',
   'src/ui/tablet/TouchSettings.tsx#PadLatencyTest>start': 'パッドの遅れを測るボタン（タブレット）',
   'src/ui/AudioCheck.tsx#AudioCheck>onClick': 'テスト音・出力の作り直しのボタン',
-  'src/ui/SafariNotice.tsx#SafariNotice>onClick': 'テスト音のボタン',
+  'src/ui/SafariNotice.tsx#SafariNoticeBody>onClick': 'テスト音のボタン',
 };
 
 /** decodeAudioData を直に呼んでよいファイル（どれもオフラインの context で読む） */

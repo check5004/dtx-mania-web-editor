@@ -1,4 +1,4 @@
-// BGA の列：自動（BGA のある曲で、入るとき。タブレットはレーンを狭めて入れる・スマホは出さない）・出す・出さない。
+// BGA の列：自動（BGA のある曲で、入るとき。タブレットはレーンを狭めて入れ、縦で細くなりすぎるときだけ畳む・スマホは出さない）・出す・出さない。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyDoc, type DtxDoc } from '../dtx/model';
 
@@ -29,10 +29,13 @@ describe('BGA の列', () => {
     expect(bgaVisible()).toBe(false);
   });
 
-  it('自動：タブレットは狭くても出す（レーンを狭めて入れる）、スマホは出さない', () => {
-    setBgaFits(false);
+  it('自動：タブレットはレーンを狭めて入れる（縦でレーンが細くなりすぎるときだけ畳む）、スマホは出さない', () => {
     useDevice.setState({ tablet: true });
     expect(bgaVisible()).toBe(true);
+    // 縦で、BGA の列を出すとレーンが細くなりすぎるとき（ChartCanvas の applyGeo が「入らない」とする）は畳む
+    setBgaFits(false);
+    expect(bgaVisible()).toBe(false);
+    setBgaFits(true);
     useDevice.setState({ tablet: false, phone: true });
     expect(bgaVisible()).toBe(false);
   });
