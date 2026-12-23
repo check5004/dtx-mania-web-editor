@@ -19,6 +19,7 @@ import { pickBgmFile } from '../../app/fileActions';
 import { promptDialog } from '../dialogs';
 import { formatPosition, formatTime } from '../format';
 import { usePlayBeat } from '../hooks';
+import { openAddDifficulty } from '../AddDifficulty';
 import { Icon } from '../icons';
 import { OriginBadge } from '../OriginBadge';
 import { abbrDiff } from '../TopBar';
@@ -183,6 +184,7 @@ export function StrengthPick({ look, dir }: { look: 'tool' | 'rail' | 'chip'; di
 /** 難易度の切り替え（易しい順）と「AI で難易度を作る…」 */
 export function DiffMenu({ dir }: { dir: PopDir }) {
   const meta = useEditor((s) => s.meta);
+  const folder = useEditor((s) => s.folder);
   const doc = useEditor((s) => s.doc);
   const mark = doc.fields[ORIGIN_KEY];
   const chips = doc.chips;
@@ -223,6 +225,18 @@ export function DiffMenu({ dir }: { dir: PopDir }) {
             );
           })}
           {meta.siblings.length > 0 && <div className="p-sep" />}
+          {folder && (
+            <button
+              className="p-mi"
+              onClick={() => {
+                setOpen(false);
+                openAddDifficulty();
+              }}
+            >
+              {Icon.plus(18)}
+              <span>{tr('難易度を足す…', 'Add a difficulty…')}</span>
+            </button>
+          )}
           <button
             className="p-mi amber"
             onClick={() => {

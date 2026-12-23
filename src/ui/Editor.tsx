@@ -352,6 +352,8 @@ function onKey(e: KeyboardEvent, folderInput: HTMLInputElement | null) {
     }
     case 'ArrowLeft':
     case 'ArrowRight':
+      // Alt+←→ はブラウザの戻る・進む（app/appHistory）
+      if (e.altKey) return;
       // エフェクトの編集で点を選んでいれば、その点の値を 1 段
       if (stepSelectedPoint(k === 'ArrowLeft' ? -1 : 1)) {
         e.preventDefault();

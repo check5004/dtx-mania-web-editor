@@ -40,6 +40,7 @@ import { promptDialog } from '../dialogs';
 import { FindPanel } from '../FindPanel';
 import { chipBpmLabel, formatLevel, formatTime, meterLabel } from '../format';
 import { useFold, useSongLength, useSongSpan, useSoundsVersion, usePlayBeat } from '../hooks';
+import { openAddDifficulty, useUnlisted } from '../AddDifficulty';
 import { Icon } from '../icons';
 import { MasterMixer } from '../MixPanel';
 import { NxPreview } from '../NxPreview';
@@ -56,6 +57,7 @@ import { SaveSheet } from './SaveSheet';
 import { SelectionBar } from './SelectionBar';
 import { tabletPanels, tabletSave } from './shared';
 import { LogoMark } from '../LogoMark';
+import { FirstStepsBand } from '../help/FirstSteps';
 import { SetupReady } from '../SetupReady';
 import { YtColSpot, YtTopSpot } from '../YtView';
 import { useYtView } from '../../store/ytView';
@@ -96,6 +98,7 @@ function DiffTabs({ asMenu }: { asMenu: boolean }) {
   const cur = meta.siblings.find((sb) => sb.file.toLowerCase() === meta.fileName.toLowerCase());
   // AI難易度生成で反映した難易度は、戻ったときに数秒光らせる（▼ にまとめているときは ▼ を）
   const glowDiffs = useGlowDiffs();
+  const unlisted = useUnlisted();
   if (!asMenu) {
     return (
       <div className="seg t-seg t-diff">
@@ -103,12 +106,15 @@ function DiffTabs({ asMenu }: { asMenu: boolean }) {
           const on = sb.file.toLowerCase() === meta.fileName.toLowerCase();
           const origin = on ? ownOrigin : (sb.origin ?? 'human');
           return (
-            <button key={sb.file} className={`${on ? 'on' : ''} ${glowsDiff(glowDiffs, sb.file) ? 'glow' : ''}`} onClick={() => void switchDifficulty(sb.file)} title={origin === 'human' ? `${sb.label} · ${sb.file}` : `${sb.label} · ${originTitle(origin)}`}>
+            <button key={sb.file} className={`${on ? 'on' : ''} ${glowsDiff(glowDiffs, sb.file) ? 'glow' : ''} ${unlisted.has(sb.file.toLowerCase()) ? 'unlisted' : ''}`} onClick={() => void switchDifficulty(sb.file)} title={origin === 'human' ? `${sb.label} · ${sb.file}` : `${sb.label} · ${originTitle(origin)}`}>
               {abbrDiff(sb.label)}
               <OriginBadge origin={origin} tab />
             </button>
           );
         })}
+        <button className="ad-plus" onClick={openAddDifficulty} aria-label={tr('難易度を足す', 'Add a difficulty')} title={tr('難易度を足す…', 'Add a difficulty…')}>
+          {Icon.plus(17)}
+        </button>
       </div>
     );
   }
@@ -141,6 +147,18 @@ function DiffTabs({ asMenu }: { asMenu: boolean }) {
               </button>
             );
           })}
+          <div className="t-pop-sep" />
+          <button
+            role="menuitem"
+            className="t-pop-item"
+            onClick={() => {
+              setOpen(false);
+              openAddDifficulty();
+            }}
+          >
+            <span className="t-ck">{Icon.plus(18)}</span>
+            <span className="grow">{tr('難易度を足す…', 'Add a difficulty…')}</span>
+          </button>
         </div>
       )}
     </div>
@@ -162,7 +180,7 @@ function TopBarT() {
   useSoundsVersion();
   const length = useSongLength(doc);
   const bar = useRef<HTMLElement>(null);
-  const hasDiffs = meta.siblings.length > 1 && !!folder;
+  const hasDiffs = meta.siblings.length > 0 && !!folder;
   // 畳む段：1 AI難易度生成を ✦ だけに、2 難易度を ▼ に、3 保存をアイコンだけに
   const fold = useFold(bar, 3, `${lang}|${portrait}|${meta.fileName}|${meta.siblings.length}`);
   const f = doc.fields;
@@ -170,7 +188,7 @@ function TopBarT() {
   const diffMenu = portrait || fold >= 2;
   return (
     <header className="t-top" ref={bar} style={{ height: TOP_H }}>
-      <button className="t-ib" onClick={() => setDrawer(true)} aria-label={tr('メニュー', 'Menu')} title={tr('メニュー（ファイル・編集・表示・再生・ツール）', 'Menu (File, Edit, View, Playback, Tools)')}>
+      <button className="t-ib" onClick={() => setDrawer(true)} aria-label={tr('メニュー', 'Menu')} title={tr('メニュー（ファイル・編集・表示・再生・ツール・ヘルプ）', 'Menu (File, Edit, View, Playback, Tools, Help)')}>
         {Icon.menu(22)}
       </button>
       <button className="t-song" onClick={() => openPage('songinfo')} title={tr('曲情報', 'Song info')}>
@@ -954,6 +972,7 @@ export function TabletEditor({ folderInput }: { folderInput: React.RefObject<HTM
           <section className="chart-area t-chart">
             <ChartCanvas />
             <SetupReady />
+            <FirstStepsBand />
             <SelectionBar />
             {findOpen && <FindPanel />}
             {phraseOpen && !findOpen && <PhrasePanel />}

@@ -34,6 +34,7 @@ import { PhoneGenDock, PhonePhraseDock, PhoneTabBar, usePhoneDock } from './Phon
 import { DiffMenu, GridPick, MetronomeButton, PosBox, SpeedPick, StrengthPick, VolumeButton } from './PhoneParts';
 import { KIND_ROW_H, kindRows, PhonePads, PhoneTracks, PhoneVelocity, usePadKinds } from './PhoneSheets';
 import { SetupReady } from '../SetupReady';
+import { FirstStepsBand } from '../help/FirstSteps';
 import { YtTopSpot } from '../YtView';
 import { useYtView } from '../../store/ytView';
 
@@ -118,7 +119,7 @@ function PTop() {
   const f = doc.fields;
   return (
     <header className="p-top">
-      <button className="p-ib" onClick={() => setDrawer(true)} aria-label={tr('メニュー', 'Menu')} title={tr('メニュー（ファイル・編集・表示・再生・ツール）', 'Menu (File, Edit, View, Playback, Tools)')}>
+      <button className="p-ib" onClick={() => setDrawer(true)} aria-label={tr('メニュー', 'Menu')} title={tr('メニュー（ファイル・編集・表示・再生・ツール・ヘルプ）', 'Menu (File, Edit, View, Playback, Tools, Help)')}>
         {Icon.menu(22)}
       </button>
       <button className="p-song" onClick={() => openPage('songinfo')} aria-label={tr('曲情報', 'Song info')}>
@@ -558,6 +559,7 @@ export function PhoneEditor({ folderInput }: { folderInput: React.RefObject<HTML
     <section className="chart-area p-chart">
       <ChartCanvas />
       <SetupReady />
+      <FirstStepsBand />
       {!portrait && <PSelBar />}
       <PhoneTabBar />
       {findOpen && <FindPanel />}

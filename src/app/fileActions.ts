@@ -67,7 +67,10 @@ import { loadSidecar, markSidecarSaved, markSidecarUnsaved, serializeSidecar, si
 import { readSidecarFor, recentSidecarOf, type RecentSidecar } from '../store/sidecarFile';
 import { FX_NAME_RE } from '../fx/model';
 import { afterSaveFx, fxBeforeSave } from './fxSave';
-import { chooseDialog, confirmAltDialog, confirmDialog, newSongDialog, promptDialog } from '../ui/dialogs';
+import { chooseDialog, confirmAltDialog, confirmDialog, newSongDialog } from '../ui/dialogs';
+import { saveAsDialog } from '../ui/AddDifficulty';
+import { listInSetDef } from './addDifficulty';
+import type { Slot } from '../gen/targets';
 import { readZip, songFoldersOf } from '../fs/zip';
 import { sortByDifficulty } from '../gen/diffTabs';
 import { LINK_FILE, syncedPath, writeDriveSkip } from '../drive/sync';
@@ -542,6 +545,24 @@ export async function openFolder(folder: SongFolder, restore?: Map<string, { tex
   await openDtxFile(folder, file, labels, r?.text, r?.sidecar);
 }
 
+/**
+ * 決まった名前の曲を開く（デモ曲。src/app/demoSong.ts）。前に開いた物が本体にあれば、続きから開くかを聞く（読み込む前に）。
+ * 無ければ load で中身を読み、chart の譜面を開く。開いたら true
+ */
+export async function openNamedSong(name: string, chart: string, load: () => Promise<SongFolder | null>): Promise<boolean> {
+  if (!(await confirmDiscard())) return false;
+  const folder: SongFolder = { name, files: new Map() };
+  const dup = await checkLocalDuplicate(folder);
+  if (dup !== 'go') return dup === 'opened';
+  const got = await load();
+  if (!got) return false;
+  for (const [k, f] of got.files) folder.files.set(k, f);
+  const f = findFile(folder, chart) ?? dtxFiles(folder)[0];
+  if (!f) return false;
+  await openDtxFile(folder, f);
+  return true;
+}
+
 /** 曲フォルダの中身が変わったとき（Drive から取り込んだなど）：同じ譜面を開き直す。無ければ選び直す */
 export async function reopenFromFolder(folder: SongFolder, fileName: string, restore?: { text: string; sidecar?: string }) {
   const f = findFile(folder, fileName);
@@ -648,7 +669,7 @@ let switchSeq = 0;
  * 難易度タブの切り替え（同じフォルダの別の DTX）。再生中でも止めずに、今の位置から新しい譜面を鳴らす。
  * ▶・表示の位置・ループ・聴く設定（ミックス）はそのまま
  */
-export async function switchDifficulty(fileName: string) {
+export async function switchDifficulty(fileName: string, opts: { /** 保存していない変更のことは、もう聞いた */ asked?: boolean } = {}) {
   const s = get();
   const folder = s.folder;
   if (!folder) return;
@@ -657,7 +678,7 @@ export async function switchDifficulty(fileName: string) {
     switchSeq++;
     return;
   }
-  if (!(await confirmDiscard())) return;
+  if (!opts.asked && !(await confirmDiscard())) return;
   // 原曲を替えたときに書き換えているほかの難易度は、書き終わってから読む
   await siblingWrites();
   const f = findFile(folder, fileName);
@@ -1083,6 +1104,20 @@ async function refreshSiblings(folder: SongFolder) {
   return { siblings, fresh: siblings.some((x) => !known.has(x.file.toLowerCase())) };
 }
 
+/** 名前を付けて保存したあと：難易度のタブに出し、選んでいれば set.def に載せる */
+async function afterSaveAs(fileName: string, slot: Slot | null) {
+  if (slot) await listInSetDef(fileName, slot);
+  else await reloadSiblings();
+}
+
+/** 難易度タブを今の曲フォルダに合わせる（難易度を足した・消した・set.def に載せたあと） */
+export async function reloadSiblings() {
+  const folder = get().folder;
+  if (!folder) return;
+  const { siblings } = await refreshSiblings(folder);
+  if (get().folder === folder) useEditor.setState((st) => ({ meta: { ...st.meta, siblings } }));
+}
+
 /** 本体の曲フォルダに保存する（キットの音・まだ書けていない音・譜面・作業ファイル） */
 async function saveIntoLocal(folder: SongFolder, fileName: string, bytes: Uint8Array, kit: KitFile[], doc: DtxDoc, quiet = false): Promise<boolean> {
   const local = folder.local!;
@@ -1446,11 +1481,14 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
     if (!ok) return;
   }
   let fileName = s.meta.fileName;
+  // 「名前を付けて保存」で、難易度として set.def に載せる所（載せないなら null）
+  let asSlot: Slot | null = null;
   if (opts.as) {
-    const name = await promptDialog({ title: tr('名前を付けて保存', 'Save as'), body: tr('同じ曲フォルダに保存します。', 'Saves into the same song folder.'), value: fileName, ok: tr('保存', 'Save') });
-    if (!name) return;
+    const a = await saveAsDialog(fileName);
+    if (!a) return;
     // set.def（Shift_JIS）に書いても NX が読める名前にする
-    fileName = nxSafeName(/\.dtx$/i.test(name.trim()) ? name.trim() : `${name.trim()}.dtx`, 'chart');
+    fileName = nxSafeName(/\.dtx$/i.test(a.name) ? a.name : `${a.name}.dtx`, 'chart');
+    asSlot = a.slot;
   }
   let folder = s.folder;
   // 本体に入れている途中なら、入れ終わってから保存する
@@ -1485,7 +1523,8 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
       if (side) await writeFile(folder, sidecarName(fileName), side);
       markSidecarSaved();
       markSaved(doc, { meta: { ...get().meta, fileName, recentId: recentIdFor(folder, fileName) } });
-      toast(`${tr('保存しました: ', 'Saved: ')}${folder.name}/${fileName}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 4000);
+      if (opts.as) await afterSaveAs(fileName, asSlot);
+      toast(`${tr('保存しました: ', 'Saved: ')}${folder.name}/${fileName}${asSlot ? tr(`（${asSlot} として set.def に載せました）`, ` (listed in set.def as ${asSlot})`) : ''}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 4000);
       void afterSaveFx(folder, fileName, doc, fxPrev, useSidecar.getState().fx);
       return;
     }
@@ -1566,6 +1605,7 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
           await updateLocalSong(lf.local, { keepInBrowser: true });
           if (!toDrive && !lf.files.has(LINK_FILE)) await writeDriveSkip(lf);
           await saveIntoLocal(lf, fileName, bytes, kit, doc);
+          if (opts.as) await afterSaveAs(fileName, asSlot);
           return;
         }
         toast(tr(`${localPlace()}に保存できないので、曲フォルダを選んでください`, `Can't save in ${localPlace()}, so choose a song folder`), 'warn', 6000);
@@ -1603,6 +1643,7 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
       folder = target;
       const labels = await readSetDefLabels(folder);
       markSaved(doc, { folder, meta: { ...get().meta, fileName, siblings: siblingsOf(folder, labels), recentId: recentIdFor(folder, fileName) } });
+      if (asSlot) await listInSetDef(fileName, asSlot);
       void scanSiblingOrigins(folder);
       // 本体に置いていた曲は、曲フォルダへ移ったので本体からは消す（自動保存の控えはフォルダに付け替える）
       if (moved) await moveLocalToFolder(moved, folder);
@@ -1624,6 +1665,7 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
     const lf = await ensureLocalFolder(folder);
     if (lf?.local) {
       await saveIntoLocal(lf, fileName, bytes, kit, doc);
+      if (opts.as) await afterSaveAs(fileName, asSlot);
       return;
     }
     // 本体も使えない（プライベートブラウズなど）：ダウンロード

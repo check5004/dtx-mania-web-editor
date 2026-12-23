@@ -21,6 +21,8 @@ import { InstallCard } from './pwa/InstallCard';
 import { LogoMark } from './LogoMark';
 import { HomeLinks } from './HomeLinks';
 import { GamePromoCard } from './GamePromo';
+import { DemoCard } from './DemoCard';
+import { HelpButton } from './help/HelpMenu';
 import { NxHomeCard } from './nxlib/NxHomeCard';
 import { useNxLib } from '../nxlib/store';
 import { SyncChip } from './sync/parts';
@@ -120,6 +122,8 @@ function HomeDesktop() {
   const folderInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const [recent, setRecent] = useState<RecentSong[]>([]);
+  /** 最近の曲を読み終えたか（読むまでは「はじめての人」とみなさない） */
+  const [loaded, setLoaded] = useState(false);
   const [allRecent, setAllRecent] = useState(false);
   const [over, setOver] = useState(false);
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
@@ -130,7 +134,10 @@ function HomeDesktop() {
   const localVer = useLocalSongs((s) => s.ver);
 
   useEffect(() => {
-    void listRecentSongs().then(setRecent);
+    void listRecentSongs().then((r) => {
+      setRecent(r);
+      setLoaded(true);
+    });
   }, [localVer]);
 
   // 最近の曲：続きを開くのがいちばん多いので、あれば最初に出す（2 行まで。残りは「すべて表示」）
@@ -170,6 +177,7 @@ function HomeDesktop() {
         <span className="grow" />
         <SyncChip />
         <LangSwitch small />
+        <HelpButton />
         {hasDoc && (
           <button className="btn small" onClick={() => useEditor.setState({ screen: 'editor' })}>
             {tr('編集中の譜面に戻る', 'Back to the open chart')}
@@ -188,6 +196,7 @@ function HomeDesktop() {
         </div>
         <InstallCard />
         {recent.length > 0 && recentSection}
+        {loaded && recent.length === 0 && <DemoCard />}
         {!direct && (
           <div className="notice">
             <span style={{ flex: 'none' }}>{Icon.warn(14)}</span>

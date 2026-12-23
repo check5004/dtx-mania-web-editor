@@ -589,4 +589,70 @@ export const Icon = {
       <path d="M6 2.2H2.2V6M2.4 2.4l4.2 4.2M10 13.8h3.8V10M13.6 13.6 9.4 9.4" />
     </Svg>
   ),
+  /** キーボード（キーの一覧） */
+  keyboard: (s?: number) => (
+    <Svg size={s}>
+      <rect x="1.6" y="4" width="12.8" height="8" rx="1.5" />
+      <path d="M4 6.6h.01M6.7 6.6h.01M9.3 6.6h.01M12 6.6h.01M5.2 9.6h5.6" />
+    </Svg>
+  ),
+  /** ヘルプ（丸の中に ?） */
+  help: (s?: number) => (
+    <Svg size={s}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M6.2 6.3a1.9 1.9 0 1 1 2.7 1.8c-.6.3-.9.7-.9 1.3" />
+      <path d="M8 11.5h.01" />
+    </Svg>
+  ),
+  /** 増えたこと（贈り物の箱） */
+  gift: (s?: number) => (
+    <Svg size={s}>
+      <path d="M2.5 6h11v2.4h-11zM3.4 8.4h9.2v5.1H3.4zM8 6v7.5" />
+      <path d="M8 6C6.6 6 4.6 5.6 4.6 4.1c0-1 .7-1.5 1.4-1.5C7.4 2.6 8 4.6 8 6zM8 6c1.4 0 3.4-.4 3.4-1.9 0-1-.7-1.5-1.4-1.5C8.6 2.6 8 4.6 8 6z" />
+    </Svg>
+  ),
+  /** 送る（吹き出し） */
+  mail: (s?: number) => (
+    <Svg size={s}>
+      <path d="M3 3h10a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H7.6L4.5 14v-2.6H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+      <path d="M8 5v2.6M8 9.4h.01" />
+    </Svg>
+  ),
+  /** 長押し（指と輪） */
+  hold: (s?: number) => (
+    <Svg size={s}>
+      <circle cx="8" cy="8" r="5.8" strokeDasharray="2.2 1.8" />
+      <circle cx="8" cy="8" r="2.4" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  /** ダブルタップ（輪を 2 つ） */
+  doubleTap: (s?: number) => (
+    <Svg size={s}>
+      <circle cx="8" cy="8" r="6.2" />
+      <circle cx="8" cy="8" r="3.6" />
+      <circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none" />
+    </Svg>
+  ),
+  /** チップを持ち上げて動かす */
+  liftChip: (s?: number) => (
+    <Svg size={s}>
+      <rect x="3" y="6.4" width="10" height="3.2" rx="1" fill="currentColor" stroke="none" />
+      <path d="M8 4.4V1.6M6.4 3 8 1.4 9.6 3M8 11.6v2.8M6.4 13 8 14.6 9.6 13" />
+    </Svg>
+  ),
+  /** ピンチ（2 本指を開く） */
+  pinch: (s?: number) => (
+    <Svg size={s}>
+      <circle cx="6" cy="10" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="6" r="1.7" fill="currentColor" stroke="none" />
+      <path d="M11.6 4.4l2-2M10.8 2.2h3v3M4.4 11.6l-2 2M2.2 10.8v3h3" />
+    </Svg>
+  ),
+  /** 2 本指でタップ */
+  twoFinger: (s?: number) => (
+    <Svg size={s}>
+      <path d="M3.6 14V8.4a1.7 1.7 0 0 1 3.4 0V14M9 14V8.4a1.7 1.7 0 0 1 3.4 0V14" />
+      <path d="M2.6 4.9a3.4 3.4 0 0 1 5.4-.6 3.4 3.4 0 0 1 5.4.6" />
+    </Svg>
+  ),
 };

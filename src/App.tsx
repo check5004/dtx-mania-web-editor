@@ -25,6 +25,9 @@ import { UpdateNotice } from './ui/pwa/UpdateNotice';
 import { VideoExtractHost } from './ui/VideoExtract';
 import { AiGuideHost } from './ui/aiGuide/AiGuide';
 import { KeyGateHost } from './ui/aiGuide/KeyGate';
+import { HelpHost, NewsCard } from './ui/help/HelpHost';
+import { initHelp } from './store/help';
+import { initAppHistory } from './app/appHistory';
 
 /**
  * 知らせ 1 つ。スマホでは譜面を隠さないように 2 行までに縮め（文を押すと全文・もう一度で縮める）、
@@ -70,6 +73,7 @@ function Toasts() {
   return (
     <div className="toasts" aria-live="polite">
       <UpdateNotice />
+      <NewsCard />
       {toasts.map((t) => (
         <ToastItem key={t.id} t={t} phone={phone} />
       ))}
@@ -90,6 +94,9 @@ export function App() {
   // 難易度ガイドライン：DTXMania の曲の一覧を読み終えたら、裏で変わった譜面だけ物差しに足す
   useEffect(() => initGuideline(), []);
   useEffect(() => initPcSync(), []);
+  useEffect(() => initHelp(), []);
+  // ブラウザの「戻る」「進む」で、アプリの中の前の画面へ
+  useEffect(() => initAppHistory(), []);
   return (
     <>
       {screen === 'home' ? <Home /> : screen === 'songs' ? <SongsPage /> : <Editor />}
@@ -98,6 +105,7 @@ export function App() {
       {/* おまかせで準備の間の画面（準備の途中で聞くことがあれば、その上に出す） */}
       <SetupHost />
       <PcSyncHost />
+      <HelpHost />
       <DialogHost />
       <VideoExtractHost />
       {/* AI のキーが無いときの説明の吹き出しと、AI を使う準備（OpenRouter のはじめかた）の小窓 */}

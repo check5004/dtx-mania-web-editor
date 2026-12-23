@@ -22,6 +22,8 @@ import { openFilesPicker } from '../tablet/shared';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
+import { DemoRow } from '../DemoCard';
+import { HelpButton } from '../help/HelpMenu';
 
 const TIPS_KEY = 'dtxe.phoneTips.closed';
 /** 最近の曲を、すべてを開くまでに出す数 */
@@ -54,6 +56,8 @@ function StartRow({ icon, tone, title, sub, tag, onClick }: { icon: React.ReactN
 export function HomePhone() {
   const audioInput = useRef<HTMLInputElement>(null);
   const [recent, setRecent] = useState<RecentSong[]>([]);
+  /** 最近の曲を読み終えたか（読むまでは「はじめての人」とみなさない） */
+  const [loaded, setLoaded] = useState(false);
   const [all, setAll] = useState(false);
   const [tips, setTips] = useState(() => !tipsClosed());
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
@@ -64,7 +68,10 @@ export function HomePhone() {
   const localVer = useLocalSongs((s) => s.ver);
 
   useEffect(() => {
-    void listRecentSongs().then(setRecent);
+    void listRecentSongs().then((r) => {
+      setRecent(r);
+      setLoaded(true);
+    });
   }, [localVer]);
 
   const closeTips = () => {
@@ -157,6 +164,7 @@ export function HomePhone() {
         <h2>{tr('新しく始める・開く', 'Start or open')}</h2>
       </div>
       <div className="ph-group">
+        {loaded && recent.length === 0 && <DemoRow />}
         <StartRow
           icon={Icon.wave(20)}
           tone="blue"
@@ -233,6 +241,7 @@ export function HomePhone() {
         </span>
         <span className="grow" />
         <LangSwitch />
+        <HelpButton look="phone" />
       </header>
       <main className="ph-main">
         <MovedNotice />

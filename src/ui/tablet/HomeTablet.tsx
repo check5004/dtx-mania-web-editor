@@ -22,6 +22,8 @@ import { usePwa } from '../../store/pwa';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
+import { DemoCard } from '../DemoCard';
+import { HelpButton } from '../help/HelpMenu';
 
 const TIPS_KEY = 'dtxe.ipadTips.closed';
 
@@ -64,6 +66,8 @@ export function HomeTablet() {
   const folderInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const [recent, setRecent] = useState<RecentSong[]>([]);
+  /** 最近の曲を読み終えたか（読むまでは「はじめての人」とみなさない） */
+  const [loaded, setLoaded] = useState(false);
   const [tips, setTips] = useState(() => IS_IOS && !tipsClosed());
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
   const standalone = usePwa((s) => s.standalone);
@@ -74,7 +78,10 @@ export function HomeTablet() {
   const localVer = useLocalSongs((s) => s.ver);
 
   useEffect(() => {
-    void listRecentSongs().then(setRecent);
+    void listRecentSongs().then((r) => {
+      setRecent(r);
+      setLoaded(true);
+    });
   }, [localVer]);
 
   const closeTips = () => {
@@ -95,6 +102,7 @@ export function HomeTablet() {
         </span>
         <span className="grow" />
         <LangSwitch />
+        <HelpButton look="tablet" />
         {hasDoc && (
           <button className="t-btn" onClick={() => useEditor.setState({ screen: 'editor' })}>
             {tr('編集中の譜面に戻る', 'Back to the open chart')}
@@ -110,6 +118,8 @@ export function HomeTablet() {
             <PrivacyLine />
           </p>
         </div>
+
+        {loaded && recent.length === 0 && <DemoCard look="tablet" />}
 
         <InstallCard />
 

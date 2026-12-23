@@ -1,0 +1,91 @@
+/* ホームの「デモ曲で試す」（src/ui/DemoCard.tsx） */
+
+.demo-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px 14px 14px;
+  border-radius: 14px;
+  border: 1px solid #2b4b60;
+  background: linear-gradient(100deg, #10202b 0%, #111924 55%, #12161d 100%);
+}
+
+.demo-art {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--raise);
+}
+
+.demo-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.demo-text > b {
+  font-size: 15px;
+}
+
+.demo-text > .lbl {
+  line-height: 1.6;
+}
+
+.demo-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.demo-btn {
+  flex: none;
+}
+
+.demo-btn small {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.demo-btn[data-busy] {
+  opacity: 1;
+  min-width: 156px;
+  justify-content: center;
+  background-color: #22506a;
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+}
+
+.demo-card.tablet .demo-text > b {
+  font-size: 18px;
+}
+
+.demo-card.tablet .demo-text > .lbl {
+  font-size: 14px;
+}
+
+.demo-row-art {
+  object-fit: cover;
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .demo-card {
+    flex-wrap: wrap;
+  }
+
+  .demo-text {
+    flex-basis: calc(100% - 106px);
+  }
+
+  .demo-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

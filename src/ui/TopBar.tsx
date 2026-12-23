@@ -43,6 +43,7 @@ import { bgmSource, tempoOf } from '../store/derived';
 import { openSpecialSettings, setSpecialOff, specialOff } from '../store/special';
 import { setSpecialCols, specialColsMode } from '../store/specialLayout';
 import { useSongLength, useSoundsVersion } from './hooks';
+import { DiffTabMenu, openAddDifficulty, unlistedTitle, useUnlisted } from './AddDifficulty';
 import { Icon } from './icons';
 import { formatLevel, formatTime } from './format';
 import { openTap } from '../store/tapTempo';
@@ -70,6 +71,7 @@ import { useLang } from '../i18n/useLang';
 import { ORIGIN_KEY, originOf } from '../dtx/origin';
 import { OriginBadge, originTitle } from './OriginBadge';
 import { LogoMark } from './LogoMark';
+import { helpMenuItems } from './help/HelpMenu';
 
 const cursorM = () => {
   const s = useEditor.getState();
@@ -287,6 +289,7 @@ export function useEditorMenus(folderInput: React.RefObject<HTMLInputElement | n
         { label: tr('データの書き出し（ほかのブラウザ・アドレスへ移す）…', 'Back up your data (move to another browser or address)…'), run: () => openSettings('backup') },
       ],
     },
+    { label: tr('ヘルプ', 'Help'), items: () => helpMenuItems(tablet) },
   ];
   return menus;
 }
@@ -340,6 +343,9 @@ export function TopBar({ folderInput }: { folderInput: React.RefObject<HTMLInput
   const redoLabel = useEditor((s) => s.future[s.future.length - 1]?.label);
   const art = usePreimage();
   const previewMode = usePreview((st) => st.mode);
+  // set.def に載っていない譜面のタブは点線。タブの右クリックで、載せる・消す
+  const unlisted = useUnlisted();
+  const [tabMenu, setTabMenu] = useState<{ x: number; y: number; file: string; label: string } | null>(null);
   useSoundsVersion();
   const barRef = useRef<HTMLElement>(null);
   // 言語が変わると文字の幅が変わるので、畳む段を測り直す
@@ -378,21 +384,34 @@ export function TopBar({ folderInput }: { folderInput: React.RefObject<HTMLInput
             {[f['ARTIST'] || tr('アーティスト未設定', 'No artist'), `${f['BPM'] ?? '120'} BPM`, formatTime(length, false), `Lv ${formatLevel(f['DLEVEL'], f['DLVDEC'])}`].join(' · ')}
           </div>
         </div>
-        {meta.siblings.length > 1 && folder && (
+        {meta.siblings.length > 0 && folder && (
           <div className="seg diff-tabs hide-narrow" style={{ marginLeft: 6 }}>
             {meta.siblings.map((sb) => {
               const cur = sb.file.toLowerCase() === meta.fileName.toLowerCase();
               const origin = cur ? ownOrigin : (sb.origin ?? 'human');
               return (
-                <button key={sb.file} className={`${cur ? 'on' : ''} ${glowsDiff(glowDiffs, sb.file) ? 'glow' : ''}`} onClick={() => void switchDifficulty(sb.file)} title={origin === 'human' ? sb.file : `${sb.file} · ${originTitle(origin)}`}>
+                <button
+                  key={sb.file}
+                  className={`${cur ? 'on' : ''} ${glowsDiff(glowDiffs, sb.file) ? 'glow' : ''} ${unlisted.has(sb.file.toLowerCase()) ? 'unlisted' : ''}`}
+                  onClick={() => void switchDifficulty(sb.file)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setTabMenu({ x: Math.min(e.clientX, window.innerWidth - 240), y: e.clientY + 4, file: sb.file, label: sb.label });
+                  }}
+                  title={[origin === 'human' ? sb.file : `${sb.file} · ${originTitle(origin)}`, unlisted.has(sb.file.toLowerCase()) ? unlistedTitle() : ''].filter(Boolean).join('\n')}
+                >
                   <span className="diff-full">{sb.label}</span>
                   <span className="diff-abbr">{abbrDiff(sb.label)}</span>
                   <OriginBadge origin={origin} tab />
                 </button>
               );
             })}
+            <button className="ad-plus" onClick={openAddDifficulty} title={tr('難易度を足す…（写し・空の譜面・AI で）', 'Add a difficulty… (a copy, empty, or with AI)')} aria-label={tr('難易度を足す', 'Add a difficulty')}>
+              {Icon.plus(13)}
+            </button>
           </div>
         )}
+        {tabMenu && <DiffTabMenu {...tabMenu} unlisted={unlisted.has(tabMenu.file.toLowerCase())} close={() => setTabMenu(null)} />}
       </div>
       {/* AI難易度生成：メインの次くらいに使う機能なので、メニューの奥ではなく上のバーに置く（難易度の切り替えの隣） */}
       <button

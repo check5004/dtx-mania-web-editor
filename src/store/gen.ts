@@ -1256,17 +1256,18 @@ const DIFF_TOKEN = /^(?:(.*?)([_\-\s.]))?(mstr|master|mas|ext|extreme|adv|advanc
  * （mstr.dtx → adv.dtx、song-mas.dtx → song-adv.dtx。DTXCreatorAL の -mas の曲は BASIC を -bas に）。
  * そうでなければ後ろに付ける（song.dtx → song_adv.dtx）
  */
-export function outFileName(sourceFile: string, diff: Difficulty): string {
+export function outFileName(sourceFile: string, diff: Slot): string {
   const stem = sourceFile.replace(/\.dtx$/i, '') || 'song';
   const m = DIFF_TOKEN.exec(stem);
+  // 手で足すとき（難易度のタブの「＋」）は MASTER も作れる：bas の曲は mas、ほかは mstr
   if (m) {
     const head = m[1] ?? '';
     const sep = m[2] ?? '';
     const tok = m[3].toLowerCase();
-    const suffix = diff === 'BASIC' ? (tok === 'mas' ? 'bas' : 'bsc') : diff === 'ADVANCED' ? 'adv' : 'ext';
+    const suffix = diff === 'MASTER' ? (tok === 'bas' ? 'mas' : 'mstr') : diff === 'BASIC' ? (tok === 'mas' ? 'bas' : 'bsc') : diff === 'ADVANCED' ? 'adv' : 'ext';
     return `${head}${head || sep ? sep : ''}${suffix}.dtx`;
   }
-  return `${stem}_${diff === 'BASIC' ? 'bsc' : diff === 'ADVANCED' ? 'adv' : 'ext'}.dtx`;
+  return `${stem}_${diff === 'MASTER' ? 'mstr' : diff === 'BASIC' ? 'bsc' : diff === 'ADVANCED' ? 'adv' : 'ext'}.dtx`;
 }
 
 /** 同じ名前の譜面を上書きしないときの名前（adv.dtx → adv_ai.dtx → adv_ai2.dtx） */
@@ -1340,7 +1341,7 @@ export function buildSetDef(
   title: string,
   sourceFile: string,
   sourceLabel: string,
-  made: { diff: Difficulty; file: string }[],
+  made: { diff: Slot; file: string }[],
   o: { sourceSlot?: Slot; kept?: { slot: Slot; label: string; file: string }[]; moved?: { file: string; to: Slot }[] } = {},
 ): string {
   const sourceSlot = o.sourceSlot ?? 'MASTER';
