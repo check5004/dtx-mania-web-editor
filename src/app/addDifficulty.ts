@@ -12,7 +12,7 @@ import { serializeDtx } from '../dtx/serialize';
 import { setField } from '../edit/ops';
 import { readLink } from '../drive/sync';
 import { dtxFiles, ensureWritable, findFile, isDiskFolder, parseSetDef, putFile, removeFile, type SongFolder } from '../fs/folder';
-import { deleteRecent, getRecent, putRecent, recentIdFor } from '../fs/recent';
+import { deleteRecent, getRecent, recentIdFor } from '../fs/recent';
 import { slotOf, SLOTS, type Slot } from '../gen/targets';
 import { levelOf } from '../nxlib/parse';
 import { noteSavedNxFolder } from '../nxlib/store';
@@ -25,7 +25,7 @@ import { serializeSidecar, sidecarData, sidecarIsEmpty, sidecarName } from '../s
 import { otherCharts, readChart } from '../store/siblings';
 import { hasUnsaved } from '../store/unsaved';
 import { pcSyncPlace } from '../sync/store';
-import { autosaveNow, confirmDiscard, reloadSiblings, switchDifficulty } from './fileActions';
+import { autosaveNow, confirmDiscard, reloadSiblings, restoreDraft, switchDifficulty } from './fileActions';
 
 const get = useEditor.getState;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -269,7 +269,7 @@ export async function removeDifficulty(file: string): Promise<boolean> {
         for (const k of saved) await putFile(folder, k.path, k.bytes);
         await restoreSetDef(folder, before);
         // 譜面のファイルより新しかった控え（保存していない続き）は、戻したファイルよりも新しくしておく
-        if (draft) await putRecent({ ...draft, updatedAt: draft.updatedAt >= savedAt ? Date.now() : draft.updatedAt });
+        if (draft) await restoreDraft(folder, draft, draft.updatedAt >= savedAt);
         await tell(folder);
         if (get().folder !== folder) {
           toast(tr(`${label}（${file}）を戻しました。曲を開き直すと難易度のタブに出ます`, `${label} (${file}) is back. Reopen the song to see its tab`), 'ok', 6000);

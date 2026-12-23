@@ -50,7 +50,7 @@ import {
   updateLocalSong,
   type LocalSong,
 } from '../fs/local';
-import { songDir, writeSongFile } from '../fs/opfs';
+import { removeSongFile, songDir, writeSongFile } from '../fs/opfs';
 import { deleteRecent, draftFor, getRecent, listRecent, listRecentSongs, putRecent, recentIdFor, trimRecent, type RecentEntry, type RecentSong } from '../fs/recent';
 import { bumpLocal, localPlace, refreshLocalSongs, setCopying, useLocalSongs } from '../store/localSongs';
 import { useDevice } from '../store/device';
@@ -329,6 +329,8 @@ async function doPromote(folder: SongFolder): Promise<boolean> {
     }
     // 最後の await の間に置かれた物は、そのまま書く
     for (const f of pendingFiles(folder)) await putFile(folder, f.path, await f.getFile());
+    // 入れている間に消した・名前を変えたファイルは、本体にも残さない（開き直したときに戻らないように）
+    for (const f of written.keys()) if (!folder.files.has(normPath(f.path))) await removeSongFile(id, f.path).catch(() => {});
     await afterPromote(folder, id, since);
     return true;
   } catch (e) {
@@ -2036,6 +2038,19 @@ export function autosaveSnapshot(): { fileName: string; text: string; sidecar?: 
   const s = get();
   if (s.screen !== 'editor' || !isDirty(s) || autosaveHeld) return null;
   return { fileName: s.meta.fileName, text: serializeDtx(withSongEnd(s.doc)), sidecar: sidecarIsEmpty() ? undefined : serializeSidecar(sidecarData()) };
+}
+
+/**
+ * 消した難易度の控えを戻す。鍵はいまのこの曲の物にする（消してから、または書いている間に、曲が本体に入ったとき）。
+ * latest：戻した譜面のファイルより新しくする（保存していない続きとして開くように）
+ */
+export async function restoreDraft(folder: SongFolder, e: RecentEntry, latest: boolean) {
+  for (;;) {
+    const id = recentIdFor(folder, e.fileName);
+    await putRecent({ ...e, id, local: folder.local, updatedAt: latest ? Date.now() : e.updatedAt });
+    if (recentIdFor(folder, e.fileName) === id) return;
+    await deleteRecent(id);
+  }
 }
 
 export async function autosaveNow(saved = false) {
