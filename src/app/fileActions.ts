@@ -258,6 +258,7 @@ export function promoteToLocal(folder: SongFolder): Promise<boolean> {
 }
 
 async function doPromote(folder: SongFolder): Promise<boolean> {
+  const since = Date.now();
   const snapshot = [...folder.files.values()];
   const totalBytes = snapshot.reduce((a, f) => a + f.size, 0);
   const progress = { name: folder.name, done: 0, total: snapshot.length, bytes: 0, totalBytes };
@@ -293,7 +294,7 @@ async function doPromote(folder: SongFolder): Promise<boolean> {
     }
     // 最後の await の間に置かれた物は、そのまま書く
     for (const f of pendingFiles(folder)) await putFile(folder, f.path, await f.getFile());
-    await afterPromote(folder, id);
+    await afterPromote(folder, id, since);
     return true;
   } catch (e) {
     folder.dir = undefined;
@@ -324,22 +325,33 @@ async function doPromote(folder: SongFolder): Promise<boolean> {
 /** 本体に入れたことを知らせない曲（デモ曲。試しているところに長い知らせを重ねない。自分の曲のときに出す） */
 const quietKeep = new WeakSet<SongFolder>();
 
-/** 本体に入れ終わったあと：自動保存をこの曲に付け替え、消えないように頼み、初めてなら知らせる */
-async function afterPromote(folder: SongFolder, id: string) {
+/** 本体に入れ終わったあと：自動保存をこの曲に付け替え、消えないように頼み、初めてなら知らせる。since は入れ始めた時刻 */
+async function afterPromote(folder: SongFolder, id: string, since: number) {
   const old = replaceAfter.get(folder);
   if (old) {
     replaceAfter.delete(folder);
     await deleteLocalSong(old);
   }
   const s = get();
-  if (s.folder === folder) {
-    const newId = recentIdFor(folder, s.meta.fileName);
-    const oldId = s.meta.recentId;
-    useEditor.setState({ meta: { ...s.meta, recentId: newId } });
+  const open = s.folder === folder;
+  const oldId = s.meta.recentId;
+  const newId = recentIdFor(folder, s.meta.fileName);
+  if (open) useEditor.setState({ meta: { ...s.meta, recentId: newId } });
+  // 入れている間に難易度を切り替えた：前の難易度の控え（フォルダの名前の鍵）も、この曲の鍵に付け替える（残すと「最近の曲」に同じ曲が 2 つ並ぶ）。
+  // 本体に書いたファイルより新しくしておく（古い控えは、続きとして開かない。draftFor）
+  const drafts = (await Promise.all(dtxFiles(folder).map((f) => getRecent(recentIdFor({ name: folder.name }, f.name)))))
+    .filter((e): e is RecentEntry => !!e && !e.dir && !e.local && e.updatedAt >= since)
+    .sort((a, b) => a.updatedAt - b.updatedAt);
+  const now = Date.now();
+  for (const [i, e] of drafts.entries()) {
+    await deleteRecent(e.id);
+    await putRecent({ ...e, id: recentIdFor(folder, e.fileName), local: id, updatedAt: now + i });
+  }
+  if (open) {
     if (oldId && oldId !== newId) await deleteRecent(oldId);
     await putRecent(await autosaveEntryWithArt(get()));
     await trimRecent();
-  } else {
+  } else if (!drafts.length) {
     // もう別の曲を開いた：「最近の曲」から開けるように控えを作る
     const first = dtxFiles(folder)[0];
     await putRecent({
@@ -1812,7 +1824,10 @@ export async function autosaveNow(saved = false) {
   if (!saved && s.doc === lastAutosaved) return;
   lastAutosaved = s.doc;
   lastAutosaveAt = Date.now();
-  await putRecent(await autosaveEntryWithArt(s));
+  const e = await autosaveEntryWithArt(s);
+  // 小さい画像を作っている間に曲が本体に入った（afterPromote が控えを付け替えた）：前の鍵で書くと「最近の曲」に同じ曲が 2 つ並ぶ
+  const local = s.folder?.local;
+  await putRecent(local && e.local !== local ? { ...e, id: recentIdFor(s.folder, s.meta.fileName), local } : e);
   await trimRecent();
 }
 

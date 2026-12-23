@@ -1,7 +1,7 @@
 // 難易度を足す窓（難易度のタブの「＋」）と、タブの右クリックのメニュー、「名前を付けて保存」の窓。中身は src/app/addDifficulty.ts。
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../i18n';
-import { addDifficulty, addFileName, listInSetDef, readSlots, removeDifficulty, unlistedCharts, type SlotRow, type SlotState } from '../app/addDifficulty';
+import { addDifficulty, addFileName, deleteReach, listInSetDef, readSlots, removeDifficulty, unlistedCharts, type SlotRow, type SlotState } from '../app/addDifficulty';
 import { switchDifficulty } from '../app/fileActions';
 import type { Difficulty } from '../gen/simplify';
 import { SLOTS, slotOf, slotRank, type Slot } from '../gen/targets';
@@ -260,12 +260,21 @@ async function removeAndBack(file: string, slot: Slot) {
 }
 
 async function askRemove(file: string, label: string) {
+  const reach = await deleteReach();
+  const body = tr(
+    '曲フォルダからこの譜面と作業ファイルを消し、set.def の行も外します。原曲・ステム・ほかの難易度と、DTXMania の成績のファイルはそのままです。消したすぐあとなら「取り消す」で戻せます。',
+    'Removes this chart and its work file from the song folder and takes its lines out of set.def. The audio, stems, other difficulties and DTXMania score files stay. You can undo it right after.',
+  );
+  // 同期・Drive：ほかの所でどうなるか（曲のフォルダの決まりどおり。src/sync/plan.ts・src/drive/sync.ts）
+  const more =
+    reach === 'pcs'
+      ? tr('ほかの PC でも、この譜面を直していなければ次の同期で消えます（30 日は Google Drive のゴミ箱から戻せます）。', 'Other PCs delete it too on their next sync, unless they changed it (restorable from the Google Drive trash for 30 days).')
+      : reach === 'drive'
+        ? tr('Google Drive に送ってあるこの譜面は、Drive に残ります。', 'The copy already on Google Drive stays there.')
+        : '';
   const ok = await confirmDialog({
     title: tr(`${label}（${file}）を消しますか？`, `Delete ${label} (${file})?`),
-    body: tr(
-      '曲フォルダからこの譜面と作業ファイルを消し、set.def の行も外します。原曲・ステム・ほかの難易度と、DTXMania の成績のファイルはそのままです。消したすぐあとなら「取り消す」で戻せます。',
-      'Removes this chart and its work file from the song folder and takes its lines out of set.def. The audio, stems, other difficulties and DTXMania score files stay. You can undo it right after.',
-    ),
+    body: more ? `${body}\n\n${more}` : body,
     ok: tr('消す', 'Delete'),
     danger: true,
   });

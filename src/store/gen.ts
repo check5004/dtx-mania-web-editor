@@ -507,7 +507,8 @@ async function loadCharts(folder: SongFolder, token: number) {
       const diffs = { ...st.diffs };
       // 既存の譜面がある難易度は、はじめは作り直さない（作者の譜面・手で直した譜面）。
       // このアプリで作ってから手を入れていない譜面は、はじめから作り直す（書き出すときはその譜面に上書きする）
-      for (const d of DIFFICULTIES) if (charts[d] && charts[d]!.origin !== 'ai') diffs[d] = { ...diffs[d], enabled: false };
+      // 読み直したとき（chartsChanged）は、前からある譜面を作り直すかの選択をそのままにする
+      for (const d of DIFFICULTIES) if (charts[d] && charts[d]!.origin !== 'ai' && !(st.charts[d] && sameFile(st.charts[d]!.file, charts[d]!.file))) diffs[d] = { ...diffs[d], enabled: false };
       const make = belowSource(st).filter((d) => diffs[d].enabled);
       const selected = make.includes(st.selected) ? st.selected : (make[0] ?? st.selected);
       return { charts, chartsLoading: false, diffs, selected };
@@ -518,6 +519,40 @@ async function loadCharts(folder: SongFolder, token: number) {
     if (token === loadToken && get().chartsLoading) set({ chartsLoading: false });
   }
   recomputeTargets();
+}
+
+/**
+ * 難易度を手で足した・消した・set.def に載せた（src/app/addDifficulty.ts）。開いている譜面が同じままだと initGen は読み直さないので、
+ * ここで読み直す（消した譜面を残すつもりのまま反映すると、もう無い譜面を set.def に書いてしまう）。作った結果は残す
+ */
+export function chartsChanged(): void {
+  const g = get();
+  const { doc, folder } = useEditor.getState();
+  // まだ開いていない・開いている譜面が替わった：次に開いたとき initGen が読む
+  if (!g.master || g.master !== doc || !folder) return;
+  if (g.moves.some((m) => !m.written)) {
+    // まだ反映していない「下へ移す」は、移す譜面がもう無いかもしれない：次に開いたとき、はじめから
+    loadToken++;
+    set({ master: null });
+    return;
+  }
+  const gone = (file: string) => !findFile(folder, file);
+  set((st) => {
+    const charts = { ...st.charts };
+    const diffs = { ...st.diffs };
+    for (const slot of SLOTS) if (charts[slot] && gone(charts[slot]!.file)) delete charts[slot];
+    for (const d of belowSource(st)) {
+      // 空いた難易度は、また作れるように
+      if (st.charts[d] && !charts[d]) diffs[d] = { ...diffs[d], enabled: true };
+      // 反映した譜面が無くなった：結果は残っているので、また反映できるように
+      if (diffs[d].applied && gone(diffs[d].applied!.file)) diffs[d] = { ...diffs[d], applied: null };
+    }
+    return { charts, diffs, chartsLoading: true };
+  });
+  recomputeTargets();
+  const s = get();
+  if (!columnDoc(s, s.listen)) set({ listen: s.sourceSlot });
+  loading = loadCharts(folder, ++loadToken).catch(() => undefined);
 }
 
 /** 既存の譜面を作り直すか（作る難易度のチェック） */

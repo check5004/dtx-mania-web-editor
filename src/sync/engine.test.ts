@@ -264,6 +264,34 @@ describe('PC どうしの同期（2 台で）', () => {
     expect(play.root.has(`${SONG}/old.wav`)).toBe(false);
   });
 
+  it('難易度を 1 つ消す（譜面・作業ファイル・set.def の行）：ほかの PC でも消えて、戻ってこない', async () => {
+    const make = pc('デスクトップ');
+    const play = pc('ノートPC');
+    makeSong(make);
+    make.root.put(`${SONG}/adv.dtxe.json`, '{"v":1}');
+    make.root.put(`${SONG}/adv.dtx.score.ini`, '[File]\r\nTitle=Neon Skyline\r\n');
+    make.root.put(`${SONG}/set.def`, '#TITLE Neon Skyline\r\n#L2LABEL ADVANCED\r\n#L2FILE adv.dtx\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
+    await sync(make);
+    await sync(play);
+    // エディタの「この難易度を消す…」と同じ（src/app/addDifficulty.ts の removeDifficulty）
+    for (const f of ['adv.dtx', 'adv.dtxe.json']) make.root.remove(`${SONG}/${f}`);
+    make.root.put(`${SONG}/set.def`, '#TITLE Neon Skyline\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
+    const r1 = await sync(make);
+    expect(r1.asks).toEqual([]);
+    expect([...r1.songs[0].trashed].sort()).toEqual(['adv.dtx', 'adv.dtxe.json']);
+    const r2 = await sync(play);
+    expect(r2.asks).toEqual([]);
+    expect([...r2.songs[0].deleted].sort()).toEqual(['adv.dtx', 'adv.dtxe.json']);
+    expect(play.root.read(`${SONG}/set.def`)).not.toContain('adv.dtx');
+    // もう一度合わせても戻らない。DTXMania の成績は、どちらにも残る
+    await sync(make);
+    for (const p of [make, play]) {
+      expect(p.root.has(`${SONG}/adv.dtx`)).toBe(false);
+      expect(p.root.has(`${SONG}/adv.dtxe.json`)).toBe(false);
+      expect(p.root.has(`${SONG}/adv.dtx.score.ini`)).toBe(true);
+    }
+  });
+
   it('一度にたくさん消えていたら、消さずに戻す', async () => {
     const make = pc('デスクトップ');
     makeSong(make);
