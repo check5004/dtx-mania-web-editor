@@ -474,6 +474,14 @@ html.phone .modal.ad-win {
   display: none;
 }
 
+.ad.phone .ad-slot-x {
+  top: auto;
+  bottom: 0;
+  right: 0;
+  width: 38px;
+  height: 38px;
+}
+
 .ad.phone .ad-from {
   gap: 7px;
 }

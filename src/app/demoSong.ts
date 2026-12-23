@@ -1,5 +1,5 @@
 // デモ曲「Neon Skyline」（このエディタのために作ったオリジナルの曲。scripts/readme/demo-song.mjs）を開く。
-// ZIP（約 4.4 MB。4 つの難易度・原曲・ステム・セクション）は押したときだけ読み、Service Worker の最初の物には入れない
+// ZIP（約 4.5 MB。4 つの難易度・原曲・ステム・セクション）は押したときだけ読み、Service Worker の最初の物には入れない
 // （3 MB より大きいので、使ったあとに取っておくだけ。src/pwa/vite-plugin.ts の LAZY_BYTES）。
 import { create } from 'zustand';
 import { getLang, tr } from '../i18n';
@@ -10,7 +10,7 @@ import { openNamedSong } from './fileActions';
 
 export const DEMO_NAME = 'Neon Skyline';
 /** 画面に出す大きさ（MB） */
-export const DEMO_MB = 4.4;
+export const DEMO_MB = 4.5;
 
 /** 読み込みの進み具合（0〜1。読んでいなければ null） */
 export const useDemo = create<{ progress: number | null }>(() => ({ progress: null }));

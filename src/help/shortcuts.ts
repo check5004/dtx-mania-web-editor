@@ -33,7 +33,7 @@ export function catName(c: HelpCat): string {
 }
 
 /** 並べる順（左の列から） */
-export const CATS: readonly HelpCat[] = ['play', 'mouse', 'edit', 'cand', 'view', 'file'];
+export const CATS: readonly HelpCat[] = ['play', 'mouse', 'file', 'edit', 'cand', 'view'];
 
 export function helpKeys(): HelpKey[] {
   return [
