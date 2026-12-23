@@ -5,7 +5,7 @@ import { CH } from '../dtx/model';
 import { parseDtx } from '../dtx/parse';
 import { serializeDtx } from '../dtx/serialize';
 import { buildTempoMap } from '../dtx/timing';
-import { fittingGrid, makeClip, onGrid, opMove, opPaste, opPlace, setField, snapToGrid } from './ops';
+import { fittingGrid, makeClip, onGrid, opMove, opPaste, opPlace, setField, setLevel, snapToGrid } from './ops';
 
 const BASE = ['#TITLE: t', '#BPM: 120', '#WAV01: a.wav', '', '#00102: 0.75', '#00112: 01000100', '#00211: 01010101'].join('\r\n');
 
@@ -66,6 +66,22 @@ describe('編集操作', () => {
     const text = serializeDtx(d);
     expect(text.indexOf('#WAV02: b.wav')).toBeGreaterThan(text.indexOf('#WAV01'));
     expect(text.indexOf('#GENRE: Rock')).toBeLessThan(text.indexOf('#BPM'));
+  });
+});
+
+describe('ドラムのレベル（#DLEVEL）', () => {
+  const { doc } = parseDtx(['#TITLE: t', '#DLEVEL: 82', '#DLVDEC: 5', '#BPM: 120'].join('\r\n'));
+  it('3 桁で書くと #DLVDEC を消す（DTXMania はあとの行で小数 2 桁目を決め直す）', () => {
+    const d = produce(doc, (dd) => setLevel(dd, '745'));
+    expect(d.fields.DLEVEL).toBe('745');
+    expect(d.fields.DLVDEC).toBeUndefined();
+    expect(serializeDtx(d)).not.toContain('#DLVDEC');
+  });
+  it('2 桁なら #DLVDEC は残す（82 と 5 で 8.25）。レベルを消すときは一緒に消す', () => {
+    expect(produce(doc, (dd) => setLevel(dd, '76')).fields.DLVDEC).toBe('5');
+    const d = produce(doc, (dd) => setLevel(dd, undefined));
+    expect(d.fields.DLEVEL).toBeUndefined();
+    expect(d.fields.DLVDEC).toBeUndefined();
   });
 });
 

@@ -180,7 +180,7 @@ function TopBarT() {
             {f['TITLE'] || tr('無題', 'Untitled')}
             {unsaved && <i className="t-dirty" title={tr(`保存していない変更があります：${unsavedText(unsaved)}`, `Unsaved changes: ${unsavedText(unsaved)}`)} />}
           </span>
-          <span className="t-song-sub ellipsis">{[f['ARTIST'] || tr('アーティスト未設定', 'No artist'), `${f['BPM'] ?? '120'} BPM`, formatTime(length, false), `Lv ${formatLevel(f['DLEVEL'])}`].join(' · ')}</span>
+          <span className="t-song-sub ellipsis">{[f['ARTIST'] || tr('アーティスト未設定', 'No artist'), `${f['BPM'] ?? '120'} BPM`, formatTime(length, false), `Lv ${formatLevel(f['DLEVEL'], f['DLVDEC'])}`].join(' · ')}</span>
         </span>
       </button>
       {hasDiffs && <DiffTabs asMenu={diffMenu} />}

@@ -1,12 +1,13 @@
 // 確かめる：無理な配置の警告と推定レベル（譜面が変わるたびに計算し直す）。
 import { tr, getLang, type Lang } from '../i18n';
 import { create } from 'zustand';
-import { estimateLevel, levelToField, type LevelEstimate } from '../check/level';
+import { estimateLevel, levelFromInput, levelToField, type LevelEstimate } from '../check/level';
 import { findIssues, type Issue } from '../check/playability';
 export type { Issue };
 import type { DtxDoc } from '../dtx/model';
+import { setLevel } from '../edit/ops';
 import { tempoOf } from './derived';
-import { setCursorBeat, setFieldValue, setView, useEditor } from './editor';
+import { edit, setCursorBeat, setView, useEditor } from './editor';
 
 const KEY = 'dtxe.check.v1';
 
@@ -75,5 +76,11 @@ export function gotoIssue(is: Issue) {
 }
 
 export function adoptLevel(lv: number) {
-  setFieldValue('DLEVEL', levelToField(lv), tr(`ドラムのレベルを ${lv.toFixed(2)} にする`, `Set the drum level to ${lv.toFixed(2)}`));
+  edit(tr(`ドラムのレベルを ${lv.toFixed(2)} にする`, `Set the drum level to ${lv.toFixed(2)}`), (d) => setLevel(d, levelToField(lv)));
+}
+
+/** 曲情報のレベルの欄に入れた文字で #DLEVEL を変える（7.45 のような小数は 745 にする）。空なら消す */
+export function setLevelText(text: string, label: string) {
+  const v = levelFromInput(text);
+  edit(label, (d) => setLevel(d, v === '' ? undefined : v));
 }

@@ -375,7 +375,7 @@ export function TopBar({ folderInput }: { folderInput: React.RefObject<HTMLInput
             )}
           </div>
           <div className="song-sub ellipsis">
-            {[f['ARTIST'] || tr('アーティスト未設定', 'No artist'), `${f['BPM'] ?? '120'} BPM`, formatTime(length, false), `Lv ${formatLevel(f['DLEVEL'])}`].join(' · ')}
+            {[f['ARTIST'] || tr('アーティスト未設定', 'No artist'), `${f['BPM'] ?? '120'} BPM`, formatTime(length, false), `Lv ${formatLevel(f['DLEVEL'], f['DLVDEC'])}`].join(' · ')}
           </div>
         </div>
         {meta.siblings.length > 1 && folder && (

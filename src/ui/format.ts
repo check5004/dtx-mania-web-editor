@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { toMeasure } from '../dtx/base36';
 import { bgaChannel, CH, drumChannel, type Chip, type DtxDoc } from '../dtx/model';
 import { rimChipName } from '../dtx/rim';
+import { levelOf } from '../nxlib/parse';
 import type { TempoMap } from '../dtx/timing';
 
 /** チップの名前（チャンネルの名前。スネアのレーンでリムの音ならリム） */
@@ -45,13 +46,11 @@ export function formatPosition(tempo: TempoMap, beat: number): string {
   return `${toMeasure(m)}.${b + 1}.${sixteenth + 1}`;
 }
 
-/** DLEVEL などの表示（NX: 825 → 8.25、82 → 8.20） */
-export function formatLevel(raw: string | undefined): string {
+/** DLEVEL などの表示（DTXMania と同じ読み方: 825 → 8.25、82 → 8.20、82 と #DLVDEC 5 → 8.25） */
+export function formatLevel(raw: string | undefined, dec?: string): string {
   if (!raw) return '—';
-  const n = parseInt(raw, 10);
-  if (!Number.isFinite(n)) return raw;
-  if (n >= 100) return (n / 100).toFixed(2);
-  return (n / 10).toFixed(2);
+  const lv = levelOf(raw, dec);
+  return lv === null ? raw : lv.toFixed(2);
 }
 
 /** 「7/8」「3/4」や「0.875」を小節長（4/4 = 1）にする */

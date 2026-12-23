@@ -16,6 +16,7 @@ import { wavPan, wavVolume } from '../store/derived';
 import { playAudition, useStopAuditionOnClose } from '../store/audition';
 import { edit, fileBuffer, openPage, prepareSounds, setFieldValue, setLaneWav, toast, useEditor, wavAuditionSound, type LeftTab } from '../store/editor';
 import { editSong, setSongField, toastSongEdit } from '../store/songSync';
+import { setLevelText } from '../store/check';
 import { applyKitToChips, kitChoices, kitFile, setKit, useKit } from '../store/kit';
 import { useLibrary } from '../store/library';
 import { useSidecar } from '../store/sidecar';
@@ -540,7 +541,12 @@ export function CommitInput({ value, onCommit, className, placeholder }: { value
       value={v}
       placeholder={placeholder}
       onChange={(e) => setV(e.target.value)}
-      onBlur={() => v !== value && onCommit(v.trim())}
+      onBlur={() => {
+        if (v === value) return;
+        onCommit(v.trim());
+        // 入れた文字が直されて同じ値のまま（7.45 → 745 など）でも、欄には今の値を出す
+        setV(value);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
         if (e.key === 'Escape') {
@@ -558,7 +564,7 @@ const infoFields = (): { key: string; label: string; hint?: string; files?: RegE
   { key: 'GENRE', label: tr('ジャンル', 'Genre') },
   { key: 'COMMENT', label: tr('コメント', 'Comment') },
   { key: 'BPM', label: 'BPM', hint: tr('曲頭のBPM', 'BPM at the start') },
-  { key: 'DLEVEL', label: tr('ドラムLv', 'Drum Lv'), hint: tr('825 → 8.25、82 → 8.20', '825 → 8.25, 82 → 8.20') },
+  { key: 'DLEVEL', label: tr('ドラムLv', 'Drum Lv'), hint: tr('8.25 と入れると 825 と書きます（82 は 8.20）', 'Typing 8.25 writes 825 (82 means 8.20)') },
   { key: 'PREVIEW', label: 'PREVIEW', hint: tr('選曲画面で流す音', 'Audio played on the song select screen'), files: /\.(ogg|wav|mp3)$/i },
   { key: 'PREIMAGE', label: 'PREIMAGE', hint: tr('選曲画面の画像', 'Image on the song select screen'), files: /\.(png|jpe?g|bmp)$/i },
   { key: 'STAGEFILE', label: 'STAGEFILE', hint: tr('読み込み中の画像', 'Image shown while loading'), files: /\.(png|jpe?g|bmp)$/i },
@@ -580,7 +586,7 @@ function InfoTab() {
         {infoFields().map((f) => {
           const options = f.files && folder ? [...folder.files.values()].filter((x) => f.files!.test(x.name)) : null;
           return (
-            <InfoRow key={f.key} label={f.label} hint={f.key === 'DLEVEL' ? tr(`表示 ${formatLevel(fields['DLEVEL'])}`, `Shown as ${formatLevel(fields['DLEVEL'])}`) : f.hint}>
+            <InfoRow key={f.key} label={f.label} hint={f.key === 'DLEVEL' ? tr(`表示 ${formatLevel(fields['DLEVEL'], fields['DLVDEC'])}`, `Shown as ${formatLevel(fields['DLEVEL'], fields['DLVDEC'])}`) : f.hint}>
               {options && options.length > 0 ? (
                 <select className="field" value={fields[f.key] ?? ''} onChange={(e) => setSongField(f.key, e.target.value || undefined)}>
                   <option value="">{tr('なし', 'None')}</option>
@@ -600,7 +606,7 @@ function InfoTab() {
                 <CommitInput
                   className={`field ${f.key === 'BPM' || f.key === 'DLEVEL' ? 'mono' : ''}`}
                   value={fields[f.key] ?? ''}
-                  onCommit={(v) => setSongField(f.key, v === '' ? undefined : v, tr(`${f.label}を変更`, `Change ${f.label}`))}
+                  onCommit={(v) => (f.key === 'DLEVEL' ? setLevelText(v, tr(`${f.label}を変更`, `Change ${f.label}`)) : setSongField(f.key, v === '' ? undefined : v, tr(`${f.label}を変更`, `Change ${f.label}`)))}
                 />
               )}
             </InfoRow>

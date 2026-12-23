@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CH, emptyDoc, type DtxDoc } from '../dtx/model';
 import { buildTempoMap } from '../dtx/timing';
-import { estimateLevel, levelToField, migrateLevel } from './level';
+import { estimateLevel, levelFromInput, levelToField, migrateLevel } from './level';
 import { findIssues } from './playability';
 
 const chip = (id: number, ch: number, m: number, n = 0, d = 1) => ({ id, ch, m, f: { n, d }, v: 1 });
@@ -77,6 +77,21 @@ describe('推定レベル', () => {
   });
   it('#DLEVEL の書き方', () => {
     expect(levelToField(6.65)).toBe('665');
+  });
+  it('曲情報のレベルの欄に小数で入れたら 3 桁にする（DTXMania は #DLEVEL の小数を読めない）', () => {
+    expect(levelFromInput('7.45')).toBe('745');
+    expect(levelFromInput(' 7.4 ')).toBe('740');
+    expect(levelFromInput('8.')).toBe('800');
+    expect(levelFromInput('７．４５')).toBe('745');
+    expect(levelFromInput('12.5')).toBe('999');
+    // 1 より小さければ 2 桁（3 桁にすると 100 より小さく、DTXMania は 2 桁として読む）
+    expect(levelFromInput('0.5')).toBe('5');
+    expect(levelFromInput('.8')).toBe('8');
+    // 整数はそのまま（825 → 8.25、82 → 8.20）、数でなければそのまま
+    expect(levelFromInput('825')).toBe('825');
+    expect(levelFromInput('82')).toBe('82');
+    expect(levelFromInput('')).toBe('');
+    expect(levelFromInput('abc')).toBe('abc');
   });
   it('同じ時刻の音の並び（読み込んだファイルの行の順・手で足した順）で推定が変わらない（保存して開き直しても同じ値）', () => {
     // 4分ごとにハイハットとスネアの同時打ち、そのあいだにハイハットだけ。並びで手のレーンの切り替えの数が変わっていた

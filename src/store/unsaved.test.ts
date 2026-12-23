@@ -77,6 +77,20 @@ describe('保存していない変更', () => {
     expect(now()).toBeNull();
   });
 
+  it('BOM なしの UTF-8 で開いた譜面は、変えていなくても「文字コードを Shift_JIS に」（保存すると Shift_JIS に直す）', () => {
+    const meta = useEditor.getState().meta;
+    useEditor.setState({ savedDoc: null, meta: { ...meta, encoding: 'utf-8' } });
+    expect(now()).toEqual({ chart: { labels: [], undone: 0, sjis: true }, work: null });
+    expect(unsavedText(now()!)).toBe('譜面（文字コードを Shift_JIS に）');
+    // 変えたら変えたことを出す
+    edit('A', (d) => void (d.fields.ARTIST = 'a'));
+    expect(unsavedText(now()!)).toBe('譜面（A）');
+    // Shift_JIS の譜面を続き（自動保存）から開いたときは理由を書かない
+    useEditor.setState({ savedDoc: null, past: [], meta: { ...meta, encoding: 'shift_jis' } });
+    expect(unsavedText(now()!)).toBe('譜面');
+    useEditor.setState({ meta });
+  });
+
   it('作業ファイルだけの変更も数え、何を変えたかを出す（聴く音量は数えない）', () => {
     useSidecar.setState({ mix: { bgm: 0.5 } as never });
     expect(hasUnsaved()).toBe(false);

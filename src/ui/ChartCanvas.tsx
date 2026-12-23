@@ -86,6 +86,7 @@ import { chipBpmLabel, formatPosition, formatTime, meterLabel } from './format';
 import { PlaceBubble, type AimInfo } from './phone/PlaceBubble';
 import { SectionPopover } from './SectionPopover';
 import { SPEC_ZONES, zoneLut, type SpecZone } from './specColors';
+import { fitFont, fitLines } from './canvasText';
 import { pickBgmFile } from '../app/fileActions';
 import { addLaneMenuItems, closeCtxMenu, dismissedBy, openCtxMenu, type CtxItem } from '../store/ctxMenu';
 
@@ -4974,23 +4975,31 @@ function drawAudioCols(ctx: CanvasRenderingContext2D, l: Local, g: Geom, tempo: 
       return;
     }
     ctx.translate(wx + W / 2, (GEO.head + H) / 2);
-    ctx.fillStyle = C.dim;
-    ctx.font = '11px system-ui, sans-serif';
     ctx.textAlign = 'center';
+    // 列が細い（狭い PC の画面で波形の列を狭めた・タブレット）ときは、言葉の切れ目（日本語は \u200b）で折り返し、
+    // 言葉が入らなければ字を少し小さくする
     const msg =
       a.status === 'loading'
-        ? tr(`原曲を解析中… ${Math.round(a.progress * 100)}%`, `Analyzing the original… ${Math.round(a.progress * 100)}%`)
+        ? tr(`原曲を\u200b解析中…\u200b${Math.round(a.progress * 100)}%`, `Analyzing the original… ${Math.round(a.progress * 100)}%`)
         : a.status === 'error'
-          ? tr('解析できませんでした', "Couldn't analyze it")
+          ? tr('解析\u200bできません\u200bでした', "Couldn't analyze it")
           : bgm
-            ? tr('原曲のファイルがありません', 'The original audio file is missing')
-            : tr('原曲がありません', 'No original audio');
-    ctx.fillText(msg, 0, 0);
+            ? tr('原曲の\u200bファイルが\u200bありません', 'The original audio file is missing')
+            : tr('原曲が\u200bありません', 'No original audio');
+    const blocks = [{ text: msg, color: C.dim, gap: 0 }];
     if (a.status === 'nosource' || a.status === 'none') {
-      ctx.fillStyle = C.accent;
-      ctx.fillText(tr('クリックして読み込む', 'Click to load it'), 0, 20);
-      ctx.fillStyle = C.dim;
-      ctx.fillText(tr('（右の「原曲」からも）', '(or from "Original" on the right)'), 0, 36);
+      blocks.push({ text: tabletGeo ? tr('タップで\u200b読み込む', 'Tap to load it') : tr('クリックで\u200b読み込む', 'Click to load it'), color: C.accent, gap: 6 });
+      blocks.push({ text: tr('（右の\u200b「原曲」\u200bからも）', '(or from "Original" on the right)'), color: C.dim, gap: 2 });
+    }
+    fitFont(ctx, blocks.map((b) => b.text), W - 4, (px) => `${px}px system-ui, sans-serif`, 11, 9);
+    let ty = 0;
+    for (const b of blocks) {
+      ty += b.gap;
+      ctx.fillStyle = b.color;
+      for (const line of fitLines(ctx, b.text, W - 4)) {
+        ctx.fillText(line, 0, ty);
+        ty += 14;
+      }
     }
     ctx.restore();
     return;

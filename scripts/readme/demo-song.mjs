@@ -409,9 +409,11 @@ const wavOf = (n) => {
   return { LC: '0B', LP: '0C', BD: '04', HT: '05', LT: '06', CY: '07' }[n.lane];
 };
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+// 譜面は ASCII だけで書く（Shift_JIS としても読める）。日本語を入れると BOM なしの UTF-8 になり、エディタは開いただけで
+// 「未保存（文字コードを Shift_JIS に）」にする（DTXMania は Shift_JIS で読むので）。README の写真に出てしまう
 function chartText(list, { level, label }) {
   const lines = [
-    '; Neon Skyline - DTX Web Editor の README 用のデモ曲（自作）',
+    '; Neon Skyline - a demo song made for the DTX Web Editor README (original)',
     '#TITLE: Neon Skyline',
     '#ARTIST: DTX Web Editor (demo)',
     '#GENRE: Rock',

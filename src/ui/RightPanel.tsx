@@ -773,7 +773,7 @@ export function CheckCard() {
         <div style={{ textAlign: 'right' }}>
           <div className="lbl">{tr('曲情報のLv', 'Lv in song info')}</div>
           <div className="mono" style={{ fontSize: 15 }}>
-            {formatLevel(cur)}
+            {formatLevel(cur, doc.fields['DLVDEC'])}
           </div>
           {lv && <AdoptLevel level={lv.level} cur={cur} />}
         </div>

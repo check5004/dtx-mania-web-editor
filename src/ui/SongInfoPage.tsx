@@ -7,6 +7,7 @@ import { formatUsd, modelLabel } from '../ai/tasks';
 import { taskCostEstimate, useAi, useHasAiKey } from '../store/ai';
 import { useDevice } from '../store/device';
 import { goBack, setFieldValue, toast, useEditor } from '../store/editor';
+import { setLevelText } from '../store/check';
 import { setYoutube, useSidecar } from '../store/sidecar';
 import { ensureClues, lookupSong, stopLookup, useSongInfo, type InfoField, type LookupResult, type Suggestion, type SuggestSource } from '../store/songinfo';
 import { alignSongFields, editSong, setSongField, songFieldLabel, toastSongEdit, useOtherDiffs, useSongFieldSplits, type FieldSplit } from '../store/songSync';
@@ -48,7 +49,7 @@ const groups = (): { id: string; title: string; fields: FieldDef[] }[] => [
     id: 'level',
     title: tr('難易度', 'Difficulty'),
     fields: [
-      { key: 'DLEVEL', label: tr('ドラムのレベル', 'Drum level'), hint: tr('825 → 8.25、82 → 8.20', '825 → 8.25, 82 → 8.20') },
+      { key: 'DLEVEL', label: tr('ドラムのレベル', 'Drum level'), hint: tr('8.25 と入れると 825 と書きます（82 は 8.20）', 'Typing 8.25 writes 825 (82 means 8.20)') },
       { key: 'HIDDENLEVEL', label: tr('レベルを隠す', 'Hide level'), hint: tr('ON で選曲画面のレベルを「?」にする', 'ON shows the level as "?" on the song select screen') },
     ],
   },
@@ -115,7 +116,7 @@ export function SongInfoPage() {
         <div className="vsep" />
         <h1>{tr('曲情報', 'Song info')}</h1>
         <span className="lbl ellipsis">
-          {fields['TITLE'] || tr('無題', 'Untitled')} · {fields['ARTIST'] || tr('アーティスト未設定', 'No artist')} · Lv {formatLevel(fields['DLEVEL'])}
+          {fields['TITLE'] || tr('無題', 'Untitled')} · {fields['ARTIST'] || tr('アーティスト未設定', 'No artist')} · Lv {formatLevel(fields['DLEVEL'], fields['DLVDEC'])}
         </span>
       </header>
       <div className="info-body">
@@ -344,6 +345,7 @@ function SongSyncNotice({ splits }: { splits: FieldSplit[] }) {
 
 function FieldRow({ f, value, suggestion, alt, split }: { f: FieldDef; value: string; suggestion?: Suggestion; alt?: string; split?: FieldSplit }) {
   const folder = useEditor((s) => s.folder);
+  const dlvdec = useEditor((s) => s.doc.fields['DLVDEC']);
   const options = f.files && folder ? [...folder.files.values()].filter((x) => f.files!.test(x.name)) : null;
   const differs = (v: string | undefined) => v !== undefined && v.trim() !== '' && v.trim() !== value.trim();
   // 反映した案は、その欄に「✓ 反映済み」と「元に戻す」を残す（前の値に戻せる）
@@ -396,9 +398,13 @@ function FieldRow({ f, value, suggestion, alt, split }: { f: FieldDef; value: st
             ))}
           </select>
         ) : (
-          <CommitInput className={`field ${f.key === 'BPM' || f.key === 'DLEVEL' ? 'mono' : ''}`} value={value} onCommit={(v) => setSongField(f.key, v === '' ? undefined : v, tr(`${f.label}を変更`, `Change ${f.label}`))} />
+          <CommitInput
+            className={`field ${f.key === 'BPM' || f.key === 'DLEVEL' ? 'mono' : ''}`}
+            value={value}
+            onCommit={(v) => (f.key === 'DLEVEL' ? setLevelText(v, tr(`${f.label}を変更`, `Change ${f.label}`)) : setSongField(f.key, v === '' ? undefined : v, tr(`${f.label}を変更`, `Change ${f.label}`)))}
+          />
         )}
-        {f.key === 'DLEVEL' && value && <span className="lbl"> {tr('表示', 'Shown as')} {formatLevel(value)}</span>}
+        {f.key === 'DLEVEL' && value && <span className="lbl"> {tr('表示', 'Shown as')} {formatLevel(value, dlvdec)}</span>}
         {f.key === 'PREVIEW' && <PreviewTools value={value} />}
         {suggestion && (differs(suggestion.value) || isTaken(suggestion.value)) && (
           <div className={`info-suggest ${isTaken(suggestion.value) ? 'taken' : ''}`}>

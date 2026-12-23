@@ -6,7 +6,7 @@ import { useSidecar, type SidecarData } from './sidecar';
 
 export interface Unsaved {
   /** 譜面の変更（新しい順の履歴の名前）。保存してあれば null */
-  chart: { labels: string[]; undone: number } | null;
+  chart: { labels: string[]; undone: number; sjis?: boolean } | null;
   /** 作業ファイルで変えたもの。保存してあれば null */
   work: string[] | null;
 }
@@ -25,7 +25,10 @@ const WORK_LABEL: Record<keyof SidecarData, () => string> = {
   fx: () => tr('エフェクトのカーブ', 'effect curves'),
 };
 
-export function unsavedOf(s: Pick<EditorState, 'doc' | 'savedDoc' | 'past' | 'savedHistory'>, side: { dirty: boolean; changed: readonly (keyof SidecarData)[] }): Unsaved | null {
+export function unsavedOf(
+  s: Pick<EditorState, 'doc' | 'savedDoc' | 'past' | 'savedHistory'> & { meta?: Pick<EditorState['meta'], 'encoding'> },
+  side: { dirty: boolean; changed: readonly (keyof SidecarData)[] },
+): Unsaved | null {
   const chart = unsavedChart(s);
   const work = side.dirty ? [...new Set(side.changed.map((k) => WORK_LABEL[k]()))] : null;
   return chart || work ? { chart, work } : null;
@@ -42,9 +45,10 @@ export function useUnsaved(): Unsaved | null {
   const savedDoc = useEditor((s) => s.savedDoc);
   const past = useEditor((s) => s.past);
   const savedHistory = useEditor((s) => s.savedHistory);
+  const encoding = useEditor((s) => s.meta.encoding);
   const dirty = useSidecar((s) => s.dirty);
   const changed = useSidecar((s) => s.changed);
-  return useMemo(() => unsavedOf({ doc, savedDoc, past, savedHistory }, { dirty, changed }), [doc, savedDoc, past, savedHistory, dirty, changed]);
+  return useMemo(() => unsavedOf({ doc, savedDoc, past, savedHistory, meta: { encoding } }, { dirty, changed }), [doc, savedDoc, past, savedHistory, encoding, dirty, changed]);
 }
 
 /** 「譜面（BGM を反映 ほか2件）· 作業ファイル（ステム）」 */
@@ -52,7 +56,15 @@ export function unsavedText(u: Unsaved): string {
   const parts: string[] = [];
   if (u.chart) {
     const l = u.chart.labels;
-    const what = l.length ? (l.length > 1 ? tr(`${l[0]} ほか${l.length - 1}件`, `${l[0]} + ${l.length - 1} more`) : l[0]) : u.chart.undone ? tr('元に戻した変更', 'undone changes') : '';
+    const what = l.length
+      ? l.length > 1
+        ? tr(`${l[0]} ほか${l.length - 1}件`, `${l[0]} + ${l.length - 1} more`)
+        : l[0]
+      : u.chart.undone
+        ? tr('元に戻した変更', 'undone changes')
+        : u.chart.sjis
+          ? tr('文字コードを Shift_JIS に', 'encoding to Shift_JIS')
+          : '';
     parts.push(what ? tr(`譜面（${what}）`, `chart (${what})`) : tr('譜面', 'chart'));
   }
   if (u.work) parts.push(u.work.length ? tr(`作業ファイル（${u.work.join('・')}）`, `work file (${u.work.join(', ')})`) : tr('作業ファイル', 'work file'));

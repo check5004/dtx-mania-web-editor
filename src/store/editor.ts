@@ -191,13 +191,17 @@ function backToSaved(doc: DtxDoc): DtxDoc {
 
 /**
  * 保存していない譜面の変更（新しい順の履歴の名前）。保存したあとに元に戻して、保存した所より前に戻ったときは undone に数を入れる。
+ * 変えていないのに保存していないのが BOM なしの UTF-8 で読んだからなら sjis（保存すると Shift_JIS に直す。DTXMania は Shift_JIS で読む）。
  * 保存していなければ null
  */
-export function unsavedChart(s: Pick<EditorState, 'doc' | 'savedDoc' | 'past' | 'savedHistory'> = get()): { labels: string[]; undone: number } | null {
+export function unsavedChart(
+  s: Pick<EditorState, 'doc' | 'savedDoc' | 'past' | 'savedHistory'> & { meta?: Pick<DocMeta, 'encoding'> } = get(),
+): { labels: string[]; undone: number; sjis?: boolean } | null {
   if (s.doc === s.savedDoc) return null;
   const n = s.past.length - s.savedHistory;
   if (n > 0) return { labels: s.past.slice(-n).map((h) => h.label).reverse(), undone: 0 };
-  return { labels: [], undone: s.savedDoc ? Math.max(1, -n) : 0 };
+  if (s.savedDoc) return { labels: [], undone: Math.max(1, -n) };
+  return s.meta?.encoding === 'utf-8' ? { labels: [], undone: 0, sjis: true } : { labels: [], undone: 0 };
 }
 
 // ---- 通知 ---------------------------------------------------------------------

@@ -290,7 +290,7 @@ export function NxPreview({ full = false }: { full?: boolean }) {
       ctx.fillStyle = '#A3ADBB';
       ctx.fillText(`BPM ${Math.round(t.bpmAt(t.secToBeat(now)) * 10) / 10}  #${toMeasure(m)}`, 10, 34);
       ctx.textAlign = 'right';
-      ctx.fillText(`Lv ${formatLevel(doc.fields['DLEVEL'])}  ${notes.length} notes`, w - 10, 18);
+      ctx.fillText(`Lv ${formatLevel(doc.fields['DLEVEL'], doc.fields['DLVDEC'])}  ${notes.length} notes`, w - 10, 18);
     };
     raf = requestAnimationFrame(draw);
     return () => {

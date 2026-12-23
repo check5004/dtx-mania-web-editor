@@ -258,6 +258,15 @@ export function setField(d: Draft<DtxDoc>, key: string, value: string | undefine
   d.fields[k] = value;
 }
 
+/**
+ * ドラムのレベル（#DLEVEL）を書く。3 桁（100 以上。825 → 8.25）は小数 2 桁目まで入っているので #DLVDEC を消す
+ * （DTXMania はあとの行で小数 2 桁目を決め直すので、残っていると 2 桁目が変わる）。レベルを消すときも一緒に消す
+ */
+export function setLevel(d: Draft<DtxDoc>, value: string | undefined) {
+  setField(d, 'DLEVEL', value);
+  if (value === undefined || parseInt(value, 10) >= 100) setField(d, 'DLVDEC', undefined);
+}
+
 /** ヘッダの行のコメント（「;」のあと）を変える。WAV のラベルに使う */
 export function setFieldComment(d: Draft<DtxDoc>, key: string, comment: string) {
   const k = key.toUpperCase();

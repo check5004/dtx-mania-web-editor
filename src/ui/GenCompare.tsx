@@ -486,16 +486,21 @@ function ColHead({ col, w }: { col: Slot; w: number }) {
   const name = (tiny || (narrow && kind === 'made')) && full === col ? SHORT[col] : full;
   const made = kind === 'made' ? ds : null;
   const busy = made && (made.status === 'planning' || made.status === 'building' || made.status === 'judging');
-  // 2行目：作っている途中ならその様子、作ってあればノーツ数（元の譜面に対する割合）・平均の密度・最大同時打数
+  // 2行目：作っている途中ならその様子、作ってあればノーツ数（元の譜面に対する割合）・平均の密度・最大同時打数。
+  // 狭い列では「ノーツ」を、もっと狭ければ最大同時打数を省く（全部は吹き出しに）
   let sub: string;
+  let subTitle: string | undefined;
   if (busy && made) sub = statusText(made.status);
   else if (est) {
     const pct = kind !== 'source' && masterNotes ? Math.round((est.notes / masterNotes) * 100) : null;
     const ratio = pct === null ? '' : tr(`（${pct}%）`, ` (${pct}%)`);
-    sub = tr(
-      `${est.notes.toLocaleString()}${tiny ? '' : 'ノーツ'}${ratio} · ${est.avgNps.toFixed(1)}/秒 · 同時${est.maxChord}`,
-      `${est.notes.toLocaleString(locale())}${tiny ? '' : ' notes'}${ratio} · ${est.avgNps.toFixed(1)}/s · max ${est.maxChord}`,
-    );
+    const line = (unit: boolean, chord: boolean) =>
+      tr(
+        `${est.notes.toLocaleString()}${unit ? 'ノーツ' : ''}${ratio} · ${est.avgNps.toFixed(1)}/秒${chord ? ` · 同時${est.maxChord}` : ''}`,
+        `${est.notes.toLocaleString(locale())}${unit ? ' notes' : ''}${ratio} · ${est.avgNps.toFixed(1)}/s${chord ? ` · max ${est.maxChord}` : ''}`,
+      );
+    sub = line(!narrow, !tiny);
+    subTitle = line(true, true);
   } else sub = statusText(made?.status === 'error' ? 'error' : 'idle');
   // 何の列か：元の譜面・曲に既にある譜面（作者か AI か）・この画面で作る譜面（AI）
   let what: React.ReactNode = null;
@@ -503,7 +508,8 @@ function ColHead({ col, w }: { col: Slot; w: number }) {
   else if (kind === 'existing' && chart)
     what = (
       <>
-        <OriginBadge origin={chart.origin} tab={tiny} />
+        {/* 狭い列では短い印（作者の譜面には付けない。左の一覧のカードにはある）にして、難易度の名前を切らない */}
+        <OriginBadge origin={chart.origin} tab={narrow} />
         {chart.movedFrom && !narrow && (
           <span className="gen-moved" title={tr(`${chart.fromLabel ?? chart.movedFrom} から移した譜面`, `Moved here from ${chart.fromLabel ?? chart.movedFrom}`)}>
             ← {SHORT[chart.movedFrom]}
@@ -511,7 +517,7 @@ function ColHead({ col, w }: { col: Slot; w: number }) {
         )}
       </>
     );
-  else if (kind === 'made') what = <OriginBadge origin="ai" tab={tiny} />;
+  else if (kind === 'made') what = <OriginBadge origin="ai" tab={narrow} />;
   const whatTitle =
     kind === 'source'
       ? tr('（元の譜面）', ' (the original chart)')
@@ -544,16 +550,16 @@ function ColHead({ col, w }: { col: Slot; w: number }) {
         <span className="gen-spk">{on ? Icon.speaker(13) : null}</span>
         <b className="ellipsis">{name}</b>
         {what}
-        {kind === 'source' && masterOrigin !== 'human' && !tiny && <OriginBadge origin={masterOrigin} />}
+        {kind === 'source' && masterOrigin !== 'human' && <OriginBadge origin={masterOrigin} tab={narrow} />}
         <span className="grow" />
         {kind === 'source' ? (
           <span className="mono gen-colhead-lv">
-            {tiny ? '' : 'Lv '}
+            {narrow ? '' : 'Lv '}
             {masterLevel.toFixed(2)}
           </span>
         ) : kind === 'existing' && chart ? (
           <span className="mono gen-colhead-lv" title={chart.registered ? tr('登録レベル（#DLEVEL）', 'Registered level (#DLEVEL)') : tr('登録レベルが無いので計算のめやす', 'No registered level, so this is a computed estimate')}>
-            {tiny ? '' : 'Lv '}
+            {narrow ? '' : 'Lv '}
             {chart.registered ? '' : '≈'}
             {chart.level.toFixed(2)}
           </span>
@@ -584,7 +590,9 @@ function ColHead({ col, w }: { col: Slot; w: number }) {
           </>
         ) : null}
       </span>
-      <span className="gen-colhead-sub lbl mono">{sub}</span>
+      <span className="gen-colhead-sub lbl mono" title={subTitle !== sub ? subTitle : undefined}>
+        {sub}
+      </span>
     </button>
   );
 }

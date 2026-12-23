@@ -101,7 +101,7 @@ function locate(t: TempoMap, beat: number): { m: number; f: Chip['f'] } {
 
 /**
  * others の譜面を base の上に写す。戻り値は base の写しで、ドラムのチップだけが others のもの。
- * #DLEVEL は写した譜面のもの。印（#DTXE_ORIGIN）は持ち越さない（作った譜面には書き出すときに付け直す）
+ * #DLEVEL（#DLVDEC も）は写した譜面のもの。印（#DTXE_ORIGIN）は持ち越さない（作った譜面には書き出すときに付け直す）
  */
 export function projectCharts(base: DtxDoc, others: readonly DtxDoc[]): DtxDoc[] {
   const bt = buildTempoMap(base);
@@ -139,6 +139,7 @@ export function projectCharts(base: DtxDoc, others: readonly DtxDoc[]): DtxDoc[]
       if (Math.round(w.pan) !== 0) setField(out, 'PAN' + z, String(Math.round(w.pan)));
     }
     setField(out, 'DLEVEL', o.fields['DLEVEL']);
+    setField(out, 'DLVDEC', o.fields['DLVDEC']);
     setField(out, ORIGIN_KEY, undefined);
     return out;
   });

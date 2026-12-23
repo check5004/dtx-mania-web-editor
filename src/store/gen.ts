@@ -19,7 +19,7 @@ import { hasOriginLine, markOrigin, originOf, type ChartOrigin } from '../dtx/or
 import { parseDtx } from '../dtx/parse';
 import { serializeDtx } from '../dtx/serialize';
 import { buildTempoMap } from '../dtx/timing';
-import { setField } from '../edit/ops';
+import { setLevel } from '../edit/ops';
 import { dtxFiles, findFile, parseSetDef, putFile, type FolderFile, type SongFolder } from '../fs/folder';
 import { stepIn } from '../gen/compareView';
 import { lastMeasure } from '../gen/features';
@@ -1494,7 +1494,7 @@ export async function writeOut(): Promise<boolean> {
     const doc: DtxDoc = structuredClone(ds.result!.doc);
     if (end > 0) doc.endMeasure = end;
     // エディタの推定レベルと同じ計算（開くと「確かめる」の推定と同じ値）
-    setField(doc, 'DLEVEL', levelToField(calcLevel(ds)));
+    setLevel(doc, levelToField(calcLevel(ds)));
     // このアプリで作った印（NX の表示は変わらない）
     markOrigin(doc, ds.src?.file ?? g.masterFile);
     const { bytes } = encodeDtx(serializeDtx(doc), 'shift_jis');

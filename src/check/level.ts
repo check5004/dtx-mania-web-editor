@@ -104,3 +104,15 @@ export function estimateLevel(doc: DtxDoc, tempo: TempoMap): LevelEstimate | nul
 export function levelToField(lv: number): string {
   return String(Math.round(lv * 100));
 }
+
+/**
+ * 曲情報のレベルの欄に入れた文字を #DLEVEL の値にする。DTXMania は #DLEVEL を整数で読み、小数（7.45）は読めないので、
+ * 小数で入れたら 3 桁（7.45 → 745）にする。1 より小さければ 3 桁にできないので 2 桁（0.5 → 5）。9.99 まで。
+ * 整数はそのまま（825 → 8.25、82 → 8.20）。全角の数字・小数点も読む。数でなければそのまま返す
+ */
+export function levelFromInput(text: string): string {
+  const t = text.trim().replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  if (!/^(\d+\.\d*|\.\d+)$/.test(t)) return t;
+  const lv = Math.min(9.99, Number(t));
+  return lv >= 1 ? levelToField(lv) : String(Math.round(lv * 10));
+}

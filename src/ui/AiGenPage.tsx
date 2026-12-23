@@ -852,11 +852,12 @@ function ExistingCard({ chart, on, canRemake }: { chart: ExistingChart; on: bool
           {chart.level.toFixed(2)}
         </b>
       </div>
-      <div className="row lbl gen-diff-line">
+      {/* 左の列は狭いので、入らなければ折り返す（ファイル名を「ex…」に切らない）。「作り直す」があれば「残す」は書かない */}
+      <div className="row lbl gen-diff-line wrap">
         <span className="ellipsis">{chart.file}</span>
         <span className="grow" />
         {chart.registered && <CalcNote level={chart.level} calc={chart.calc} />}
-        {chart.movedFrom ? <MovedState chart={chart} /> : <span>{tr('残す', 'Kept')}</span>}
+        {chart.movedFrom ? <MovedState chart={chart} /> : !canRemake && <span>{tr('残す', 'Kept')}</span>}
         {canRemake && !chart.movedFrom && (
           <button
             className="link-btn"
