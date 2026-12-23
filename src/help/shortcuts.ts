@@ -1,5 +1,5 @@
 // 操作の一覧（ヘルプ ›「キーの一覧」F1・?）の中身。キー・マウス・指の操作をここに 1 か所でまとめる。
-// - メニュー（src/ui/TopBar.tsx）の右に出すキーも menuKey(id) でここから取るので、メニューと一覧でずれない（src/help/shortcuts.test.ts が見張る）
+// - メニュー（src/ui/TopBar.tsx）の右に書いたキーは、どれもこの一覧にもあるようにする（src/help/shortcuts.test.ts が見張る）
 // - 実際に効かせているのは src/ui/Editor.tsx の onKey と src/ui/ChartCanvas.tsx。キーを足したらここにも足す
 // - レーンのキー（A S Z …）は設定で変えられるので、ここには書かず、一覧の窓が今の割り当てを出す
 import { tr } from '../i18n';
@@ -124,8 +124,5 @@ export function keyCaps(combo: string, mac = PC_OS === 'mac'): string[] {
   return combo.split('+').map((k) => (mac ? ({ Ctrl: '⌘', Alt: '⌥', Shift: '⇧' }[k] ?? k) : k));
 }
 
-/** メニューの右に出すキー（id は helpKeys の id、i は何番目のキーか） */
-export function menuKey(id: string, i = 0): string {
-  const k = helpKeys().find((x) => x.id === id)?.keys[i] ?? '';
-  return PC_OS === 'mac' ? keyCaps(k).join('') : k;
-}
+/** メニューの右などに 1 つの文字で出すとき（Mac は ⌘S の形） */
+export const keyText = (combo: string, mac = PC_OS === 'mac') => (mac ? keyCaps(combo, true).join('') : combo);

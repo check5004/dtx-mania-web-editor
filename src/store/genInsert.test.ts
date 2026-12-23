@@ -23,7 +23,7 @@ vi.mock('../ui/dialogs', () => ({
 vi.stubGlobal('window', { setTimeout: () => 0 });
 
 const { useEditor } = await import('./editor');
-const { applyInsertPlan, calcLevel, generate, initGen, insertedSlots, knownCalcs, moveDown, offeredMove, undoableMove, undoMove, useGen, writeOut } = await import('./gen');
+const { applyInsertPlan, calcLevel, chartsChanged, generate, initGen, insertedSlots, knownCalcs, moveDown, offeredMove, undoableMove, undoMove, useGen, writeOut } = await import('./gen');
 const { levelOf } = await import('./check');
 const { levelOfField } = await import('./guideline');
 
@@ -235,5 +235,75 @@ describe('あいだに作る：2 つ続けて移す', () => {
     expect(await writeOut()).toBe(true);
     const sd = parseSetDef(await textOf(folder, 'set.def'))[0];
     expect(sd.levels.map((l) => `${l.index}:${l.label}:${l.file}`)).toEqual(['1:BASIC:adv.dtx', '2:ADVANCED:ext.dtx', '3:EXTREME:ext_ai.dtx', '4:MASTER:mstr.dtx']);
+  });
+});
+
+describe('難易度のタブで足した・消した譜面（chartsChanged）', () => {
+  const mas = song('840');
+  const ext = thinned(mas, 4, '750');
+  const adv = thinned(mas, 10, '510');
+  const settle = () => vi.waitFor(() => expect(useGen.getState().chartsLoading).toBe(false));
+  let folder: SongFolder;
+  beforeEach(async () => {
+    dialogs.confirm.mockReset().mockResolvedValue(true);
+    folder = await openSong(
+      [
+        { file: 'adv.dtx', label: 'ADVANCED', doc: adv },
+        { file: 'ext.dtx', label: 'EXTREME', doc: ext },
+        { file: 'mstr.dtx', label: 'MASTER', doc: mas },
+      ],
+      'mstr.dtx',
+    );
+  });
+  const put = async (name: string, text: string) => void folder.files.set(name, { path: name, name, size: text.length, getFile: async () => file(name, text) });
+
+  it('消した譜面は残す譜面から外れ、その難易度をまた作れる。反映しても set.def に戻らない', async () => {
+    expect(useGen.getState().charts.EXTREME?.file).toBe('ext.dtx');
+    expect(useGen.getState().diffs.EXTREME.enabled).toBe(false);
+    folder.files.delete('ext.dtx');
+    await put('set.def', '#TITLE テスト\r\n#L2LABEL ADVANCED\r\n#L2FILE adv.dtx\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
+    chartsChanged();
+    expect(useGen.getState().charts.EXTREME).toBeUndefined();
+    await settle();
+    expect(useGen.getState().charts.EXTREME).toBeUndefined();
+    expect(useGen.getState().charts.ADVANCED?.file).toBe('adv.dtx');
+    expect(useGen.getState().diffs.EXTREME.enabled).toBe(true);
+
+    await generate('BASIC', { useAi: false });
+    expect(await writeOut()).toBe(true);
+    expect(parseSetDef(await textOf(folder, 'set.def'))[0].levels.map((l) => l.file)).toEqual(['bsc.dtx', 'adv.dtx', 'mstr.dtx']);
+  });
+
+  it('足した譜面は、残す譜面に入る。作った結果と、作り直すかの選び方はそのまま', async () => {
+    await generate('BASIC', { useAi: false });
+    const made = useGen.getState().diffs.BASIC.result;
+    useGen.setState((s) => ({ diffs: { ...s.diffs, EXTREME: { ...s.diffs.EXTREME, enabled: true } } }));
+    folder.files.delete('adv.dtx');
+    await put('adv2.dtx', serializeDtx(adv));
+    await put('set.def', '#TITLE テスト\r\n#L2LABEL ADVANCED\r\n#L2FILE adv2.dtx\r\n#L3LABEL EXTREME\r\n#L3FILE ext.dtx\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
+    chartsChanged();
+    await settle();
+    const s = useGen.getState();
+    expect(s.charts.ADVANCED?.file).toBe('adv2.dtx');
+    expect(s.diffs.EXTREME.enabled).toBe(true);
+    expect(s.diffs.BASIC.result).toBe(made);
+  });
+
+  it('反映した譜面を消したら、また反映できる', async () => {
+    await generate('BASIC', { useAi: false });
+    expect(await writeOut()).toBe(true);
+    expect(useGen.getState().diffs.BASIC.applied?.file).toBe('bsc.dtx');
+    folder.files.delete('bsc.dtx');
+    chartsChanged();
+    await settle();
+    expect(useGen.getState().diffs.BASIC.applied).toBeNull();
+    expect(useGen.getState().diffs.BASIC.result).toBeTruthy();
+  });
+
+  it('下へ移すのをまだ反映していなければ、次に開いたときにはじめから読む', async () => {
+    // BASIC が空いているので、ADVANCED を下へ移せる
+    expect(moveDown('ADVANCED')).toBe(true);
+    chartsChanged();
+    expect(useGen.getState().master).toBeNull();
   });
 });

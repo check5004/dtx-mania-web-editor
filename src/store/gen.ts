@@ -13,7 +13,7 @@ import { cleanPlan, planSchema, planPrompt, sectionSpans, type DifficultyPlan, t
 import { AiError } from '../ai/openrouter';
 import { findIssues } from '../check/playability';
 import { levelToField } from '../check/level';
-import { decodeDtx, encodeDtx } from '../dtx/encoding';
+import { decodeDtx, encodeDtx, encodeRewrite, type DtxEncoding } from '../dtx/encoding';
 import type { DtxDoc } from '../dtx/model';
 import { hasOriginLine, markOrigin, originOf, type ChartOrigin } from '../dtx/origin';
 import { parseDtx } from '../dtx/parse';
@@ -1406,7 +1406,8 @@ export function buildSetDef(
     for (let i = 1; at === undefined && i <= 5; i++) if (!slots.has(i)) at = i;
     if (at !== undefined) slots.set(at, { label: r.label, file: r.file });
   }
-  const lines = [`#TITLE ${block?.title || title}`];
+  // 選曲の文字の色（#FONTCOLOR）や注釈の行は、そのまま残す
+  const lines = [`#TITLE ${block?.title || title}`, ...(block?.extra ?? [])];
   for (let i = 1; i <= 5; i++) {
     const s = slots.get(i);
     if (!s) continue;
@@ -1415,7 +1416,7 @@ export function buildSetDef(
   // 別の曲のブロックはそのまま残す
   const others = blocks.filter((b) => b !== block);
   for (const b of others) {
-    lines.push('', `#TITLE ${b.title}`);
+    lines.push('', `#TITLE ${b.title}`, ...(b.extra ?? []));
     b.levels.forEach((l, i) => lines.push(`#L${l.index ?? i + 1}LABEL ${l.label}`, `#L${l.index ?? i + 1}FILE ${l.file}`));
   }
   return lines.join('\r\n') + '\r\n';
@@ -1471,10 +1472,13 @@ export async function writeOut(): Promise<boolean> {
   }
   const files = await chooseOutFiles(folder, g.masterFile, made, [...kept.map((k) => k.file), ...appliedFiles], undefined, prefer);
   let existing: string | null = null;
+  let was: DtxEncoding | undefined;
   const sd = findFile(folder, 'set.def');
   if (sd) {
     try {
-      existing = decodeDtx(new Uint8Array(await (await sd.getFile()).arrayBuffer())).text;
+      const dec = decodeDtx(new Uint8Array(await (await sd.getFile()).arrayBuffer()));
+      existing = dec.text;
+      was = dec.encoding;
     } catch {
       existing = null;
     }
@@ -1541,7 +1545,7 @@ export async function writeOut(): Promise<boolean> {
     kept,
     moved: moved.map((m) => ({ file: m.file, to: m.to })),
   });
-  if ((await putFile(folder, 'set.def', encodeDtx(text, 'shift_jis').bytes)) === 'memory') memory = true;
+  if ((await putFile(folder, 'set.def', encodeRewrite(text, was))) === 'memory') memory = true;
   // 反映した印（このあと作り直す・手直しすると「反映のあとに変えた」になる）
   for (const { diff, file } of files) patchDiff(diff, { applied: { file, doc: g.diffs[diff].result!.doc } });
   // 移した譜面は set.def に書いたので、もう戻さない

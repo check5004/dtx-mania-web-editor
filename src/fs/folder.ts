@@ -341,6 +341,8 @@ export interface SetDefEntry {
   title: string;
   /** 難易度ラベルとファイル名（L1〜L5）。index は L の番号 */
   levels: { label: string; file: string; index?: number }[];
+  /** 曲名と難易度のほかの行（選曲の文字の色 #FONTCOLOR・注釈など）。set.def を書き直すときに、そのまま残す */
+  extra?: string[];
 }
 
 /** set.def（#L1LABEL/#L1FILE …）を読む。複数の #TITLE ブロックにも対応 */
@@ -349,25 +351,28 @@ export function parseSetDef(text: string): SetDefEntry[] {
   let cur: SetDefEntry | null = null;
   const labels: Record<number, string> = {};
   const files: Record<number, string> = {};
+  let extra: string[] = [];
   const flush = () => {
     if (!cur) return;
     for (let i = 1; i <= 5; i++) if (files[i]) cur.levels.push({ label: labels[i] || defaultLabel(i), file: files[i], index: i });
+    if (extra.length) cur.extra = extra;
     out.push(cur);
     for (let i = 1; i <= 5; i++) delete labels[i], delete files[i];
+    extra = [];
   };
   for (const raw of text.split(/\r\n|\r|\n/)) {
     const m = /^\s*#\s*([A-Za-z0-9]+)\s*:?\s*(.*?)\s*(;.*)?$/.exec(raw);
-    if (!m) continue;
-    const key = m[1].toUpperCase();
-    const val = m[2];
-    if (key === 'TITLE') {
+    const key = m?.[1].toUpperCase() ?? '';
+    if (m && key === 'TITLE') {
       flush();
-      cur = { title: val, levels: [] };
+      cur = { title: m[2], levels: [] };
       continue;
     }
-    if (!cur) cur = { title: '', levels: [] };
     const lv = /^L([1-5])(LABEL|FILE)$/.exec(key);
-    if (lv) (lv[2] === 'LABEL' ? labels : files)[Number(lv[1])] = val;
+    if (m && lv) {
+      cur ??= { title: '', levels: [] };
+      (lv[2] === 'LABEL' ? labels : files)[Number(lv[1])] = m[2];
+    } else if (raw.trim()) extra.push(raw.trim());
   }
   flush();
   return out;

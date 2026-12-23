@@ -166,3 +166,12 @@ export function encodeDtx(text: string, encoding: DtxEncoding = 'shift_jis'): En
   }
   return { bytes: Uint8Array.from(out), lost: [...lost] };
 }
+
+/**
+ * set.def を書き直すときのバイト列：Shift_JIS。Shift_JIS に無い字があって、前のファイルが BOM 付き（DTXMania は BOM で
+ * 見分けて読む）なら、字を「?」にしないように前の文字コードのまま
+ */
+export function encodeRewrite(text: string, was: DtxEncoding | undefined): Uint8Array {
+  const sjis = encodeDtx(text, 'shift_jis');
+  return sjis.lost.length && was && was !== 'shift_jis' && was !== 'utf-8' ? encodeDtx(text, was).bytes : sjis.bytes;
+}

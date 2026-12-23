@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseBase36x2, parseMeasure, parseNxNumber, toBase36x2, toMeasure } from './base36';
-import { decodeDtx, encodeDtx } from './encoding';
+import { decodeDtx, encodeDtx, encodeRewrite } from './encoding';
 import { frac, fromNumber } from './fraction';
 import { CH, type DtxDoc } from './model';
 import { parseDtx, splitCommandLine } from './parse';
@@ -226,6 +226,14 @@ describe('文字コード', () => {
     expect(d16.text).toBe(text16);
     expect(plain.note).toBeTruthy();
     expect(plain.text).toBe('#TITLE: ドラム\r\n');
+  });
+  it('set.def の書き直し：Shift_JIS。無い字があって前が BOM 付きなら、前の文字コードのまま', () => {
+    expect(decodeDtx(encodeRewrite('#TITLE テスト', 'utf-16le'))).toMatchObject({ text: '#TITLE テスト', encoding: 'shift_jis' });
+    expect(decodeDtx(encodeRewrite('#TITLE 사랑', 'utf-16le'))).toMatchObject({ text: '#TITLE 사랑', encoding: 'utf-16le' });
+    expect(decodeDtx(encodeRewrite('#TITLE 사랑', 'utf-8-bom'))).toMatchObject({ text: '#TITLE 사랑', encoding: 'utf-8-bom' });
+    // BOM が無ければ DTXMania は Shift_JIS として読む
+    expect(decodeDtx(encodeRewrite('#TITLE 사랑 A', 'shift_jis')).text).toBe('#TITLE ?? A');
+    expect(decodeDtx(encodeRewrite('#TITLE 사랑 A', undefined)).text).toBe('#TITLE ?? A');
   });
 });
 

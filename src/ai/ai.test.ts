@@ -280,6 +280,15 @@ describe('書き出し', () => {
       '#TITLE Song\r\n#L1LABEL BASIC\r\n#L1FILE bsc.dtx\r\n#L2LABEL ADVANCED\r\n#L2FILE adv.dtx\r\n#L3LABEL EXTREME\r\n#L3FILE ext.dtx\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n',
     );
   });
+  it('set.def：選曲の文字の色（#FONTCOLOR）や注釈の行は、書き直しても残す（ほかの曲のブロックも）', () => {
+    const before = ['; 2 曲', '#FONTCOLOR #FFD040', '#TITLE A', '#L4LABEL MASTER', '#L4FILE a-mas.dtx', '', '#TITLE: B', '#FONTCOLOR: #40C0FF', '; B は長いほう', '#L4LABEL: MASTER', '#L4FILE: b-mas.dtx', ''].join('\r\n');
+    const out = buildSetDef(before, 'A', 'a-mas.dtx', 'MASTER', [{ diff: 'BASIC', file: 'a-bas.dtx' }]);
+    expect(out).toBe(
+      ['#TITLE A', '; 2 曲', '#FONTCOLOR #FFD040', '#L1LABEL BASIC', '#L1FILE a-bas.dtx', '#L4LABEL MASTER', '#L4FILE a-mas.dtx', '', '#TITLE B', '#FONTCOLOR: #40C0FF', '; B は長いほう', '#L4LABEL MASTER', '#L4FILE b-mas.dtx', ''].join('\r\n'),
+    );
+    // 書き直しをくり返しても増えない
+    expect(buildSetDef(out, 'A', 'a-mas.dtx', 'MASTER', [{ diff: 'BASIC', file: 'a-bas.dtx' }])).toBe(out);
+  });
   it('set.def で置き換わる難易度を知らせる（DTXCreatorAL の「#L1LABEL: Basic」形式）', () => {
     const setdef = '#TITLE: 曲\r\n#L1LABEL: Basic\r\n#L1FILE: s-bas.dtx\r\n#L2LABEL: Advanced\r\n#L2FILE: s-adv.dtx\r\n#L4LABEL: Master\r\n#L4FILE: s-mas.dtx\r\n';
     const made = [{ diff: 'BASIC' as const, file: 's_bsc.dtx' }];

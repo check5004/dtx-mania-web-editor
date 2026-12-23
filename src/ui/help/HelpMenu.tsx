@@ -1,7 +1,6 @@
 // ヘルプの項目。上のメニューの「ヘルプ」（PC・iPad・iPhone の ☰）と、ホームの右上の「ヘルプ」で同じ物を出す。
 import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n';
-import { menuKey } from '../../help/shortcuts';
 import { useDevice } from '../../store/device';
 import { useEditor } from '../../store/editor';
 import { openHelp, restartSteps } from '../../store/help';
@@ -16,7 +15,7 @@ import './help.css';
 export function helpMenuItems(tablet: boolean): MenuEntry[] {
   return [
     { label: tr('説明書を開く ↗', 'Open the manual ↗'), run: () => void window.open(manualUrl(), '_blank', 'noreferrer') },
-    { label: tablet ? tr('操作の一覧…', 'Controls…') : tr('キーの一覧…', 'Keyboard shortcuts…'), key: tablet ? undefined : menuKey('help'), run: () => openHelp('keys') },
+    { label: tablet ? tr('操作の一覧…', 'Controls…') : tr('キーの一覧…', 'Keyboard shortcuts…'), key: tablet ? undefined : 'F1', run: () => openHelp('keys') },
     { label: tr('はじめの案内を出す', 'Show first steps'), run: restartSteps },
     { label: tr('デモ曲を開く', 'Open the demo song'), run: () => void openDemoSong() },
     '-',
@@ -63,7 +62,7 @@ export function HelpButton({ look = 'pc' }: { look?: 'pc' | 'tablet' | 'phone' }
           <button role="menuitem" onClick={go(() => openHelp('keys'))}>
             {Icon.keyboard(s)}
             <span className="t">{tablet ? tr('操作の一覧', 'Controls') : tr('キーの一覧', 'Keyboard shortcuts')}</span>
-            {!tablet && <span className="k">{menuKey('help')}</span>}
+            {!tablet && <span className="k">F1</span>}
           </button>
           <button role="menuitem" onClick={go(() => void openDemoSong())}>
             {Icon.drum(s)}

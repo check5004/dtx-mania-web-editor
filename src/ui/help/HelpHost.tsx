@@ -267,7 +267,7 @@ function NewsRow({ it, n }: { it: NewsItem; n: number }) {
 }
 
 function NewsWindow() {
-  const list = whatsNew().filter((n) => n.items.length);
+  const list = whatsNew();
   return (
     <>
       <Head icon={Icon.gift(18)} title={tr('この版で増えたこと', "What's new")} sub={tr(`いまは v${APP_VERSION}`, `You have v${APP_VERSION}`)} />

@@ -1,7 +1,8 @@
 // この版で増えたこと（ヘルプ ›「この版で増えたこと」と、更新のあとに一度だけ出す知らせ）。
-// - 使う人が気づける物だけを、1 つの版に 3 つまで。直しただけの版は書かない（空なら知らせも出ない）
+// - 使う人が気づける物だけを、1 つの版に 3 つまで。直しただけの版は書かない（知らせも出ない）
 // - 版を上げるときに、いちばん上に足す（package.json の版と同じ番号で。src/help/whatsNew.test.ts が見張る）
 import { tr } from '../i18n';
+import { useDevice } from '../store/device';
 
 /** 知らせの行から行ける所 */
 export type NewsGo = 'keys' | 'demo' | 'report' | 'steps';
@@ -10,6 +11,8 @@ export interface NewsItem {
   text: string;
   sub?: string;
   go?: NewsGo;
+  /** PC だけの物（iPad・iPhone の画面には出さない） */
+  pc?: true;
 }
 
 export interface News {
@@ -19,8 +22,9 @@ export interface News {
   items: NewsItem[];
 }
 
-export function whatsNew(): News[] {
-  return [
+/** 版ごとの「増えたこと」（新しい順。touch：iPad・iPhone の画面） */
+export function whatsNew(touch = useDevice.getState().tablet): News[] {
+  const all: News[] = [
     {
       v: '0.74.0',
       date: '2026-12-24',
@@ -34,8 +38,8 @@ export function whatsNew(): News[] {
       v: '0.73.0',
       date: '2026-12-23',
       items: [
-        { text: tr('曲フォルダを落として開ける', 'Drop a song folder to open it'), sub: tr('ホームでもエディタでも、どこに落としても', 'Anywhere on the home screen or in the editor') },
-        { text: tr('曲を ZIP に書き出せる', 'Export a song as a ZIP'), sub: tr('PC の曲フォルダの曲。ファイル › ZIP に書き出す…', 'For songs in a folder on your PC. File › Export as ZIP…') },
+        { text: tr('曲フォルダを落として開ける', 'Drop a song folder to open it'), sub: tr('ホームでもエディタでも、どこに落としても', 'Anywhere on the home screen or in the editor'), pc: true },
+        { text: tr('曲を ZIP に書き出せる', 'Export a song as a ZIP'), sub: tr('PC の曲フォルダの曲。ファイル › ZIP に書き出す…', 'For songs in a folder on your PC. File › Export as ZIP…'), pc: true },
         { text: tr('更新しても、開いていた所に戻る', 'Updates bring you back where you were'), sub: tr('曲・難易度・位置と、保存していない続きも', 'Same song, difficulty and position, with your unsaved changes') },
       ],
     },
@@ -47,7 +51,7 @@ export function whatsNew(): News[] {
     {
       v: '0.70.0',
       date: '2026-12-07',
-      items: [{ text: tr('シンバルのチョークを置ける', 'Cymbal chokes'), sub: tr('左右のシンバルとライドの列で Shift+クリック', 'Shift+Click on the cymbal and ride lanes') }],
+      items: [{ text: tr('シンバルのチョークを置ける', 'Cymbal chokes'), sub: tr('左右のシンバルとライドの列で Shift+クリック', 'Shift+Click on the cymbal and ride lanes'), pc: true }],
     },
     {
       v: '0.66.0',
@@ -57,14 +61,15 @@ export function whatsNew(): News[] {
     {
       v: '0.63.0',
       date: '2026-12-03',
-      items: [{ text: tr('参照映像を大きく出せる', 'Bigger reference video'), sub: tr('Y キー、または動画の上の「大きく」', 'Press Y, or “Enlarge” above the video') }],
+      items: [{ text: tr('参照映像を大きく出せる', 'Bigger reference video'), sub: touch ? tr('動画の上の「大きく」から', 'Tap “Enlarge” above the video') : tr('Y キー、または動画の上の「大きく」', 'Press Y, or “Enlarge” above the video') }],
     },
     {
       v: '0.62.0',
       date: '2026-11-30',
-      items: [{ text: tr('このアプリで曲を消せる', 'Delete songs from this app'), sub: tr('DTXMania の曲の一覧とファイルメニューから', 'From the DTXMania song list and the File menu') }],
+      items: [{ text: tr('このアプリで曲を消せる', 'Delete songs from this app'), sub: touch ? tr('☰ のファイルから', 'From File in the ☰ menu') : tr('DTXMania の曲の一覧とファイルメニューから', 'From the DTXMania song list and the File menu') }],
     },
   ];
+  return all.map((n) => (touch ? { ...n, items: n.items.filter((i) => !i.pc) } : n)).filter((n) => n.items.length > 0);
 }
 
 /** 版の番号を比べる（a が新しければ正） */

@@ -8,6 +8,7 @@
 // - 幅は中身（いちばん長い項目とショートカット）に合わせて広がり、折り返さない。画面の右や下からはみ出すときは寄せる・スクロールする
 import { tr } from '../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { keyText } from '../help/shortcuts';
 import { markDismissPress } from '../store/ctxMenu';
 
 export interface MenuItem {
@@ -296,7 +297,7 @@ export function MenuBar({ menus, label = tr('メニュー', 'Menu') }: { menus: 
                   </span>
                 )}
                 <span className="menu-label">{it.label}</span>
-                {it.key && <span className="key">{it.key}</span>}
+                {it.key && <span className="key">{keyText(it.key)}</span>}
               </button>
             ),
           )}

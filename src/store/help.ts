@@ -64,7 +64,7 @@ export function initHelp() {
  */
 export function initNews() {
   const seen = read(SEEN_KEY);
-  const news = !seen && !USED_BEFORE ? [] : whatsNew().filter((n) => n.items.length > 0 && cmpVer(n.v, APP_VERSION) <= 0 && (!seen || cmpVer(n.v, seen) > 0));
+  const news = !seen && !USED_BEFORE ? [] : whatsNew().filter((n) => cmpVer(n.v, APP_VERSION) <= 0 && (!seen || cmpVer(n.v, seen) > 0));
   if (news.length) useHelp.setState({ newsCard: true, seen });
   else markNewsSeen();
 }
@@ -79,7 +79,7 @@ export function closeNewsCard() {
 /** 前に見た版より新しい「増えたこと」（新しい順）。前からの人で覚えが無ければ、いちばん新しい版だけ */
 export function unseenNews() {
   const seen = useHelp.getState().seen;
-  const all = whatsNew().filter((n) => n.items.length > 0 && (APP_VERSION === 'dev' || cmpVer(n.v, APP_VERSION) <= 0));
+  const all = whatsNew().filter((n) => APP_VERSION === 'dev' || cmpVer(n.v, APP_VERSION) <= 0);
   return seen ? all.filter((n) => cmpVer(n.v, seen) > 0) : all.slice(0, 1);
 }
 

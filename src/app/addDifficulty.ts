@@ -5,7 +5,7 @@
 // - 足した・消したあとは「取り消す」で、ファイルも set.def も元に戻せる（消した譜面に保存していない続きがあれば、それも）
 // - Google Drive へは、すぐには送らない（取り消したときに Drive にだけ残らないように）。次の保存か、PC どうしの同期で送る
 import { tr } from '../i18n';
-import { decodeDtx, encodeDtx } from '../dtx/encoding';
+import { decodeDtx, encodeDtx, encodeRewrite, type DtxEncoding } from '../dtx/encoding';
 import { ORIGIN_KEY } from '../dtx/origin';
 import { drumChannel, type DtxDoc } from '../dtx/model';
 import { serializeDtx } from '../dtx/serialize';
@@ -16,6 +16,7 @@ import { deleteRecent, getRecent, putRecent, recentIdFor } from '../fs/recent';
 import { slotOf, SLOTS, type Slot } from '../gen/targets';
 import { levelOf } from '../nxlib/parse';
 import { noteSavedNxFolder } from '../nxlib/store';
+import { fixSetDef } from '../nxlib/view';
 import { useDevice } from '../store/device';
 import { songEndMeasure, toast, useEditor } from '../store/editor';
 import { buildSetDef, chartsChanged, outFileName } from '../store/gen';
@@ -48,14 +49,37 @@ export interface SlotState {
   hasSetDef: boolean;
 }
 
-/** set.def の中身（無い・読めないなら null） */
-async function readSetDef(folder: SongFolder): Promise<string | null> {
+interface SetDefFile {
+  text: string;
+  encoding: DtxEncoding;
+  /** 元のバイト列（取り消すときに、そのまま戻す） */
+  bytes: Uint8Array;
+}
+
+/** set.def（無ければ null。あるのに読めなければ投げる） */
+async function readSetDef(folder: SongFolder): Promise<SetDefFile | null> {
   const f = findFile(folder, 'set.def');
   if (!f) return null;
   try {
-    return decodeDtx(new Uint8Array(await (await f.getFile()).arrayBuffer())).text;
+    const bytes = new Uint8Array(await (await f.getFile()).arrayBuffer());
+    return { ...decodeDtx(bytes), bytes };
+  } catch (e) {
+    // 開いたあとに、ほかで消されていた
+    if ((e as Error).name === 'NotFoundError') return null;
+    throw e;
+  }
+}
+
+/** set.def の中身（画面に出すだけのとき。無い・読めないなら null） */
+const setDefText = async (folder: SongFolder) => (await readSetDef(folder).catch(() => null))?.text ?? null;
+
+/** 書き直す前の set.def。あるのに読めなければ知らせて undefined（読めない物を作り直して、中身を無くさないように） */
+async function setDefToEdit(folder: SongFolder): Promise<SetDefFile | null | undefined> {
+  try {
+    return await readSetDef(folder);
   } catch {
-    return null;
+    toast(tr('set.def を読めませんでした。ほかのソフトで開いていないか確かめて、もう一度押してください', "Couldn't read set.def. Check that no other program has it open, then try again"), 'error', 7000);
+    return undefined;
   }
 }
 
@@ -68,7 +92,7 @@ const isDrumNote = (ch: number) => drumChannel(ch)?.kind === 'normal';
 export async function readSlots(): Promise<SlotState> {
   const s = get();
   const folder = s.folder;
-  const listed = folder ? parseSetDef((await readSetDef(folder)) ?? '').flatMap((b) => b.levels) : [];
+  const listed = folder ? parseSetDef((await setDefText(folder)) ?? '').flatMap((b) => b.levels) : [];
   // 名前から分からない難易度（「REAL」など）は、set.def の段（L1〜L4）で
   const slotFor = (label: string | undefined, file: string): Slot | null => slotOf(label, file) ?? BY_LEVEL[(listed.find((l) => same(l.file, file))?.index ?? 0) - 1] ?? null;
   const current = slotFor(s.meta.siblings.find((x) => same(x.file, s.meta.fileName))?.label, s.meta.fileName);
@@ -113,9 +137,10 @@ async function canWrite(folder: SongFolder): Promise<boolean> {
   return false;
 }
 
-async function putSetDef(folder: SongFolder, text: string | null) {
-  if (text === null) await removeFile(folder, 'set.def');
-  else await putFile(folder, 'set.def', encodeDtx(text, 'shift_jis').bytes);
+/** 取り消す：set.def を前の物に戻す（無かったなら消す） */
+async function restoreSetDef(folder: SongFolder, before: SetDefFile | null) {
+  if (before) await putFile(folder, 'set.def', before.bytes);
+  else await removeFile(folder, 'set.def');
 }
 
 /** 足した・消した・載せたことを、難易度のタブ・AI難易度生成（読んである譜面）・DTXMania の曲の一覧に伝える */
@@ -125,6 +150,16 @@ async function tell(folder: SongFolder) {
     chartsChanged();
   }
   if (isDiskFolder(folder)) void noteSavedNxFolder(folder.dir).catch(() => {});
+}
+
+/** set.def が無い曲で、一緒に載せるほかの譜面（ファイル名から難易度が分かる物を、難易度ごとに 1 つ。難易度の名前で） */
+function namedOthers(file: string): { slot: Slot; label: string; file: string }[] {
+  const out = new Map<Slot, { slot: Slot; label: string; file: string }>();
+  for (const x of get().meta.siblings) {
+    const slot = slotOf(x.label, x.file);
+    if (slot && !same(x.file, file) && !out.has(slot)) out.set(slot, { slot, label: slot, file: x.file });
+  }
+  return [...out.values()];
 }
 
 /** 難易度を足して、その譜面へ切り替える */
@@ -138,12 +173,12 @@ export async function addDifficulty(p: { slot: Slot; from: 'copy' | 'empty'; /**
   const end = songEndMeasure(s.doc);
   if (end > 0) doc.endMeasure = end;
   const file = addFileName(folder, srcFile, p.slot);
-  const before = await readSetDef(folder);
+  const before = await setDefToEdit(folder);
+  if (before === undefined) return false;
   // 載っていなかった譜面は、選んだ難易度の名前で載せる（載っていれば今の名前のまま）
-  const listed = parseSetDef(before ?? '').some((b) => b.levels.some((l) => same(l.file, srcFile)));
+  const listed = parseSetDef(before?.text ?? '').some((b) => b.levels.some((l) => same(l.file, srcFile)));
   const label = (listed && s.meta.siblings.find((x) => same(x.file, srcFile))?.label) || p.sourceSlot;
-  const kept = s.meta.siblings.filter((x) => !same(x.file, srcFile)).flatMap((x) => (slotOf(x.label, x.file) ? [{ slot: slotOf(x.label, x.file)!, label: x.label, file: x.file }] : []));
-  const text = buildSetDef(before, s.doc.fields['TITLE'] || srcFile, srcFile, label, [{ diff: p.slot, file }], { sourceSlot: p.sourceSlot, kept: before ? [] : kept });
+  const text = buildSetDef(before?.text ?? null, s.doc.fields['TITLE'] || srcFile, srcFile, label, [{ diff: p.slot, file }], { sourceSlot: p.sourceSlot, kept: before ? [] : namedOthers(srcFile) });
   const wrote = await putFile(folder, file, encodeDtx(serializeDtx(doc), 'shift_jis').bytes);
   // 前に同じ名前の譜面があったときの控えが残っていれば、続きとして開かない
   await deleteRecent(recentIdFor(folder, file));
@@ -151,7 +186,7 @@ export async function addDifficulty(p: { slot: Slot; from: 'copy' | 'empty'; /**
   // 「自動で入れた小節」の印は、空から始める譜面には要らない
   const mine = p.from === 'empty' ? { ...side, auto: [], fx: null } : side;
   if (!sidecarIsEmpty(mine)) await putFile(folder, sidecarName(file), new TextEncoder().encode(serializeSidecar(mine)));
-  await putSetDef(folder, text);
+  await putFile(folder, 'set.def', encodeRewrite(text, before?.encoding));
   await switchDifficulty(file, { asked: true });
   await tell(folder);
   glowReflected({ diffs: [file] });
@@ -168,7 +203,7 @@ export async function addDifficulty(p: { slot: Slot; from: 'copy' | 'empty'; /**
   return true;
 }
 
-async function undoAdd(folder: SongFolder, file: string, back: string, setDef: string | null) {
+async function undoAdd(folder: SongFolder, file: string, back: string, setDef: SetDefFile | null) {
   if (get().folder !== folder) {
     // 開き直した曲では、足した譜面を開いているかもしれない
     toast(tr('曲を開き直したので、ここからは取り消せません。難易度のタブから消せます', 'The song was reopened, so this can no longer undo it. You can delete it from the difficulty tabs'), 'info', 6000);
@@ -177,23 +212,10 @@ async function undoAdd(folder: SongFolder, file: string, back: string, setDef: s
   if (same(get().meta.fileName, file)) await switchDifficulty(back, { asked: true });
   await removeFile(folder, file);
   await removeFile(folder, sidecarName(file));
-  await putSetDef(folder, setDef);
+  await restoreSetDef(folder, setDef);
   await deleteRecent(recentIdFor(folder, file));
   await tell(folder);
   toast(tr('足した難易度を取り消しました', 'Removed the added difficulty'), 'ok');
-}
-
-/** set.def から 1 つの譜面の行を外す（ほかの行・ほかの曲のブロックはそのまま） */
-export function withoutChart(setDef: string, file: string): string {
-  const lines: string[] = [];
-  for (const b of parseSetDef(setDef)) {
-    if (lines.length) lines.push('');
-    lines.push(`#TITLE ${b.title}`);
-    b.levels.forEach((l, i) => {
-      if (!same(l.file, file)) lines.push(`#L${l.index ?? i + 1}LABEL ${l.label}`, `#L${l.index ?? i + 1}FILE ${l.file}`);
-    });
-  }
-  return lines.join('\r\n') + '\r\n';
 }
 
 /** この曲で難易度を消すと、ほかの所ではどうなるか：PC どうしの同期（ほかの PC からも消える）・Google Drive に送った曲（Drive には残る） */
@@ -209,6 +231,8 @@ export async function removeDifficulty(file: string): Promise<boolean> {
   const s = get();
   const folder = s.folder;
   if (!folder || dtxFiles(folder).length < 2 || !(await canWrite(folder))) return false;
+  const before = await setDefToEdit(folder);
+  if (before === undefined) return false;
   const label = s.meta.siblings.find((x) => same(x.file, file))?.label ?? file;
   const wasOpen = same(s.meta.fileName, file);
   if (wasOpen) {
@@ -227,13 +251,13 @@ export async function removeDifficulty(file: string): Promise<boolean> {
     saved.push({ path: f.path, bytes: new Uint8Array(await data.arrayBuffer()) });
   }
   const draft = await getRecent(recentIdFor(folder, file));
-  const before = await readSetDef(folder);
   if (!saved.length || !(await removeFile(folder, saved[0].path))) {
     toast(tr(`${file} を消せませんでした。ほかのソフトで開いていないか確かめてください`, `Couldn't delete ${file}. Check that no other program has it open`), 'error', 7000);
     return false;
   }
   for (const k of saved.slice(1)) await removeFile(folder, k.path);
-  if (before) await putSetDef(folder, withoutChart(before, file));
+  // set.def からは、この譜面の行だけを外す（ほかの行と文字コードはそのまま）
+  if (before) await putFile(folder, 'set.def', encodeDtx(fixSetDef(before.text, [file]), before.encoding).bytes);
   // 「最近の曲」から、消した譜面を開かないように（残した譜面の控えをいちばん新しくする）
   await deleteRecent(recentIdFor(folder, file));
   if (get().folder === folder) await autosaveNow(true);
@@ -243,7 +267,7 @@ export async function removeDifficulty(file: string): Promise<boolean> {
     run: () =>
       void (async () => {
         for (const k of saved) await putFile(folder, k.path, k.bytes);
-        await putSetDef(folder, before);
+        await restoreSetDef(folder, before);
         // 譜面のファイルより新しかった控え（保存していない続き）は、戻したファイルよりも新しくしておく
         if (draft) await putRecent({ ...draft, updatedAt: draft.updatedAt >= savedAt ? Date.now() : draft.updatedAt });
         await tell(folder);
@@ -261,7 +285,7 @@ export async function removeDifficulty(file: string): Promise<boolean> {
 
 /** set.def があるのに載っていない譜面（DTXMania に出ない。難易度のタブを点線にする） */
 export async function unlistedCharts(folder: SongFolder): Promise<string[]> {
-  const text = await readSetDef(folder);
+  const text = await setDefText(folder);
   if (text === null) return [];
   const listed = new Set(parseSetDef(text).flatMap((b) => b.levels.map((l) => l.file.toLowerCase())));
   return dtxFiles(folder)
@@ -274,10 +298,10 @@ export async function listInSetDef(file: string, slot: Slot): Promise<boolean> {
   const s = get();
   const folder = s.folder;
   if (!folder || !(await canWrite(folder))) return false;
-  const before = await readSetDef(folder);
-  const others = s.meta.siblings.filter((x) => !same(x.file, file));
-  const kept = before ? [] : others.flatMap((x) => (slotOf(x.label, x.file) ? [{ slot: slotOf(x.label, x.file)!, label: x.label, file: x.file }] : []));
-  await putSetDef(folder, buildSetDef(before, s.doc.fields['TITLE'] || file, file, slot, [], { sourceSlot: slot, kept }));
+  const before = await setDefToEdit(folder);
+  if (before === undefined) return false;
+  const text = buildSetDef(before?.text ?? null, s.doc.fields['TITLE'] || file, file, slot, [], { sourceSlot: slot, kept: before ? [] : namedOthers(file) });
+  await putFile(folder, 'set.def', encodeRewrite(text, before?.encoding));
   await tell(folder);
   return true;
 }

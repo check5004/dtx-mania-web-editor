@@ -1,4 +1,4 @@
-// デモ曲「Neon Skyline」（このエディタのために作ったオリジナルの曲。scripts/readme/demo-song.mjs）を開く。
+// デモ曲「Neon Skyline」（このエディタのために作ったオリジナルの曲。scripts/readme/demo-song.mjs・scripts/make-demo-zip.mjs）を開く。
 // ZIP（約 4.5 MB。4 つの難易度・原曲・ステム・セクション）は押したときだけ読み、Service Worker の最初の物には入れない
 // （3 MB より大きいので、使ったあとに取っておくだけ。src/pwa/vite-plugin.ts の LAZY_BYTES）。
 import { create } from 'zustand';
@@ -6,16 +6,15 @@ import { getLang, tr } from '../i18n';
 import { readZip, songFoldersOf } from '../fs/zip';
 import type { SongFolder } from '../fs/folder';
 import { toast } from '../store/editor';
+import { DEMO_MB, DEMO_NAME, pickWorkFile } from './demoZip';
 import { openNamedSong } from './fileActions';
 
-export const DEMO_NAME = 'Neon Skyline';
-/** 画面に出す大きさ（MB） */
-export const DEMO_MB = 4.5;
+export { DEMO_MB, DEMO_NAME };
 
 /** 読み込みの進み具合（0〜1。読んでいなければ null） */
 export const useDemo = create<{ progress: number | null }>(() => ({ progress: null }));
 
-export const demoUrl = () => `${import.meta.env.BASE_URL}demo/neon-skyline.${getLang()}.zip`;
+export const demoUrl = () => `${import.meta.env.BASE_URL}demo/neon-skyline.zip`;
 export const demoJacketUrl = () => `${import.meta.env.BASE_URL}demo/neon-skyline.webp`;
 
 async function load(): Promise<SongFolder | null> {
@@ -23,7 +22,7 @@ async function load(): Promise<SongFolder | null> {
   try {
     const res = await fetch(demoUrl());
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-    const total = Number(res.headers.get('content-length')) || DEMO_MB * 1024 * 1024;
+    const total = Number(res.headers.get('content-length')) || DEMO_MB * 1e6;
     const parts: Uint8Array[] = [];
     let got = 0;
     const r = res.body.getReader();
@@ -35,7 +34,8 @@ async function load(): Promise<SongFolder | null> {
       useDemo.setState({ progress: Math.min(1, got / total) });
     }
     const z = await readZip(new File(parts as Uint8Array<ArrayBuffer>[], `${DEMO_NAME}.zip`));
-    return songFoldersOf(z)[0] ?? null;
+    const folder = songFoldersOf(z)[0];
+    return folder ? pickWorkFile(folder, getLang()) : null;
   } catch {
     toast(
       navigator.onLine === false
