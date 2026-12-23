@@ -8,6 +8,7 @@
 - アプリのアドレスは独自ドメイン https://dtxeditor.tates.app/ のいちばん上（v0.68.0〜。base は `/`）。`public/CNAME` を消さない（消すと公開のたびに独自ドメインが外れる）。アドレスを変えるときは docs/manual.md の「公開のアドレスと紹介ページ・検索」の手順。
 - JS 無しの紹介ページ（検索向け。`public/about/`・`public/ja/about/`）は英語と日本語の中身をそろえる。大きな機能を足したら README と一緒に直し、README の画面写真を撮り直したら `node scripts/site/make-images.mjs` で紹介ページの写真と OG 画像も作り直す。
 - 使う人が気づける物が増えた版では、`src/help/whatsNew.ts` のいちばん上に足す（ヘルプの「この版で増えたこと」と、更新のあとの知らせに出る。1 つの版に 3 つまで、iPad だけ・iPhone だけの物は `on` に端末を書く。直しだけの版は書かない）。キーを足した・替えたら `src/help/shortcuts.ts`（キーの一覧）も直す。
+- 窓・メニュー・小さい窓を足したら、その class を `src/app/appHistory.ts` の `WINDOWS`（Esc で閉じる物）か `POPS`（外を押すと閉じる物）に足す。ブラウザの「戻る」で、画面を動かさずにそれだけが閉じる。
 - アプリに入る依存（package.json の dependencies）を足した・替えたら、`node scripts/third-party-notices.mjs` でライブラリのライセンスの一覧（public/THIRD-PARTY-NOTICES.txt）を作り直す（`npm test` の `src/thirdParty.test.ts` が見張る）。
 
 ## Safari・iPad（詳しくは docs/safari.md）
