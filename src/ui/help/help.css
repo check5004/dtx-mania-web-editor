@@ -478,6 +478,49 @@
   gap: 8px;
 }
 
+/* iPad・iPhone のホーム：ほかのカード（.th-tips）と同じ形で、いちばん上に */
+.hp-news-card.on-home {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 8px 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #234156;
+  background: #0f1c26;
+}
+
+.hp-news-card.on-home .hp-news-card-h {
+  font-size: 16px;
+}
+
+.hp-news-card.on-home ul {
+  flex-direction: row;
+  gap: 16px;
+  margin: 0;
+  padding-right: 8px;
+}
+
+.hp-news-card.on-home li {
+  flex: 1 1 0;
+}
+
+.hp-news-card.on-home li b {
+  font-size: 14px;
+}
+
+.hp-news-card.on-home li .lbl {
+  font-size: 13px;
+}
+
+.hp-news-card.on-home .hp-news-card-f {
+  padding-right: 8px;
+}
+
+html.phone .hp-news-card.on-home ul {
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ---- 不具合・要望を送る ---- */
 
 .hp-rep {

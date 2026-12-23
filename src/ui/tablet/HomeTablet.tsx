@@ -24,6 +24,7 @@ import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
 import { DemoCard } from '../DemoCard';
 import { HelpButton } from '../help/HelpMenu';
+import { NewsCard } from '../help/HelpHost';
 
 const TIPS_KEY = 'dtxe.ipadTips.closed';
 
@@ -111,6 +112,7 @@ export function HomeTablet() {
       </header>
       <main className="th-main">
         <MovedNotice />
+        <NewsCard home />
         <SafariNotice />
         <div>
           <h1>{tr('新しい譜面をつくる・続きを編集する', 'Start a new chart or continue editing')}</h1>

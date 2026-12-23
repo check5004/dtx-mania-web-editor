@@ -24,6 +24,7 @@ import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
 import { DemoRow } from '../DemoCard';
 import { HelpButton } from '../help/HelpMenu';
+import { NewsCard } from '../help/HelpHost';
 
 const TIPS_KEY = 'dtxe.phoneTips.closed';
 /** 最近の曲を、すべてを開くまでに出す数 */
@@ -245,6 +246,7 @@ export function HomePhone() {
       </header>
       <main className="ph-main">
         <MovedNotice />
+        <NewsCard home />
         {hasDoc && (
           <button className="ph-back" onClick={() => useEditor.setState({ screen: 'editor' })}>
             {Icon.back(16)}

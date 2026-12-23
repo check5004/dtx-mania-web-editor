@@ -298,22 +298,23 @@ function NewsWindow() {
   );
 }
 
-/** 更新のあとに一度だけ、知らせの並びの上に出す */
-export function NewsCard() {
+/** 更新のあとに一度だけ出す。PC は知らせの並びの上、iPad・iPhone はホームのいちばん上（始めるボタンや譜面に重ねない） */
+export function NewsCard({ home = false }: { home?: boolean }) {
   const on = useHelp((s) => s.newsCard);
-  if (!on) return null;
+  const tablet = useDevice((s) => s.tablet);
+  if (!on || home !== tablet) return null;
   const list = unseenNews();
   if (!list.length) return null;
   const top = list[0];
   const rest = list.length - 1;
   return (
-    <section className="toast hp-news-card" role="status">
+    <section className={`hp-news-card ${home ? 'on-home' : 'toast'}`} role="status">
       <div className="hp-news-card-h">
         <span className="hp-news-card-i">{Icon.gift(16)}</span>
         <b>{tr(`v${top.v} になりました`, `Updated to v${top.v}`)}</b>
         <span className="grow" />
-        <button className="toast-close" onClick={closeNewsCard} aria-label={tr('閉じる', 'Close')}>
-          ×
+        <button className={home ? 't-ib' : 'toast-close'} onClick={closeNewsCard} aria-label={tr('閉じる', 'Close')}>
+          {home ? Icon.close(20) : '×'}
         </button>
       </div>
       <ul>
@@ -327,7 +328,7 @@ export function NewsCard() {
       <div className="hp-news-card-f">
         {rest > 0 && <span className="lbl">{tr(`ほか ${rest} 版分`, `and ${rest} more`)}</span>}
         <span className="grow" />
-        <button className="btn small" onClick={() => openHelp('news')}>
+        <button className={home ? 't-btn' : 'btn small'} onClick={() => openHelp('news')}>
           {tr('くわしく', 'Details')}
         </button>
       </div>
