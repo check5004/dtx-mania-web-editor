@@ -2584,12 +2584,14 @@ export function ChartCanvas() {
 function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => void }) {
   const dr = useDrums();
   const model = dr.enabled && dr.status === 'ready';
+  // 指で使う画面（タブレット）：パネルの名前と押し方の言い方を変え、ボタンを指で押せる大きさにする
+  const touchUi = useDevice((s) => s.tablet);
   return (
     <div className="popover" style={{ left: x - 200, top: y, width: 300 }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="row" style={{ marginBottom: 6 }}>
         <b>{model ? tr('原曲の打点（ドラムの採譜）', 'Hits in the original (drum transcription)') : tr('原曲の打点（低・中・高）', 'Hits in the original (low, mid, high)')}</b>
         <span className="grow" />
-        <button className="ib" style={{ width: 24, height: 24 }} onClick={onClose} aria-label={tr('閉じる', 'Close')}>
+        <button className="ib" style={touchUi ? { width: 40, height: 40, margin: '-8px -8px -8px 0' } : { width: 24, height: 24 }} onClick={onClose} aria-label={tr('閉じる', 'Close')}>
           ✕
         </button>
       </div>
@@ -2614,7 +2616,9 @@ function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => voi
           </div>
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.7 }}>
             {onsetAccuracy()}
-            {tr('右のパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Hit sensitivity" in the right panel.')}
+            {touchUi
+              ? tr('耳コピのパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Sensitivity" in the Assist panel.')
+              : tr('右のパネルの「打点の感度」で増やしたり減らしたりできます。', ' You can get more or fewer hits with "Hit sensitivity" in the right panel.')}
           </p>
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.6, fontSize: 10.5 }}>
             {tr('モデル: ', 'Model: ')}
@@ -2654,15 +2658,20 @@ function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => voi
                       'Detecting with the drum transcription model switches this to hits for 5 drum types (BD, SD, toms, HH, cymbals), which is more accurate.',
                     )
                   : tr('原曲が読み込まれると、ドラムの採譜モデルで5種の打点に切り替わります。', 'Once the original loads, the drum transcription model switches this to hits for 5 drum types.')
-              : tr(
-                  'ドラムの採譜モデルは右のパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
-                  'The drum transcription model is turned off in the right panel. Turn it on to see hits for 5 drum types (more accurate than this).',
-                )}
+              : touchUi
+                ? tr(
+                    'ドラムの採譜モデルは耳コピのパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
+                    'The drum transcription model is turned off in the Assist panel. Turn it on to see hits for 5 drum types (more accurate than this).',
+                  )
+                : tr(
+                    'ドラムの採譜モデルは右のパネルで切ってあります。入れると、ドラムの5種の打点に切り替わります（こちらより正確）。',
+                    'The drum transcription model is turned off in the right panel. Turn it on to see hits for 5 drum types (more accurate than this).',
+                  )}
           </p>
           {dr.enabled && dr.waiting && (
             // iPad：自動では始めないので、ここからも始められる
             <button
-              className="btn small"
+              className={touchUi ? 't-btn' : 'btn small'}
               style={{ marginTop: 6 }}
               onClick={() => {
                 startDrums();
@@ -2673,10 +2682,15 @@ function OnsetHelp({ x, y, onClose }: { x: number; y: number; onClose: () => voi
             </button>
           )}
           <p className="lbl" style={{ margin: '6px 0 0', lineHeight: 1.7 }}>
-            {tr(
-              '波形だけでは埋もれて見えない音を探す目印です。「原曲の波形」の見出しをクリックするとスペクトログラムに切り替わります。',
-              'Use these to find sounds that are buried in the waveform. Click the "Original wave" heading to switch to a spectrogram.',
-            )}
+            {touchUi
+              ? tr(
+                  '波形だけでは埋もれて見えない音を探す目印です。波形の列の見出し（⇄）をタップするとスペクトログラムに切り替わります。',
+                  'Use these to find sounds that are buried in the waveform. Tap the heading of the wave column (⇄) to switch to a spectrogram.',
+                )
+              : tr(
+                  '波形だけでは埋もれて見えない音を探す目印です。「原曲の波形」の見出しをクリックするとスペクトログラムに切り替わります。',
+                  'Use these to find sounds that are buried in the waveform. Click the "Original wave" heading to switch to a spectrogram.',
+                )}
           </p>
         </>
       )}

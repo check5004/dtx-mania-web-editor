@@ -839,14 +839,14 @@ function PhoneStems() {
                   'While the window is narrow (the phone layout), splitting stems is not offered. Widen the window (leave Split View) to split the original. Files that are already split can be added here too. The type is guessed from names like drums or no drums.',
                 )
               : IS_IPHONE
-              ? tr(
-                  'iPhone ではステムの分解はできません（メモリが足りません）。PC か iPad で分けたファイルを、曲の ZIP ごと持ってくるか、ここで足してください。名前の drums・no drums などから種類を決めます。',
-                  'Separating stems is not available on iPhone (not enough memory). Bring files separated on a PC or iPad inside the song ZIP, or add them here. The type is guessed from names like drums or no drums.',
-                )
-              : tr(
-                  'スマホではステムの分解はできません（メモリが足りません）。PC か iPad で分けたファイルを、曲の ZIP ごと持ってくるか、ここで足してください。名前の drums・no drums などから種類を決めます。',
-                  'Separating stems is not available on phones (not enough memory). Bring files separated on a PC or iPad inside the song ZIP, or add them here. The type is guessed from names like drums or no drums.',
-                )}
+                ? tr(
+                    'iPhone ではステムの分解はできません（メモリが足りません）。PC か iPad で分けたファイルを、曲の ZIP ごと持ってくるか、ここで足してください。名前の drums・no drums などから種類を決めます。',
+                    'Separating stems is not available on iPhone (not enough memory). Bring files separated on a PC or iPad inside the song ZIP, or add them here. The type is guessed from names like drums or no drums.',
+                  )
+                : tr(
+                    'スマホではステムの分解はできません（メモリが足りません）。PC か iPad で分けたファイルを、曲の ZIP ごと持ってくるか、ここで足してください。名前の drums・no drums などから種類を決めます。',
+                    'Separating stems is not available on phones (not enough memory). Bring files separated on a PC or iPad inside the song ZIP, or add them here. The type is guessed from names like drums or no drums.',
+                  )}
           </span>
           <button className="p-btn pst-add-btn" onClick={() => fileInput.current?.click()}>
             {Icon.plus(18)}
