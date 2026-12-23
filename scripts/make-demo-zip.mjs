@@ -3,7 +3,7 @@
 // - 曲は README の写真と同じオリジナルの「Neon Skyline」（scripts/readme/demo-song.mjs）。.readme-demo/ に無ければ、先に両方の言語で作る
 // - 音と譜面はどの言語も同じなので ZIP は 1 つ。セクションとステムの名前を書いた作業ファイルだけ、英語（mstr.dtxe.json）と
 //   日本語（mstr.dtxe.ja.json）を入れ、開くときに画面の言語の方を使う（src/app/demoSong.ts）
-// - 作り直したら、画面に出す大きさ（src/app/demoSong.ts の DEMO_MB）も合わせる（npm test の src/app/demoSong.test.ts が見張る）
+// - 作り直したら、画面に出す大きさ（src/app/demoZip.ts の DEMO_MB）も合わせる（npm test の src/app/demoZip.test.ts が見張る）
 // ffmpeg（demo-song.mjs は Playwright も）が要る。
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

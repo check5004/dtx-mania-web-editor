@@ -23,7 +23,7 @@
 <p align="center">
   <img src="docs/readme/shots/editor.png" alt="The editor. A 10-lane chart in the middle, the hits and spectrum of the original song to its right, and a track for each instrument below">
   <br>
-  <sub>Looping the chorus of the demo song “Neon Skyline” from A to B (an original song made for this README)</sub>
+  <sub>Looping the chorus of the demo song “Neon Skyline” from A to B (an original song made for this editor; “Open the demo” on the home screen opens it)</sub>
 </p>
 
 ## What it does
@@ -67,6 +67,8 @@ The DTX files (Shift_JIS), set.def and the sounds you used go into the song fold
 2. **Add a song**  Drop the audio of the original song (WAV, OGG or MP3; for a video such as an MP4, its audio is used) onto the home screen and press “Set it up”. The title, tempo and start of the song, the song select preview (chorus), a BGM without drums and the hits of the original are all prepared, and a chart opens ready for you to place notes. If you drop stems split with an app like Moises all together (finer splits such as kick, snare or two vocal stems work too), stem separation is skipped and it's ready in about 30 seconds. For a song you already have, “Open a song folder” loads the DTX together with its sounds.
 3. **Write and save**  <kbd>Ctrl</kbd>+<kbd>S</kbd> saves to the song folder. Put it in DTXMania's song folder (such as DTXFiles) and play.
 
+**No song at hand? You can still try it.**  “Open the demo” on the home screen opens a demo song with four difficulties and stems (about 4.5 MB). The first time you open the editor, a short guide walks you through listening, placing notes, letting the chart continue and saving. When you're not sure how to do something, press <kbd>F1</kbd> or <kbd>?</kbd> for the shortcuts, or open Help in the menu for the manual and what's new.
+
 <details>
 <summary><b>Set up for me</b></summary>
 <p align="center"><img src="docs/readme/shots/setup.png" alt="The Set up for me screen. The original song file, what to do (title, artist and images; tempo and where the song starts; preview (chorus); stem separation; drum hits), the first difficulty, and the Enter it myself and Set it up buttons"></p>
@@ -93,6 +95,8 @@ Everything starts checked, so just uncheck what you want to skip. While you wait
 | Listen over and over | “Loop” in the top bar (<kbd>/</kbd>) loops the measure at ▶. A and B (<kbd>I</kbd>, <kbd>O</kbd>) loop any range |
 | Undo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> (as many times as you like; the clock button jumps anywhere in the history) |
 | Save | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| Go back a screen | The browser's Back button (<kbd>Alt</kbd>+<kbd>←</kbd>): from pages such as Settings to the chart, and from the chart to the song list or home |
+| Look up a key | <kbd>F1</kbd> or <kbd>?</kbd>, from any screen (search with words such as “duplicate” or “loop”) |
 
 </details>
 
@@ -202,6 +206,7 @@ The AI features use [OpenRouter](https://openrouter.ai/). Enter your key in Sett
 <p align="center"><img src="docs/readme/save-nx.svg" alt="Ctrl+S puts set.def, the DTX files of 4 difficulties, the song, the preview, the jacket and the sounds used into the song folder, and it becomes a DTXMania song"></p>
 
 - DTX files are written in Shift_JIS with CRLF line endings (a form DTXMania reads as is). The difficulty list (set.def) is made too.
+- Add a difficulty with “+” next to the difficulty tabs. Start from a copy of the current chart, an empty chart or the AI difficulty generator. It goes into set.def as well, so it shows up on DTXMania's song select.
 - Only the sounds you used are written to the song folder. File names with characters DTXMania can't read are renamed, and if the song select preview is empty, the original song is used.
 - The song select preview can also be cut from the chorus with “Make from the chorus…” in Song info (it finds the chorus; audition the candidates and pick one, no AI or key needed).
 - Chrome and Edge save straight into the song folder. Other browsers, iPad and iPhone save as a ZIP or a download.
@@ -270,6 +275,7 @@ It's free. Songs, charts and sounds are handled only in your browser, in the fol
 - **Song info lookup (Apple's iTunes Search API)**  The title and artist (or the file name when there are none). This works without an AI key too, for example in “Set up for me”.
 - **YouTube**  When you enter a YouTube URL, its player and the video's title and thumbnail are loaded.
 - **Hugging Face**  The models for transcription and stem separation are downloaded from there the first time you use them. None of your data is sent.
+- **GitHub (reporting a problem or an idea)**  When you press “Open on GitHub”, an Issue page opens with the text you wrote and the six details shown in the window (app version, browser and so on).
 
 The screen fonts come from Google Fonts, and the app is served from GitHub Pages. Details are in the [Privacy Policy](https://dtxeditor.tates.app/privacy.html?lang=en).
 
@@ -296,6 +302,13 @@ Put the saved song folder as it is into DTXMania's song folder (such as DTXFiles
 
 </details>
 
+<details>
+<summary><b>Where do I send a problem or an idea?</b></summary>
+
+Write it in Help › “Report a problem or an idea” in the menu (on the home screen, Help is at the top right). A GitHub Issue page opens with your text and six details that help track it down, so you can check it before sending. Song names, charts, audio and AI keys are never included. You need a GitHub account, and anyone can read what you send. You can also open an [Issue](https://github.com/check5004/dtx-mania-web-editor/issues) directly.
+
+</details>
+
 ## More
 
 - [Manual (every feature, in Japanese)](docs/manual.md) … details on placing notes, transcription, velocity, stems, kits, AI, iPad and iPhone
@@ -318,7 +331,7 @@ DTX Web Editor is an unofficial tool for DTXMania, made by a fan. It isn't affil
 - **Fonts**  IBM Plex Sans JP and JetBrains Mono (SIL Open Font License), loaded from Google Fonts.
 - **Online services**  Google Drive, YouTube, OpenRouter and Apple's iTunes Search API are used only by the features that need them, under their own terms ([Terms of Use](https://dtxeditor.tates.app/terms.html?lang=en), [Privacy Policy](https://dtxeditor.tates.app/privacy.html?lang=en)).
 - **What you bring in**  Original songs, videos and sounds taken from other songs belong to their rights holders, so respect their rights when you share charts. The built-in kit sounds can go into shared charts as they are.
-- **Demo song**  “Neon Skyline” and its jacket, seen in the README screenshots, were made for this README (it isn't a real song).
+- **Demo song**  “Neon Skyline” and its jacket, in the app's “Open the demo” and in the README screenshots, were made for this editor (it isn't a real song).
 - **DTXManiaST pictures**  The gameplay pictures of DTXManiaST, in this README and on the app's home screen, are made from the screenshots in [DTXManiaST's README](https://github.com/check5004/DTXManiaST). The game's artwork is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (credit: DTXManiaST).
 
 If you hold rights to anything here and want it changed or removed, please open an [Issue](https://github.com/check5004/dtx-mania-web-editor/issues).

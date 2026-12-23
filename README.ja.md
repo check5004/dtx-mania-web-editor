@@ -23,7 +23,7 @@
 <p align="center">
   <img src="docs/readme/shots/editor.ja.png" alt="エディタの画面。真ん中に 10 レーンの譜面、その右に原曲の打点とスペクトル、下に楽器ごとのトラック">
   <br>
-  <sub>デモ曲「Neon Skyline」のサビを A–B ループで聴いているところ（この README のために作ったオリジナル曲です）</sub>
+  <sub>デモ曲「Neon Skyline」のサビを A–B ループで聴いているところ（このエディタのために作ったオリジナル曲。ホームの「デモ曲を開く」で触れます）</sub>
 </p>
 
 ## できること
@@ -67,6 +67,8 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 2. **曲を入れる**　原曲の音声ファイル（WAV・OGG・MP3。MP4 などの動画なら音を取り出します）をホームにドロップして「おまかせで準備する」を押すと、曲名・テンポと曲の頭・試聴（サビ）・ドラム抜きの BGM・原曲の打点までそろえて、打ち込める譜面が開きます。Moises などで分けたステム（キック・スネア・ボーカル 2 などの細かい分け方も）をまとめて落とせば、ステム分解を飛ばして 30 秒ほどで準備できます。今ある曲は「曲フォルダを開く」で、DTX と音をまとめて読み込みます。
 3. **書いて保存**　<kbd>Ctrl</kbd>+<kbd>S</kbd> で曲フォルダに保存します。DTXMania の曲のフォルダ（DTXFiles など）に置けば、そのまま遊べます。
 
+**手元に曲が無くても試せます。**　ホームの「デモ曲を開く」を押すと、4 つの難易度とステムの入ったデモ曲が開きます（約 4.5 MB）。はじめてエディタを開いたときは、聴く・置く・続きを入れる・保存するの 4 つを、やりながら覚えられる案内が出ます。操作に迷ったら <kbd>F1</kbd> か <kbd>?</kbd> でキーの一覧を、メニューの「ヘルプ」で説明書・この版で増えたことを見られます。
+
 <details>
 <summary><b>おまかせで準備</b></summary>
 <p align="center"><img src="docs/readme/shots/setup.ja.png" alt="おまかせで準備の画面。原曲のファイルと、やること（曲名・アーティスト・画像、テンポと曲の頭、試聴（サビ）、ステム分解、ドラムの打点）、最初に作る難易度、「自分で入れる」と「おまかせで準備する」のボタン"></p>
@@ -93,6 +95,8 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 | くり返し聴く | 上のバーの「ループ」（<kbd>/</kbd>）で ▶ の小節を。A・B（<kbd>I</kbd>・<kbd>O</kbd>）で好きな範囲を |
 | 元に戻す | <kbd>Ctrl</kbd>+<kbd>Z</kbd>（何回でも。時計のボタンで履歴から好きな所へ） |
 | 保存 | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
+| 前の画面に戻る | ブラウザの「戻る」（<kbd>Alt</kbd>+<kbd>←</kbd>）。設定などのページから譜面へ、譜面から曲の一覧やホームへ |
+| キーを調べる | <kbd>F1</kbd> か <kbd>?</kbd>（どの画面からでも。「複製」「ループ」のような言葉で探せます） |
 
 </details>
 
@@ -202,6 +206,7 @@ AI は [OpenRouter](https://openrouter.ai/) を使います。キーは「設定
 <p align="center"><img src="docs/readme/save-nx.ja.svg" alt="Ctrl+S で曲フォルダに set.def・4 難易度の DTX・原曲・試聴・ジャケット・使った音が並び、DTXMania の曲になる"></p>
 
 - DTX は Shift_JIS・CRLF で書きます（DTXMania がそのまま読める形）。難易度の一覧（set.def）も作ります。
+- 難易度は、難易度のタブの「＋」で足せます。いまの譜面の写し・空の譜面・AI難易度生成のどれかから始められ、set.def にも載るので、DTXMania の選曲に出ます。
 - 使った音だけを曲フォルダに書き出します。DTXMania で読めない文字のファイル名は読める名前に直し、選曲画面の試聴が空なら原曲を入れます。
 - 選曲画面の試聴は、曲情報の「サビから作る…」で、曲のサビを探して切り出した試聴にもできます（候補を試し聴きして選べます。AI もキーも使いません）。
 - Chrome・Edge は曲フォルダへじかに保存します。ほかのブラウザ・iPad・iPhone は ZIP やダウンロードで。
@@ -270,6 +275,7 @@ iPad・iPhone では、フォルダを選ぶこと・電子ドラム（Web MIDI�
 - **曲情報を調べる（Apple の iTunes Search API）**　曲名・アーティスト（無ければファイル名）を送ります。AI のキーが無くても、「おまかせで準備」などで使います。
 - **YouTube**　YouTube の URL を入れたとき、プレーヤーと、動画の題名・サムネイルを読み込みます。
 - **Hugging Face**　採譜とステム分解のモデルを、初めて使うときに読み込みます。あなたのデータは送りません。
+- **GitHub（不具合・要望を送る）**　「GitHub で開く」を押したとき、書いた文と、窓に出ている 6 つの情報（アプリの版・ブラウザなど）を入れて、Issue の画面を開きます。
 
 画面の文字は Google Fonts から読み込み、アプリは GitHub Pages から配信しています。くわしくは[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)に書いています。
 
@@ -296,6 +302,13 @@ PC は Chrome か Edge がおすすめです。曲フォルダへのじかの保
 
 </details>
 
+<details>
+<summary><b>不具合や要望は、どこに送ればいいですか？</b></summary>
+
+メニューの「ヘルプ」›「不具合・要望を送る」に書いてください（ホームでは右上の「ヘルプ」）。書いた文と、調べるのに要る 6 つの情報を入れた GitHub の Issue の画面が開くので、見直してから送れます。曲名・譜面・音・AI のキーは入りません。GitHub のアカウントが要り、送った文はだれでも読めます。[Issue](https://github.com/check5004/dtx-mania-web-editor/issues) を直接開いて書いてもかまいません。
+
+</details>
+
 ## もっと詳しく
 
 - [説明書（すべての機能）](docs/manual.md) … 置き方・耳コピ・強さ・ステム・キット・AI・iPad・iPhone の細かい説明
@@ -318,7 +331,7 @@ DTX Web Editor は、ファンが作った DTXMania の非公式のツールで�
 - **文字**　IBM Plex Sans JP・JetBrains Mono（SIL Open Font License）を Google Fonts から読み込みます。
 - **ほかのサービス**　Google Drive・YouTube・OpenRouter・Apple の iTunes Search API は、それを使う機能のときだけ、それぞれの規約に従って使います（[利用規約](https://dtxeditor.tates.app/terms.html?lang=ja)・[プライバシーポリシー](https://dtxeditor.tates.app/privacy.html?lang=ja)）。
 - **取り込む物**　取り込んだ原曲・動画や、ほかの曲から取り込んだ音の権利は、それぞれの権利を持つ人にあります。譜面を配るときは、その権利を守ってください。標準キットの音は、そのまま譜面に入れて配れます。
-- **デモ曲**　README の画面に出てくる「Neon Skyline」とそのジャケットは、この README のために作ったものです（実在の曲ではありません）。
+- **デモ曲**　アプリの「デモ曲を開く」と README の画面に出てくる「Neon Skyline」とそのジャケットは、このエディタのために作ったものです（実在の曲ではありません）。
 - **DTXManiaST の画面写真**　この README とアプリのホームに出す DTXManiaST の演奏画面は、[DTXManiaST の README](https://github.com/check5004/DTXManiaST/blob/main/README.ja.md) の画面写真から作りました。ゲームの絵は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（表記：DTXManiaST）です。
 
 ここに載っている物の権利をお持ちで、直してほしい・外してほしいときは、[Issue](https://github.com/check5004/dtx-mania-web-editor/issues) で知らせてください。

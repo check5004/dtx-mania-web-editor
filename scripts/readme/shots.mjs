@@ -32,6 +32,14 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'], proxy });
 const BASE = new globalThis.URL(URL).pathname;
 
+/** 開く前に：画面の言語と、はじめての人に出す「はじめの案内」を閉じておくこと（写真にはいつもの画面を写す） */
+const firstRun = (lang) => {
+  try {
+    localStorage.setItem('dtxe.lang', lang);
+    localStorage.setItem('dtxe.help.firstSteps', 'closed');
+  } catch {}
+};
+
 /** アプリのモジュール（開発サーバーの /src/…）を読む関数をページに置く */
 async function setup(page) {
   await page.addInitScript((base) => {
@@ -78,11 +86,7 @@ const CHART_CLIP = { x: 284, y: 104, width: 820, height: 590 };
 // ---- PC ----
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript((lang) => {
-    try {
-      localStorage.setItem('dtxe.lang', lang);
-    } catch {}
-  }, LANG);
+  await ctx.addInitScript(firstRun, LANG);
   const page = await ctx.newPage();
   await setup(page);
   page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
@@ -273,11 +277,7 @@ if (want('ai')) {
   for (const f of ['bsc.dtx', 'adv.dtx', 'ext.dtx']) rmSync(path.join(only, f));
   writeFileSync(path.join(only, 'set.def'), '#TITLE Neon Skyline\r\n#L4LABEL MASTER\r\n#L4FILE mstr.dtx\r\n');
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript((lang) => {
-    try {
-      localStorage.setItem('dtxe.lang', lang);
-    } catch {}
-  }, LANG);
+  await ctx.addInitScript(firstRun, LANG);
   const page = await ctx.newPage();
   await setup(page);
   await page.goto(URL);
@@ -309,11 +309,7 @@ if (want('setup')) {
   const audio = path.join(dir, 'Neon Skyline.ogg');
   cpSync(path.join(SONG, 'bgm.ogg'), audio);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: DPR, ignoreHTTPSErrors: true });
-  await ctx.addInitScript((lang) => {
-    try {
-      localStorage.setItem('dtxe.lang', lang);
-    } catch {}
-  }, LANG);
+  await ctx.addInitScript(firstRun, LANG);
   const page = await ctx.newPage();
   await setup(page);
   page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
