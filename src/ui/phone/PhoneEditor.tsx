@@ -59,15 +59,27 @@ const PORT = { top: 44, tools: 44, transport: 52, tabs: 50, head: 22, minChart: 
  * 横はレーン 48 のまま打点と波形が入るので初めから出す
  */
 const audioColsMem = { port: false, land: true };
+/** スマホの画面にする前の「原曲の列を出すか」（タブレットの窓を狭めてスマホの画面になった間だけ持つ。広げたら戻す） */
+let audioColsBefore: boolean | null = null;
 
 function useAudioColsByOrientation(portrait: boolean) {
   const key = portrait ? 'port' : 'land';
   useLayoutEffect(() => {
+    if (audioColsBefore === null) audioColsBefore = useAssist.getState().audioCols;
     useAssist.setState({ audioCols: audioColsMem[key] });
     return useAssist.subscribe((s, prev) => {
       if (s.audioCols !== prev.audioCols) audioColsMem[key] = s.audioCols;
     });
   }, [key]);
+  // スマホの画面をやめた（iPad の窓を広げた・設定でタブレットにした）ら、タブレットの画面で出していたとおりに戻す
+  useLayoutEffect(
+    () => () => {
+      if (useDevice.getState().phone || audioColsBefore === null) return;
+      useAssist.setState({ audioCols: audioColsBefore });
+      audioColsBefore = null;
+    },
+    [],
+  );
 }
 
 /** 横で縮めた大きさ（before: 縮める前、set: 縮めた大きさ）と、この横の間にもう決めたか */

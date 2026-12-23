@@ -1,29 +1,29 @@
-// タブレット版のホーム（承認されたデザインのホーム（縦）のとおり）。
-// iPad の Safari は曲フォルダを選べないので、曲は ZIP か「DTX と音のファイルをまとめて選ぶ」で開く。最初に iPad での使い方を出す（閉じたら出さない）
+// タブレット版のホーム。
+// 並び：最近の曲（あれば上。続きを開くのがいちばん多い）→ ファイルを選んで始める（1 枚。iPad の Safari は曲フォルダを選べないので、
+// 原曲の音声も、曲の ZIP も、DTX と音のファイルも、同じ「ファイルを選ぶ」から）→ 空の譜面 → 案内（1 枚にまとめた HomeGuide。閉じたら出さない）→ ほかのカード
 import { useEffect, useRef, useState } from 'react';
 import { tr, pl, locale } from '../../i18n';
-import { listRecentSongs, newEmptySong, openFolderPicker, openPickedFiles, openRecent, removeRecentSong } from '../../app/fileActions';
+import { listRecentSongs, newEmptySong, openFolderPicker, openRecent, removeRecentSong } from '../../app/fileActions';
 import type { RecentSong } from '../../fs/recent';
-import { iosName, IS_IOS, NO_FOLDER_PICK } from '../../store/device';
+import { NO_FOLDER_PICK } from '../../store/device';
 import { useEditor } from '../../store/editor';
 import { localBadge, localPlace, useLocalSongs } from '../../store/localSongs';
 import { LocalStorageCard } from '../LocalStorage';
 import { DriveHomeCard, PrivacyLine } from '../DriveUi';
 import { AiHomeCard } from '../aiGuide/AiHomeCard';
 import { FolderInput } from '../Editor';
-import { formatLevel } from '../format';
+import { formatLevel, recentDiffName } from '../format';
 import { Icon } from '../icons';
 import { LangSwitch } from '../LangSwitch';
 import { MovedNotice } from '../MovedNotice';
-import { SafariNotice } from '../SafariNotice';
 import { openFilesPicker } from './shared';
-import { InstallCard, useInstallHint } from '../pwa/InstallCard';
-import { usePwa } from '../../store/pwa';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
+import { HomeGuide } from './HomeGuide';
 
-const TIPS_KEY = 'dtxe.ipadTips.closed';
+/** 最近の曲の最初に出す数（2 列で 2 行。残りは「すべて表示」） */
+const RECENT_TOP = 4;
 
 export function ago(t: number): string {
   const s = (Date.now() - t) / 1000;
@@ -44,14 +44,6 @@ export function ago(t: number): string {
   return new Date(t).toLocaleDateString(locale());
 }
 
-function tipsClosed(): boolean {
-  try {
-    return localStorage.getItem(TIPS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 /** 曲名から決める、最近の曲のカードの色（同じ曲はいつも同じ色） */
 export function artColor(title: string): string {
   const cols = ['#23415A', '#5A2A2E', '#3A3456', '#2B4A36', '#4A3A22', '#22424A'];
@@ -60,16 +52,29 @@ export function artColor(title: string): string {
   return cols[h % cols.length];
 }
 
+/** 最近の曲の画像：控えに入れてあるジャケット（#PREIMAGE など）。無ければ曲名から決めた色の札 */
+export function RecentArt({ song, phone = false }: { song: RecentSong; phone?: boolean }) {
+  const r = song.latest;
+  const art = song.entries.find((x) => x.art)?.art;
+  if (art) {
+    return (
+      <span className={`th-recent-art img ${phone ? 'ph-art' : ''}`}>
+        <img src={art} alt="" />
+      </span>
+    );
+  }
+  return (
+    <span className={`th-recent-art ${phone ? 'ph-art' : ''}`} style={{ background: artColor(r.title || r.fileName) }}>
+      {Icon.drum(phone ? 14 : 18)}
+    </span>
+  );
+}
+
 export function HomeTablet() {
   const folderInput = useRef<HTMLInputElement>(null);
-  const audioInput = useRef<HTMLInputElement>(null);
-  const [recent, setRecent] = useState<RecentSong[]>([]);
-  const [tips, setTips] = useState(() => IS_IOS && !tipsClosed());
+  const [recent, setRecent] = useState<RecentSong[] | null>(null);
+  const [allRecent, setAllRecent] = useState(false);
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
-  const standalone = usePwa((s) => s.standalone);
-  // 上に「ホーム画面に追加」の案内を出している間は、使い方の欄から同じ話を外す
-  const installHint = useInstallHint();
-  const local = useLocalSongs((s) => s.ready);
   // 本体の曲が増えた・消えたら一覧を読み直す
   const localVer = useLocalSongs((s) => s.ver);
 
@@ -77,14 +82,73 @@ export function HomeTablet() {
     void listRecentSongs().then(setRecent);
   }, [localVer]);
 
-  const closeTips = () => {
-    setTips(false);
-    try {
-      localStorage.setItem(TIPS_KEY, '1');
-    } catch {
-      // 覚えられなくても閉じる
-    }
-  };
+  const songs = recent ?? [];
+  const shown = allRecent ? songs : songs.slice(0, RECENT_TOP);
+  const recentSection = (
+    <section className="th-section">
+      <div className="th-section-head">
+        <h2>{tr('最近の曲', 'Recent songs')}</h2>
+        <span className="lbl">{tr('ブラウザ内に自動保存されています', 'Autosaved in this browser')}</span>
+        <span className="grow" />
+        {songs.length > RECENT_TOP && (
+          <button className="t-btn th-recent-all" onClick={() => setAllRecent(!allRecent)} aria-expanded={allRecent}>
+            {allRecent ? tr('少なく表示', 'Show fewer') : tr(`すべて表示（${songs.length} 曲）`, `Show all (${songs.length} ${pl(songs.length, 'song')})`)}
+          </button>
+        )}
+      </div>
+      {songs.length === 0 ? (
+        <p className="lbl">{tr('まだありません。譜面を開くか作ると、ここに並びます。', 'Nothing yet. Charts you open or create will appear here.')}</p>
+      ) : (
+        <div className="th-recent">
+          {shown.map((song) => {
+            // 曲ごとに1つ（いちばん新しい難易度を出す。未保存はどれかの難易度に保存していない変更があるとき）
+            const r = song.latest;
+            const unsaved = song.entries.filter((x) => !x.saved).map((x) => x.fileName);
+            return (
+              <div key={song.key} className="th-recent-item">
+                <button className="th-recent-open" onClick={() => void openRecent(r)}>
+                  <RecentArt song={song} />
+                  <span className="th-recent-text">
+                    <span className="th-recent-row">
+                      <b className="ellipsis">{r.title || tr('無題', 'Untitled')}</b>
+                      <span className="lbl th-recent-ago">{ago(r.updatedAt)}</span>
+                    </span>
+                    <span className="lbl ellipsis">{[r.artist || tr('アーティスト未設定', 'No artist'), r.bpm && `${r.bpm} BPM`].filter(Boolean).join(' · ')}</span>
+                    <span className="th-recent-pills">
+                      <span className="pill mono">
+                        {recentDiffName(r)} {formatLevel(r.level)}
+                      </span>
+                      {r.local && <span className="pill local">{localBadge()}</span>}
+                      {r.drive && <span className="pill drive">Drive</span>}
+                      {unsaved.length > 0 && (
+                        <span className="pill warn" title={tr(`保存していない変更: ${unsaved.join('、')}`, `Unsaved changes: ${unsaved.join(', ')}`)}>
+                          {tr('未保存', 'Unsaved')}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  className="t-ib th-recent-del"
+                  title={
+                    r.local
+                      ? tr(`一覧から消す（${localPlace()}に保存した音も消します）`, `Remove from the list (the audio kept in ${localPlace()} is removed too)`)
+                      : tr('一覧から消す（曲フォルダのファイルは消えません）', 'Remove from the list (files in the song folder are kept)')
+                  }
+                  aria-label={tr('一覧から消す', 'Remove from the list')}
+                  onClick={async () => {
+                    if (await removeRecentSong(song)) setRecent(await listRecentSongs());
+                  }}
+                >
+                  {Icon.close(16)}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div className="home th-home">
@@ -103,7 +167,6 @@ export function HomeTablet() {
       </header>
       <main className="th-main">
         <MovedNotice />
-        <SafariNotice />
         <div>
           <h1>{tr('新しい譜面をつくる・続きを編集する', 'Start a new chart or continue editing')}</h1>
           <p className="lbl">
@@ -111,117 +174,61 @@ export function HomeTablet() {
           </p>
         </div>
 
-        <InstallCard />
+        {/* 最近の曲：続きを開くのがいちばん多いので、あれば最初に出す（2 行まで。残りは「すべて表示」） */}
+        {songs.length > 0 && recentSection}
 
-        {tips && (
-          <section className="th-tips">
-            <div className="th-tips-head">
-              <span className="th-tips-i">{Icon.info(20)}</span>
-              <b>{iosName(tr('iPad で使うとき', 'Using it on iPad'))}</b>
-              <span className="grow" />
-              <button className="t-ib" onClick={closeTips} aria-label={tr('閉じる', 'Close')}>
-                {Icon.close(20)}
+        {/* 開く所は 1 つ：原曲の音声・曲の ZIP・DTX と音のファイルのどれも、同じ「ファイルを選ぶ」から（選んだ物で決まる。app/fileActions の openPickedFiles） */}
+        <section className="th-card primary th-open">
+          <div className="th-card-head">
+            <span className="th-card-icon blue">{Icon.wave(22)}</span>
+            <b>{tr('ファイルを選んで始める', 'Choose files to start')}</b>
+          </div>
+          <div className="th-open-kinds">
+            <div>
+              <b>
+                {Icon.wave(16)}
+                {tr('原曲の音声・動画', 'The original audio or video')}
+                <span className="pill th-pill">{tr('おすすめ', 'Recommended')}</span>
+              </b>
+              <span className="lbl">
+                {tr(
+                  'WAV・OGG・MP3 か動画（MP4）。曲名・テンポ・試聴まで「おまかせで準備」して、打ち込みを始められます。Moises で分けたステムは、まとめて選びます。',
+                  'A WAV, OGG, MP3 or a video (MP4). "Set up for me" gets the title, tempo and preview ready so you can start placing notes. Pick stems split with Moises all together.',
+                )}
+              </span>
+            </div>
+            <div>
+              <b>
+                {Icon.zip(16)}
+                {NO_FOLDER_PICK ? tr('曲の ZIP', 'A song ZIP') : tr('曲フォルダ・曲の ZIP', 'A song folder or its ZIP')}
+              </b>
+              <span className="lbl">
+                {NO_FOLDER_PICK
+                  ? tr('曲フォルダを ZIP にしたもの。音ごと開いて、続きを編集できます。', 'A ZIP of the song folder. It opens with its audio so you can keep editing.')
+                  : tr('曲フォルダは「フォルダを選ぶ」から、ZIP にしたものは「ファイルを選ぶ」から。音ごと開いて、続きを編集できます。', 'Use Choose folder for a song folder, or Choose files for a ZIP of it. It opens with its audio so you can keep editing.')}
+              </span>
+            </div>
+            <div>
+              <b>
+                {Icon.file(16)}
+                {tr('DTX と音のファイル', 'A DTX and its sound files')}
+              </b>
+              <span className="lbl">{tr('まとめて選ぶと、曲として開きます（DTX だけでは音が鳴りません）。', 'Select them together to open them as a song (a DTX on its own has no sound).')}</span>
+            </div>
+          </div>
+          <div className="th-actions">
+            <button className="t-btn primary" onClick={() => openFilesPicker('any')}>
+              {Icon.file(18)}
+              <span>{tr('ファイルを選ぶ', 'Choose files')}</span>
+            </button>
+            {!NO_FOLDER_PICK && (
+              <button className="t-btn" onClick={() => void openFolderPicker(folderInput.current)}>
+                {Icon.folder(18)}
+                <span>{tr('フォルダを選ぶ', 'Choose folder')}</span>
               </button>
-            </div>
-            <div className={`th-tips-cols ${installHint ? 'two' : ''}`}>
-              {!installHint && (
-                <div>
-                  <b>
-                    {Icon.share(16)}
-                    {standalone ? tr('ホーム画面のアプリ', 'Home Screen app') : tr('ホーム画面に追加', 'Add to Home Screen')}
-                  </b>
-                  <span className="lbl">
-                    {standalone
-                      ? tr('Safari のバーが無いぶん譜面が広く、ネットにつながっていなくても開けます。', 'Without the Safari bars the chart has more room, and it opens without an internet connection.')
-                      : tr('共有 › ホーム画面に追加 で開くと、Safari のバーが消えて譜面が広くなり、オフラインでも開けます。', 'Share › Add to Home Screen hides the Safari bars, gives the chart more room and lets it open offline.')}
-                  </span>
-                </div>
-              )}
-              <div>
-                <b>
-                  {Icon.zip(16)}
-                  {tr('曲はZIPでやりとり', 'Move songs as ZIP')}
-                </b>
-                <span className="lbl">
-                  {local
-                    ? iosName(
-                        tr(
-                          'PC の曲フォルダをZIPにして AirDrop・iCloud Drive で送り、ここで開きます。開いた曲は音ごと iPad 本体に保存され、PC へはZIPで書き出します。',
-                          'Zip the song folder on your PC, send it with AirDrop or iCloud Drive, and open it here. Opened songs are kept on the iPad with their audio; export a ZIP to send them back.',
-                        ),
-                      )
-                    : tr('PC の曲フォルダをZIPにして AirDrop・iCloud Drive で送り、ここで開きます。保存もZIPで書き出します。', 'Zip the song folder on your PC, send it with AirDrop or iCloud Drive, and open it here. Saving exports a ZIP too.')}
-                </span>
-              </div>
-              <div>
-                <b>
-                  {Icon.grid(16)}
-                  {tr('入力は画面のパッドで', 'Enter notes with pads')}
-                </b>
-                <span className="lbl">{iosName(tr('iPad のブラウザは電子ドラム（USB MIDI）をつなげません。パッドかキーボードで叩きます。', 'iPad browsers cannot connect e-drums (USB MIDI). Use the on-screen pads or a keyboard.'))}</span>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <div className="th-start">
-          <section className="th-card primary">
-            <div className="th-card-head">
-              <span className="th-card-icon blue">{Icon.wave(22)}</span>
-              <b>{tr('原曲の音声ファイルから', 'From an audio file')}</b>
-              <span className="pill th-pill">{tr('おすすめ', 'Recommended')}</span>
-            </div>
-            <p className="lbl">
-              {tr(
-                'WAV・OGG・MP3 か動画（MP4）を選ぶと、曲名・テンポ・試聴まで「おまかせで準備」して打ち込みを始められます。Moises で分けたステムは、まとめて選んでください。DTX を選ぶとそのまま開きます。',
-                'Pick a WAV, OGG, MP3 or a video (MP4), and "Set up for me" gets the title, tempo and preview ready so you can start placing notes. Pick stems split with Moises all together. Pick a DTX to open it as is.',
-              )}
-            </p>
-            <div className="th-actions">
-              <button className="t-btn primary" onClick={() => audioInput.current?.click()}>
-                {tr('ファイルを選ぶ', 'Choose file')}
-              </button>
-            </div>
-            <input
-              ref={audioInput}
-              type="file"
-              accept={IS_IOS ? undefined : '.ogg,.wav,.mp3,.m4a,.flac,.opus,.mp4,.m4v,.mov,.webm,.mkv,.dtx'}
-              multiple
-              hidden
-              onChange={(e) => {
-                void openPickedFiles([...(e.target.files ?? [])]);
-                e.target.value = '';
-              }}
-            />
-          </section>
-          <section className="th-card">
-            <div className="th-card-head">
-              <span className="th-card-icon violet">{Icon.zip(22)}</span>
-              <b>{tr('曲を開く', 'Open a song')}</b>
-            </div>
-            <p className="lbl">
-              {NO_FOLDER_PICK
-                ? tr('曲フォルダのZIP、または DTX と音のファイルをまとめて選びます。', 'Choose a ZIP of the song folder, or select the DTX and sound files together.')
-                : tr('曲フォルダか、曲フォルダのZIP、または DTX と音のファイルをまとめて選びます。', 'Choose a song folder, a ZIP of it, or select the DTX and sound files together.')}
-            </p>
-            <div className="th-actions">
-              {!NO_FOLDER_PICK && (
-                <button className="t-btn" onClick={() => void openFolderPicker(folderInput.current)}>
-                  {Icon.folder(18)}
-                  <span>{tr('フォルダを選ぶ', 'Choose folder')}</span>
-                </button>
-              )}
-              <button className="t-btn" onClick={() => openFilesPicker('zip')}>
-                {Icon.zip(18)}
-                <span>{tr('ZIPを開く', 'Open ZIP')}</span>
-              </button>
-              <button className="t-btn" onClick={() => openFilesPicker('any')}>
-                {Icon.file(18)}
-                <span>{tr('ファイルを選ぶ', 'Choose files')}</span>
-              </button>
-            </div>
-          </section>
-        </div>
+            )}
+          </div>
+        </section>
 
         <section className="th-card row">
           <span className="th-plus">{Icon.plus(20)}</span>
@@ -234,65 +241,10 @@ export function HomeTablet() {
           </button>
         </section>
 
-        <section className="th-section">
-          <div className="th-section-head">
-            <h2>{tr('最近の曲', 'Recent songs')}</h2>
-            <span className="lbl">{tr('ブラウザ内に自動保存されています', 'Autosaved in this browser')}</span>
-          </div>
-          {recent.length === 0 ? (
-            <p className="lbl">{tr('まだありません。譜面を開くか作ると、ここに並びます。', 'Nothing yet. Charts you open or create will appear here.')}</p>
-          ) : (
-            <div className="th-recent">
-              {recent.map((song) => {
-                // 曲ごとに1つ（いちばん新しい難易度を出す。未保存はどれかの難易度に保存していない変更があるとき）
-                const r = song.latest;
-                const unsaved = song.entries.filter((x) => !x.saved).map((x) => x.fileName);
-                return (
-                  <div key={song.key} className="th-recent-item">
-                    <button className="th-recent-open" onClick={() => void openRecent(r)}>
-                      <span className="th-recent-art" style={{ background: artColor(r.title || r.fileName) }}>
-                        {Icon.drum(18)}
-                      </span>
-                      <span className="th-recent-text">
-                        <span className="th-recent-row">
-                          <b className="ellipsis">{r.title || tr('無題', 'Untitled')}</b>
-                          <span className="lbl th-recent-ago">{ago(r.updatedAt)}</span>
-                        </span>
-                        <span className="lbl ellipsis">{[r.artist || tr('アーティスト未設定', 'No artist'), r.bpm && `${r.bpm} BPM`].filter(Boolean).join(' · ')}</span>
-                        <span className="th-recent-pills">
-                          <span className="pill mono">
-                            {r.fileName.replace(/\.dtx$/i, '').toUpperCase()} {formatLevel(r.level)}
-                          </span>
-                          {r.local && <span className="pill local">{localBadge()}</span>}
-                          {r.drive && <span className="pill drive">Drive</span>}
-                          {unsaved.length > 0 && (
-                            <span className="pill warn" title={tr(`保存していない変更: ${unsaved.join('、')}`, `Unsaved changes: ${unsaved.join(', ')}`)}>
-                              {tr('未保存', 'Unsaved')}
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      className="t-ib th-recent-del"
-                      title={
-                        r.local
-                          ? tr(`一覧から消す（${localPlace()}に保存した音も消します）`, `Remove from the list (the audio kept in ${localPlace()} is removed too)`)
-                          : tr('一覧から消す（曲フォルダのファイルは消えません）', 'Remove from the list (files in the song folder are kept)')
-                      }
-                      aria-label={tr('一覧から消す', 'Remove from the list')}
-                      onClick={async () => {
-                        if (await removeRecentSong(song)) setRecent(await listRecentSongs());
-                      }}
-                    >
-                      {Icon.close(16)}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        {/* 案内は 1 枚（iPad で使うとき）。曲を開く所と最近の曲を下へ押さないよう、その下に置く */}
+        <HomeGuide />
+
+        {recent !== null && songs.length === 0 && recentSection}
 
         <GamePromoCard tablet />
         <LocalStorageCard tablet />

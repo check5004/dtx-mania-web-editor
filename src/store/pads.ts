@@ -5,6 +5,8 @@
 // 入力のしかたはキーボード・電子ドラムと同じ（試し打ち＝マウス、ステップ＝キー、録音＝録音）
 import { tr } from '../i18n';
 import { engine } from '../audio/engine';
+import { kindName } from '../dtx/kinds';
+import { DRUM_LANES } from '../dtx/model';
 import { gridStep, snapToGrid } from '../edit/ops';
 import type { Pos } from '../edit/ops';
 import { setInputMode, useAssist, type InputMode } from './assist';
@@ -14,6 +16,7 @@ import { chipAt, deleteChips, placeChips, playFrom, setCursorBeat, setView, stop
 import { keyFlam, useFlam } from './flam';
 import { pastFirstLoop, previewKind, previewLane, recordHit, recordKindHit } from './hits';
 import { placeSpecial, specialChipAt } from './special';
+import { specialKind } from './specialLayout';
 import { placeVel } from './velocity';
 
 export type PadMode = 'aud' | 'step' | 'rec';
@@ -41,6 +44,26 @@ export function setPadMode(m: PadMode) {
 let held = 0;
 let chordPos: Pos | null = null;
 let chordGroup = '';
+/** 同時に押して置いた物の名前（置いた順）。「元に戻す」の名前に全部出す */
+let chordNames: string[] = [];
+
+/** 同時に置いたときの「元に戻す」の名前：置いた物を全部言う（1 つなら「HHクローズを置く」、2 つなら「HHクローズ・バスドラムを置く」） */
+export function chordLabel(names: readonly string[]): string {
+  return tr(`${names.join('・')}を置く`, `Place ${names.join(', ')}`);
+}
+
+/** いまの同時押しに名前を足して、まとめた「元に戻す」の名前を返す */
+function chordLabelWith(name: string): string {
+  if (!chordNames.includes(name)) chordNames.push(name);
+  return chordLabel(chordNames);
+}
+
+/** 同時押しを始める（指が 1 本目のとき）：置く位置を決め、Undo をまとめる名前を新しくする */
+function startChord(pos: Pos) {
+  chordPos = pos;
+  chordGroup = `pad-step-${Date.now()}`;
+  chordNames = [];
+}
 
 /** 譜面で見えている拍の範囲を返す関数（譜面の部品が渡す。▶ が見えなくなったらスクロールする） */
 let visible: (() => { from: number; to: number }) | null = null;
@@ -84,17 +107,20 @@ export function padDown(lane: number, alt: boolean, perfMs: number) {
       if (dev.stepAdvance) stepCursor(1, p);
       return;
     }
-    if (held === 0 || !chordPos) {
-      chordPos = snapToGrid(tempo, Math.max(0, s.cursorBeat), s.view.div);
-      chordGroup = `pad-step-${Date.now()}`;
-    }
+    if (held === 0 || !chordPos) startChord(snapToGrid(tempo, Math.max(0, s.cursorBeat), s.view.div));
+    const pos = chordPos!;
     held++;
     if (useFlam.getState().mode) {
-      keyFlam(lane, alt, chordPos, vel);
+      keyFlam(lane, alt, pos, vel);
       return;
     }
     // もう同じチップがあれば置かない（消すのは ▶ の🗑 か元に戻す）
-    if (chipAt(lane, alt, chordPos) === null) placeChips([{ lane, alt, pos: chordPos, vel }], { select: false, group: chordGroup, preview: false });
+    if (chipAt(lane, alt, pos) === null) {
+      const def = DRUM_LANES[lane];
+      // 同時に置いた分は Undo 1 回で戻るので、名前にも全部出す（最後の 1 つだけにしない）
+      const label = chordLabelWith(alt && def.altName ? def.altName : def.mainName);
+      placeChips([{ lane, alt, pos, vel }], { select: false, group: chordGroup, preview: false, label });
+    }
     return;
   }
   if (mode === 'rec') {
@@ -125,12 +151,15 @@ export function padKindDown(id: string, perfMs: number) {
       if (dev.stepAdvance) stepCursor(1, p);
       return;
     }
-    if (held === 0 || !chordPos) {
-      chordPos = snapToGrid(tempo, Math.max(0, s.cursorBeat), s.view.div);
-      chordGroup = `pad-step-${Date.now()}`;
-    }
+    if (held === 0 || !chordPos) startChord(snapToGrid(tempo, Math.max(0, s.cursorBeat), s.view.div));
+    const pos = chordPos!;
     held++;
-    if (specialChipAt(id, chordPos) === null) placeSpecial(id, chordPos, { vel, group: chordGroup });
+    if (specialChipAt(id, pos) === null) {
+      // 置けなかったとき（音が無い・行き先に別のチップがある）は名前に入れない
+      const before = [...chordNames];
+      const name = specialKind(s.doc, id)?.name ?? kindName(id);
+      if (placeSpecial(id, pos, { vel, group: chordGroup, label: chordLabelWith(name) }) === null) chordNames = before;
+    }
     return;
   }
   if (mode === 'rec') {

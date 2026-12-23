@@ -44,7 +44,10 @@ export type BgaColumn = 'auto' | 'show' | 'hide';
 
 export const useBga = create<BgaState>(() => ({ kind: 'bmp', no: null, layer: 0x04, movieCh: 0x54, column: 'auto', wide: false }));
 
-/** PC の譜面の幅で、BGA の列を原曲の列（打点・波形）に重ねずに入れられるか。ChartCanvas が幅を測るたびに入れる（測る前は入るとする） */
+/**
+ * PC の譜面の幅で、BGA の列を原曲の列（打点・波形）に重ねずに入れられるか。ChartCanvas が幅を測るたびに入れる（測る前は入るとする）。
+ * タブレットは、縦で BGA の列を出すとレーンが細くなりすぎるときだけ false（畳んでレーンに回す。ChartCanvas の applyGeo）
+ */
 export const useBgaRoom = create<{ fits: boolean }>(() => ({ fits: true }));
 export function setBgaFits(fits: boolean) {
   if (useBgaRoom.getState().fits !== fits) useBgaRoom.setState({ fits });
@@ -63,7 +66,8 @@ export function hasBga(doc: DtxDoc): boolean {
 }
 
 /**
- * BGA の列を出すか。決めていなければ（auto）、BGA のある曲で、PC では原曲の列に重ならずに入るときだけ。
+ * BGA の列を出すか。決めていなければ（auto）、BGA のある曲で、PC では原曲の列に重ならずに入るときだけ
+ * （タブレットはレーンを狭めて入れ、縦でレーンが細くなりすぎるときだけ畳む）。
  * スマホは譜面の幅が足りないので、表示メニューで出したときだけ
  */
 export function bgaVisible(): boolean {
@@ -71,17 +75,16 @@ export function bgaVisible(): boolean {
   if (c !== 'auto') return c === 'show';
   const dev = useDevice.getState();
   if (dev.phone) return false;
-  // タブレットはレーンを狭めて BGA の列を入れる
-  return hasBga(useEditor.getState().doc) && (dev.tablet || useBgaRoom.getState().fits);
+  return hasBga(useEditor.getState().doc) && useBgaRoom.getState().fits;
 }
 
-/** BGA のある曲なのに、PC の譜面の幅が足りなくて列を隠しているか（auto のとき。画面で使う） */
+/** BGA のある曲なのに、譜面の幅が足りなくて列を隠しているか（auto のとき。PC と、タブレットの縦。画面で使う） */
 export function useBgaFolded(): boolean {
   const fits = useBgaRoom((s) => s.fits);
   const column = useBga((s) => s.column);
-  const desk = useDevice((s) => !s.phone && !s.tablet);
+  const notPhone = useDevice((s) => !s.phone);
   const has = useEditor((s) => hasBga(s.doc));
-  return column === 'auto' && desk && has && !fits;
+  return column === 'auto' && notPhone && has && !fits;
 }
 
 const matCache = new WeakMap<DtxDoc, Material[]>();

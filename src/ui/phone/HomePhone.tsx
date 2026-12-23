@@ -5,31 +5,33 @@ import { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n';
 import { listRecentSongs, newEmptySong, openPickedFiles, openRecent, removeRecentSong } from '../../app/fileActions';
 import type { RecentSong } from '../../fs/recent';
-import { iosName, IS_IOS } from '../../store/device';
+import { iosName, IS_IOS, useDevice } from '../../store/device';
 import { useEditor } from '../../store/editor';
 import { localBadge, localPlace, useLocalSongs } from '../../store/localSongs';
 import { usePwa } from '../../store/pwa';
 import { DriveHomeCard, PrivacyLine } from '../DriveUi';
 import { AiHomeCard } from '../aiGuide/AiHomeCard';
-import { formatLevel } from '../format';
+import { formatLevel, recentDiffName } from '../format';
 import { Icon } from '../icons';
 import { LangSwitch } from '../LangSwitch';
 import { LocalStorageCard } from '../LocalStorage';
 import { InstallCard } from '../pwa/InstallCard';
 import { MovedNotice } from '../MovedNotice';
-import { ago, artColor } from '../tablet/HomeTablet';
+import { ago, RecentArt } from '../tablet/HomeTablet';
 import { openFilesPicker } from '../tablet/shared';
 import { LogoMark } from '../LogoMark';
 import { HomeLinks } from '../HomeLinks';
 import { GamePromoCard } from '../GamePromo';
 
 const TIPS_KEY = 'dtxe.phoneTips.closed';
+/** タブレットの窓が狭くてスマホの画面にしているときの案内を閉じた */
+const NARROW_KEY = 'dtxe.narrowNote.closed';
 /** 最近の曲を、すべてを開くまでに出す数 */
 const RECENT_FIRST = 3;
 
-function tipsClosed(): boolean {
+function tipsClosed(key = TIPS_KEY): boolean {
   try {
-    return localStorage.getItem(TIPS_KEY) === '1';
+    return localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -56,6 +58,9 @@ export function HomePhone() {
   const [recent, setRecent] = useState<RecentSong[]>([]);
   const [all, setAll] = useState(false);
   const [tips, setTips] = useState(() => !tipsClosed());
+  // タブレットの窓が狭い（iPad の Split View など）ので、スマホの画面にしている
+  const narrow = useDevice((s) => s.narrow);
+  const [narrowNote, setNarrowNote] = useState(() => !tipsClosed(NARROW_KEY));
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
   const openTitle = useEditor((s) => s.doc.fields['TITLE'] ?? '');
   const standalone = usePwa((s) => s.standalone);
@@ -104,9 +109,7 @@ export function HomePhone() {
             return (
               <div key={song.key} className="ph-recent">
                 <button className="ph-recent-open" onClick={() => void openRecent(r)}>
-                  <span className="th-recent-art ph-art" style={{ background: artColor(r.title || r.fileName) }}>
-                    {Icon.drum(14)}
-                  </span>
+                  <RecentArt song={song} phone />
                   <span className="ph-recent-text">
                     <span className="ph-recent-row">
                       <b className="ellipsis">{r.title || tr('無題', 'Untitled')}</b>
@@ -114,7 +117,7 @@ export function HomePhone() {
                     </span>
                     <span className="ph-pills">
                       <span className="pill mono">
-                        {r.fileName.replace(/\.dtx$/i, '').toUpperCase()} {formatLevel(r.level)}
+                        {recentDiffName(r)} {formatLevel(r.level)}
                       </span>
                       {r.local && <span className="pill local">{localBadge()}</span>}
                       {r.drive && <span className="pill drive">Drive</span>}
@@ -188,7 +191,49 @@ export function HomePhone() {
     </section>
   );
 
-  const tipsCard = tips && (
+  const closeNarrowNote = () => {
+    setNarrowNote(false);
+    try {
+      localStorage.setItem(NARROW_KEY, '1');
+    } catch {
+      // 覚えられなくても閉じる
+    }
+  };
+
+  // タブレットの狭い窓：スマホ向けの案内（横にする・ステムの分解は PC か iPad で）は当てはまらないので、広げると戻ることを言う
+  const narrowCard = narrow && narrowNote && (
+    <section className="ph-tips">
+      <div className="ph-tips-head">
+        <b>{tr('窓が狭いので、スマホ用の画面にしています', 'The window is narrow, so the phone layout is shown')}</b>
+        <button className="t-ib" onClick={closeNarrowNote} aria-label={tr('閉じる', 'Close')}>
+          {Icon.close(18)}
+        </button>
+      </div>
+      <div className="ph-tip">
+        <span className="ph-tip-i">{Icon.enlarge(18)}</span>
+        <span>
+          <b>{tr('広げると、いつもの画面に戻ります', 'Widen it to get the usual layout back')}</b>
+          <span className="lbl">
+            {tr(
+              'Split View をやめるか窓を広げると、タブレットの画面に戻ります（開いている曲はそのまま）。ステムの分解・テンポ合わせ・難易度ガイドラインは、広い画面で使います。',
+              'Leave Split View or widen the window and the tablet layout comes back (the open song stays as it is). Splitting stems, tempo matching and the difficulty guidelines use the wide layout.',
+            )}
+          </span>
+        </span>
+      </div>
+      <div className="ph-tip">
+        <span className="ph-tip-i">{Icon.grid(18)}</span>
+        <span>
+          <b>{tr('入れるのはパッド、直すのは譜面', 'Enter with pads, fix on the chart')}</b>
+          <span className="lbl">
+            {tr('下の「パッド」でステップ入力。譜面は触れている間に吹き出しで位置を見て、離して置きます。', 'Step-enter with Pads. On the chart, a bubble shows where the chip goes; it is placed when you lift.')}
+          </span>
+        </span>
+      </div>
+    </section>
+  );
+
+  const tipsCard = narrow ? narrowCard : tips && (
     <section className="ph-tips">
       <div className="ph-tips-head">
         <b>{IS_IOS ? iosName(tr('iPad で使うとき', 'Using it on iPad')) : tr('スマホで使うとき', 'Using it on a phone')}</b>

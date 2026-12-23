@@ -4,6 +4,8 @@
 // - 高さは visualViewport で測り直す（Safari のバー・ホーム画面に追加したときの全画面）
 // - スマホ：指で使う端末で、画面の短い辺が 600 より狭い（html.phone）。タブレット版の決まり（tablet）の上に、スマホの画面を出す。
 //   縦はタブで下のシート（低い 270・高い 520）、横は右から重ねるパネル。どちらも同じタブを開いたまま回せる
+// - タブレットの窓が狭いとき（iPad の Split View・Slide Over で幅 600 未満。narrow）も、スマホの画面を出す（広げるとタブレットの画面に戻る）
+// - タブレットも、向きを変えたら開いていたパネル・シートのタブを新しい向きで開き直す（carryOpen）
 import { create } from 'zustand';
 import { IS_IOS } from '../platform';
 import { setView, useEditor } from './editor';
@@ -69,6 +71,8 @@ export interface TouchPrefs {
   sheetSizes: Partial<Record<SheetTab, OpenSheetSize>>;
   /** スマホ：レーンを触ったら吹き出しを出し、離して置く（instant ならタブレットと同じくすぐ置く） */
   placeMode: PlaceMode;
+  /** タブレットの縦で譜面が狭いとき、右の列（BGA・波形・打点）を畳んでレーンを広げる（ChartCanvas の applyGeo） */
+  foldCols: boolean;
 }
 
 /** キットの並びの初め：上段シンバル、中段は手、下段は足とフロアタム */
@@ -90,6 +94,8 @@ export interface DeviceState extends TouchPrefs {
   phone: boolean;
   /** スマホの大きさの画面か（指で使う端末で、短い辺が 600 未満） */
   phoneScreen: boolean;
+  /** タブレットの窓が狭い（スマホの大きさの画面ではないが、窓の幅が 600 未満。iPad の Split View・Slide Over）。自動ならスマホの画面を出す */
+  narrow: boolean;
   /** 縦（タブレットは幅 1024 未満、スマホは縦長）：パネルは下のシート */
   portrait: boolean;
   vw: number;
@@ -137,6 +143,16 @@ function isPhoneScreen(touch: boolean): boolean {
   return w > 0 && h > 0 && Math.min(w, h) < PHONE_SHORT_SIDE;
 }
 
+/**
+ * タブレットの窓が狭いか：画面はスマホより大きいのに、窓の幅が 600 未満（iPad の Split View の半分 586・3 分の 1 375・Slide Over）。
+ * 幅は、拡大しても変わらないページの幅（documentElement.clientWidth）で見る
+ */
+function isNarrowWindow(touch: boolean, phoneScreen: boolean): boolean {
+  if (!touch || phoneScreen || typeof document === 'undefined') return false;
+  const w = document.documentElement?.clientWidth || window.innerWidth;
+  return w > 0 && w < PHONE_SHORT_SIDE;
+}
+
 const PREF_DEFAULT: TouchPrefs = {
   uiMode: 'auto',
   uiScale: 'normal',
@@ -157,6 +173,7 @@ const PREF_DEFAULT: TouchPrefs = {
   tracksH: 274,
   sheetSizes: {},
   placeMode: 'bubble',
+  foldCols: true,
 };
 
 const SHEET_TABS: readonly SheetTab[] = ['pad', 'trk', 'snd', 'src', 'asst', 'chk', 'prev'];
@@ -199,6 +216,7 @@ function loadPrefs(): TouchPrefs {
     tracksH: Math.max(80, Math.min(600, Number(p.tracksH) || PREF_DEFAULT.tracksH)),
     sheetSizes: validSheetSizes(p.sheetSizes),
     placeMode: p.placeMode === 'instant' ? 'instant' : 'bubble',
+    foldCols: p.foldCols !== false,
   };
 }
 
@@ -212,8 +230,9 @@ function effective(mode: UiMode, touch: boolean): boolean {
   return mode === 'tablet' || mode === 'phone' || (mode === 'auto' && touch);
 }
 
-function effectivePhone(mode: UiMode, phoneScreen: boolean): boolean {
-  return mode === 'phone' || (mode === 'auto' && phoneScreen);
+/** スマホの画面を出すか：スマホに決めた、または自動で、スマホの大きさの画面かタブレットの狭い窓 */
+function effectivePhone(mode: UiMode, phoneScreen: boolean, narrow = false): boolean {
+  return mode === 'phone' || (mode === 'auto' && (phoneScreen || narrow));
 }
 
 /** 縦か：スマホは縦長なら、タブレットは幅 1024 未満なら */
@@ -225,7 +244,8 @@ const prefs = loadPrefs();
 const size = viewportSize();
 const touch0 = isTouchDevice();
 const phoneScreen0 = isPhoneScreen(touch0);
-const phone0 = effectivePhone(prefs.uiMode, phoneScreen0);
+const narrow0 = isNarrowWindow(touch0, phoneScreen0);
+const phone0 = effectivePhone(prefs.uiMode, phoneScreen0, narrow0);
 
 export const useDevice = create<DeviceState>(() => ({
   ...prefs,
@@ -233,6 +253,7 @@ export const useDevice = create<DeviceState>(() => ({
   tablet: effective(prefs.uiMode, touch0),
   phone: phone0,
   phoneScreen: phoneScreen0,
+  narrow: narrow0,
   portrait: isPortrait(phone0, size.vw, size.vh),
   vw: size.vw,
   vh: size.vh,
@@ -269,6 +290,7 @@ function savePrefs() {
     tracksH: s.tracksH,
     sheetSizes: s.sheetSizes,
     placeMode: s.placeMode,
+    foldCols: s.foldCols,
   };
   try {
     localStorage.setItem(KEY, JSON.stringify(p));
@@ -281,11 +303,51 @@ export function setTouchPrefs(p: Partial<TouchPrefs>) {
   const s = useDevice.getState();
   const next = { ...p };
   if (p.uiMode !== undefined) {
-    const phone = effectivePhone(p.uiMode, s.phoneScreen);
-    Object.assign(next, { tablet: effective(p.uiMode, s.touchDevice), phone, portrait: isPortrait(phone, s.vw, s.vh) });
+    const phone = effectivePhone(p.uiMode, s.phoneScreen, s.narrow);
+    const tablet = effective(p.uiMode, s.touchDevice);
+    const portrait = isPortrait(phone, s.vw, s.vh);
+    Object.assign(next, { tablet, phone, portrait, ...carryOpen(s, { tablet, phone, portrait }) });
   }
   useDevice.setState(next);
   savePrefs();
+}
+
+// ---- 向き・画面の種類を変えても、開いていたパネルを開き直す ---------------------------------------
+
+type Layout = 'phone' | 'port' | 'land';
+type OpenState = Pick<DeviceState, 'tablet' | 'phone' | 'portrait' | 'panel' | 'tracksOpen' | 'sheetTab' | 'sheetSize' | 'sheetSizes' | 'pTab' | 'pHigh'>;
+
+/** パネルの出し方：スマホ（下のタブ）・タブレットの縦（下のシート）・タブレットの横（右のパネルと下のトラック）。タブレット版でなければ null */
+function layoutOf(s: Pick<DeviceState, 'tablet' | 'phone' | 'portrait'>): Layout | null {
+  if (!s.tablet) return null;
+  return s.phone ? 'phone' : s.portrait ? 'port' : 'land';
+}
+
+/**
+ * 向きを変えた（タブレットの縦 ⇄ 横）・窓を狭めた・広げた（タブレット ⇄ スマホの画面）とき、
+ * 開いていたパネル・シートのタブを、新しい出し方でも開いたままにする。変える所だけを返す（変わらなければ空）。
+ * - 横 → 縦：開いていたパネルを、下のシートのそのタブで開く（パネルが無く、下のトラックを開いていたらトラックのタブ）。高さはそのタブで最後に開いていた高さ
+ * - 縦 → 横：開いていたシートのタブを、右のパネルで開く（トラックのタブなら下のトラック）。シートを閉じていたらパネルも閉じる
+ * - スマホの画面 ⇄ タブレット：同じタブを開く（スマホの縦と横は、もともと同じタブのまま）
+ */
+export function carryOpen(s: OpenState, next: Pick<DeviceState, 'tablet' | 'phone' | 'portrait'>): Partial<DeviceState> {
+  const from = layoutOf(s);
+  const to = layoutOf(next);
+  if (!from || !to || from === to) return {};
+  // いま見えている物（タブ）と、閉じているときに選んであったタブ
+  const open: SheetTab | null = from === 'phone' ? s.pTab : from === 'port' ? (s.sheetSize !== 'tabs' ? s.sheetTab : null) : (s.panel ?? (s.tracksOpen ? 'trk' : null));
+  const closedTrk = from === 'port' && s.sheetSize === 'tabs' && s.sheetTab === 'trk';
+  if (to === 'phone') {
+    // スマホのプレビューは全画面だけ（下のタブに無い）
+    return { pTab: open && open !== 'prev' ? open : null, pHigh: false };
+  }
+  if (to === 'port') {
+    return open ? { sheetTab: open, sheetSize: s.sheetSizes[open] ?? 'half' } : { sheetSize: 'tabs' };
+  }
+  if (open === 'trk') return { panel: null, tracksOpen: true };
+  if (open) return { panel: open };
+  // 閉じていた：パネルを閉じる。トラックのタブを閉じていたのなら、下のトラックも閉じる
+  return closedTrk ? { panel: null, tracksOpen: false } : { panel: null };
 }
 
 export const isTablet = () => useDevice.getState().tablet;
@@ -454,6 +516,7 @@ if (typeof window !== 'undefined') {
     const s = useDevice.getState();
     const touchDevice = isTouchDevice();
     const phoneScreen = isPhoneScreen(touchDevice);
+    const narrow = isNarrowWindow(touchDevice, phoneScreen);
     if (typingVh && s.tablet) {
       // キーボードで縮んだだけ（幅は同じ）なら、高さは打ち始めのまま。打ちながら回したら、キーボードの分を含まない高さ（innerHeight）
       if (sz.vw === s.vw) sz.vh = Math.max(sz.vh, typingVh);
@@ -462,12 +525,14 @@ if (typeof window !== 'undefined') {
       // キーボードを閉じたあとにページがずれたまま残ったら戻す（この画面はページ全体をスクロールしない）
       window.scrollTo(0, 0);
     }
-    if (sz.vw === s.vw && sz.vh === s.vh && touchDevice === s.touchDevice && phoneScreen === s.phoneScreen) return;
-    const phone = effectivePhone(s.uiMode, phoneScreen);
+    if (sz.vw === s.vw && sz.vh === s.vh && touchDevice === s.touchDevice && phoneScreen === s.phoneScreen && narrow === s.narrow) return;
+    const phone = effectivePhone(s.uiMode, phoneScreen, narrow);
     let portrait = isPortrait(phone, sz.vw, sz.vh);
     // スマホ：入力欄のキーボードで見える高さが縮んでも、横向きにはしない（画面の向きで決める）
     if (phone && s.phone && s.portrait && !portrait && sz.vw === s.vw && window.screen && window.screen.height >= window.screen.width) portrait = true;
-    useDevice.setState({ ...sz, portrait, touchDevice, phoneScreen, phone, tablet: effective(s.uiMode, touchDevice) });
+    const tablet = effective(s.uiMode, touchDevice);
+    // 向きを変えた・窓を狭めた・広げた：開いていたパネル・シートのタブを、新しい出し方でも開いたままにする
+    useDevice.setState({ ...sz, portrait, touchDevice, phoneScreen, narrow, phone, tablet, ...carryOpen(s, { tablet, phone, portrait }) });
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);

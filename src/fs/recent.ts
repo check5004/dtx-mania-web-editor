@@ -11,6 +11,8 @@ export interface RecentEntry {
   bpm: string;
   level: string;
   fileName: string;
+  /** 難易度の名前（set.def の名前。無い曲はファイル名の拡張子なし）。無い控え（前の版）は、一覧でファイル名から決める（ui/format の recentDiffName） */
+  label?: string;
   folderName: string;
   /** PC で選んだ曲フォルダ（File System Access） */
   dir?: FileSystemDirectoryHandle;

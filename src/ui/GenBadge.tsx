@@ -6,6 +6,7 @@ import { toMeasure } from '../dtx/base36';
 import { DRUM_LANES } from '../dtx/model';
 import { taskCostEstimate, useAi, useHasAiKey } from '../store/ai';
 import { useAssist } from '../store/assist';
+import { useDevice } from '../store/device';
 import { drumsAudible, useDrums } from '../store/drums';
 import { useEditor } from '../store/editor';
 import {
@@ -86,6 +87,8 @@ export function GenBadge({ anchor, sized }: { anchor: (from: number, len: number
   useDrums((d) => d.status);
   const drumless = drumsAudible() === false;
   const inputMode = useAssist((s) => s.inputMode);
+  // 指で使う画面（iPad など）は、キーの名前（Enter・Tab）とクリックの言い方を出さない
+  const touchUi = useDevice((d) => d.tablet);
   const hasKey = useHasAiKey();
   const model = useAi((s) => modelLabel(s.tasks.measure.model, s.models));
   const cost = useAi(() => taskCostEstimate('measure'));
@@ -290,7 +293,7 @@ export function GenBadge({ anchor, sized }: { anchor: (from: number, len: number
             disabled={add + remove === 0}
             title={tr('この案を入れます（Enter）。Ctrl+Z で戻せます', 'Insert this idea (Enter). Undo with Ctrl+Z')}
           >
-            <kbd>Enter</kbd> {tr('入れる', 'Insert')}
+            {touchUi ? Icon.check(13) : <kbd>Enter</kbd>} {tr('入れる', 'Insert')}
             <span className="gen-count mono">
               <span className="plus">+{add}</span>
               {remove > 0 && <span className="minus"> −{remove}</span>}
@@ -340,8 +343,8 @@ export function GenBadge({ anchor, sized }: { anchor: (from: number, len: number
       )}
       {cand && v && (
         <div className="tg-info gen-hint">
-          {tr('点線をクリックで外す', 'Click a dashed chip to drop it')}
-          {remove > 0 || v.kept.size > 0 ? tr('・赤い × をクリックで残す', ', click a red × to keep it') : ''}
+          {touchUi ? tr('点線をタップで外す', 'Tap a dashed chip to drop it') : tr('点線をクリックで外す', 'Click a dashed chip to drop it')}
+          {remove > 0 || v.kept.size > 0 ? (touchUi ? tr('・赤い × をタップで残す', ', tap a red × to keep it') : tr('・赤い × をクリックで残す', ', click a red × to keep it')) : ''}
           {rejected + v.kept.size > 0 && (
             <>
               {' · '}
@@ -363,8 +366,12 @@ export function GenBadge({ anchor, sized }: { anchor: (from: number, len: number
               {tr('再生すると案の音で鳴ります', 'Playback uses the idea')}
             </span>
           )}
-          {' · '}
-          <kbd>Tab</kbd> {tr('次の案', 'next idea')} <kbd>Shift</kbd>+<kbd>Enter</kbd> {tr('入れて次へ', 'insert & next')}
+          {!touchUi && (
+            <>
+              {' · '}
+              <kbd>Tab</kbd> {tr('次の案', 'next idea')} <kbd>Shift</kbd>+<kbd>Enter</kbd> {tr('入れて次へ', 'insert & next')}
+            </>
+          )}
         </div>
       )}
     </div>

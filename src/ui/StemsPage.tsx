@@ -78,6 +78,8 @@ function StemsWide() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [zoom, setZoom] = useState<Zoom>('all');
+  // 指で使う画面（iPad など）：ファイルは落とさず、押して選ぶ
+  const touchUi = useDevice((s) => s.tablet);
   const sepOpen = useSeparate((s) => s.panelOpen);
   const sepPhase = useSeparate((s) => s.phase);
   // ステムが無いときは、分解がいちばんの入り口なので出しておく
@@ -180,7 +182,7 @@ function StemsWide() {
           >
             <span className="ic">{Icon.wave(22)}</span>
             <span>
-              <b>{tr('ここにファイルをまとめてドロップしてステムを追加', 'Drop files here to add stems')}</b>
+              <b>{touchUi ? tr('ここを押して、ファイルをまとめて選んでステムを追加', 'Tap here and choose the files together to add stems') : tr('ここにファイルをまとめてドロップしてステムを追加', 'Drop files here to add stems')}</b>
               <span className="lbl" style={{ display: 'block', marginTop: 4 }}>
                 {tr(
                   'ステム分離ソフトで作ったファイルを読み込みます（上の「原曲から分解」ならブラウザの中で作れます）。ファイル名の drums・ドラム・Dr・(No Drums)・bass・vocals・弦楽器 などから種類と名前を自動で決め（名前と種類はトラックの ✎ で変えられます）、長さとサンプリングレートの違いを確かめます。ファイルは曲フォルダの stems/ にコピーし、作業ファイル（.dtxe.json）に記録します。DTXMania はこのフォルダを読まないので、遊ぶときの邪魔になりません。分ける前の原曲は、譜面画面の右のパネルの「原曲」から読み込みます（ステムだけでも、ドラムか最初のトラックから波形を作ります）。',
@@ -263,7 +265,8 @@ function StemsTransport({ zoom, setZoom }: { zoom: Zoom; setZoom: (z: Zoom) => v
       >
         {Icon.loop(14)} {tr('ループ', 'Loop')} {loopLabel && <span className="mono">{loopLabel}</span>}
       </button>
-      <div className="vsep" />
+      {/* iPad の縦は、ここで 2 段に折り返す（tablet.css の .bar-break） */}
+      <div className="vsep bar-break" />
       <span className="lbl">{tr('聞こえ方', 'Listen')}</span>
       <div className="seg">
         {LISTEN_PRESETS.map((p) => (
@@ -747,6 +750,8 @@ function PhoneStems() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [pop, setPop] = useState<{ file: string; rect: DOMRect } | null>(null);
   const hasDrums = stems.some((t) => t.kind === 'drums');
+  // タブレットの窓が狭くてスマホの画面にしている（iPad の Split View）
+  const narrow = useDevice((s) => s.narrow);
   return (
     <div className="tempo-page ps-page pst-page">
       <header className="ps-head">
@@ -828,7 +833,12 @@ function PhoneStems() {
             <b>{tr('ステムを足す', 'Add stems')}</b>
           </div>
           <span className="lbl">
-            {IS_IPHONE
+            {narrow
+              ? tr(
+                  '窓が狭い間（スマホ用の画面）は、ステムの分解は出していません。窓を広げる（Split View をやめる）と、原曲から分解できます。分けたファイルは、ここでも足せます。名前の drums・no drums などから種類を決めます。',
+                  'While the window is narrow (the phone layout), splitting stems is not offered. Widen the window (leave Split View) to split the original. Files that are already split can be added here too. The type is guessed from names like drums or no drums.',
+                )
+              : IS_IPHONE
               ? tr(
                   'iPhone ではステムの分解はできません（メモリが足りません）。PC か iPad で分けたファイルを、曲の ZIP ごと持ってくるか、ここで足してください。名前の drums・no drums などから種類を決めます。',
                   'Separating stems is not available on iPhone (not enough memory). Bring files separated on a PC or iPad inside the song ZIP, or add them here. The type is guessed from names like drums or no drums.',

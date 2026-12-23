@@ -2460,6 +2460,15 @@ html.phone .p-chart .rec-badge {
   animation: p-turn 2.4s ease-in-out infinite;
 }
 
+/* タブレットの窓が狭いとき：回す絵の代わりに、広げる印 */
+.p-rotate-wide {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  color: #8ad8ff;
+}
+
 @keyframes p-turn {
   0%,
   25% {

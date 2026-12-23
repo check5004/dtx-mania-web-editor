@@ -655,7 +655,8 @@ async function separateStep(id: number) {
 async function drumsStep(id: number) {
   begin('drums', tr('ドラムの打点を拾っています…', 'Picking up the drum hits…'));
   if (!useDrums.getState().enabled) setDrumsEnabled(true);
-  holdDrums(false);
+  // 頼まれた処理なので、自動で始めない端末（iPad）でもここで始める
+  holdDrums(false, true);
   const ok = await until(
     id,
     () => {
