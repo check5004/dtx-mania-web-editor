@@ -8,7 +8,7 @@ import { keyLabel, useInputSettings } from '../../input/settings';
 import { browserLabel, IS_IOS, IS_IPHONE, PC_OS } from '../../platform';
 import { useDevice } from '../../store/device';
 import { openSettings, toast, useEditor } from '../../store/editor';
-import { closeHelp, closeNewsCard, openHelp, restartSteps, unseenNews, useHelp } from '../../store/help';
+import { closeHelp, closeNewsCard, markNewsSeen, openHelp, restartSteps, unseenNews, useHelp } from '../../store/help';
 import { APP_VERSION } from '../../store/pwa';
 import { openDemoSong } from '../../app/demoSong';
 import { manualUrl, REPO_URL } from '../HomeLinks';
@@ -300,10 +300,19 @@ function NewsWindow() {
 
 /** 更新のあとに一度だけ出す。PC は知らせの並びの上、iPad・iPhone はホームのいちばん上（始めるボタンや譜面に重ねない） */
 export function NewsCard({ home = false }: { home?: boolean }) {
-  const on = useHelp((s) => s.newsCard);
+  const card = useHelp((s) => s.newsCard);
   const tablet = useDevice((s) => s.tablet);
-  if (!on || home !== tablet) return null;
-  const list = unseenNews();
+  // エディタの上には出さない（更新のあとエディタに戻ったら、次にホームに来たとき）
+  const on = useEditor((s) => s.screen === 'home') && card && home === tablet;
+  useEffect(() => {
+    if (!on) return;
+    markNewsSeen();
+    // ホームを離れたら、もう出さない（曲を閉じて戻るたびには出さない）
+    return useEditor.subscribe((s) => {
+      if (s.screen !== 'home') closeNewsCard();
+    });
+  }, [on]);
+  const list = on ? unseenNews() : [];
   if (!list.length) return null;
   const top = list[0];
   const rest = list.length - 1;

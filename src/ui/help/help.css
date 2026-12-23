@@ -420,7 +420,9 @@
 }
 
 /* 更新のあとの知らせ（知らせの並びの中に、縦長のカードで） */
+/* PC：知らせの並び（.toasts）は、下の画面を押せるように素通しなので、押せるように戻す */
 .toast.hp-news-card {
+  pointer-events: auto;
   display: block;
   width: 360px;
   max-width: 100%;

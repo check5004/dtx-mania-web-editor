@@ -46,20 +46,31 @@ const USED_BEFORE = (() => {
 export const useHelp = create<HelpState>(() => ({ open: null, newsCard: false, seen: null }));
 
 export function openHelp(w: HelpWindow) {
+  if (w === 'news') markNewsSeen();
   useHelp.setState({ open: w, ...(w === 'news' ? { newsCard: false } : {}) });
 }
 export function closeHelp() {
   useHelp.setState({ open: null });
 }
 
-/** 起動したときに一度：前に見た版より新しい「増えたこと」があれば知らせを出す。はじめて使う人には出さない */
+/** 起動したときに一度：はじめの案内を出しているかを覚える（次に開いたとき、前から使っている人にならないように） */
 export function initHelp() {
   saveSteps(useSteps.getState());
+}
+
+/**
+ * 前に見た版より新しい「増えたこと」があれば知らせを出す。はじめて使う人には出さない。起動して、更新の前に開いていた曲に戻るか
+ * （src/app/resume.ts）が決まってから呼ぶ。知らせはホームに出し、エディタに戻ったときは次にホームに来てから。見るまでは「見た」にしない
+ */
+export function initNews() {
   const seen = read(SEEN_KEY);
-  write(SEEN_KEY, APP_VERSION);
-  if (!seen && !USED_BEFORE) return;
-  const news = whatsNew().filter((n) => n.items.length > 0 && cmpVer(n.v, APP_VERSION) <= 0 && (!seen || cmpVer(n.v, seen) > 0));
+  const news = !seen && !USED_BEFORE ? [] : whatsNew().filter((n) => n.items.length > 0 && cmpVer(n.v, APP_VERSION) <= 0 && (!seen || cmpVer(n.v, seen) > 0));
   if (news.length) useHelp.setState({ newsCard: true, seen });
+  else markNewsSeen();
+}
+/** この版の「増えたこと」を見た（知らせを出した・窓を開いた）。次の版まで出さない */
+export function markNewsSeen() {
+  write(SEEN_KEY, APP_VERSION);
 }
 export function closeNewsCard() {
   useHelp.setState({ newsCard: false });

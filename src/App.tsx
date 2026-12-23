@@ -29,7 +29,7 @@ import { VideoExtractHost } from './ui/VideoExtract';
 import { AiGuideHost } from './ui/aiGuide/AiGuide';
 import { KeyGateHost } from './ui/aiGuide/KeyGate';
 import { HelpHost, NewsCard } from './ui/help/HelpHost';
-import { initHelp } from './store/help';
+import { initHelp, initNews } from './store/help';
 import { initAppHistory } from './app/appHistory';
 import { hasFiles } from './fs/dropped';
 
@@ -85,6 +85,15 @@ function Toasts() {
   );
 }
 
+let resuming: Promise<void> | null = null;
+
+/** 新しい版に読み込み直したあと：開いていた曲・難易度・位置に戻る。「増えたこと」の知らせは、戻るかどうかが決まってから（起動ごとに 1 回） */
+function afterReload() {
+  resuming ??= resumeAfterReload(APP_VERSION)
+    .catch(() => {})
+    .then(initNews);
+}
+
 export function App() {
   const screen = useEditor((s) => s.screen);
   const phone = useDevice((s) => s.phone);
@@ -103,8 +112,7 @@ export function App() {
   useEffect(() => initAppHistory(), []);
   // 開いている曲の印を持つ（同じ曲をほかの窓・タブで開いたら知らせるため）
   useEffect(() => initOtherWindows(), []);
-  // 新しい版に読み込み直したあと：開いていた曲・難易度・位置に戻る
-  useEffect(() => void resumeAfterReload(APP_VERSION), []);
+  useEffect(() => afterReload(), []);
   // ファイルを受け取らない所（一覧・窓の外など）に落としても、ブラウザがそのファイルを開いてアプリから離れないようにする
   // （受け取る所は自分で preventDefault している。ここは最後に見る）
   useEffect(() => {
