@@ -6,6 +6,7 @@ import { engine } from '../audio/engine';
 import { STEM_KINDS, stemKindInfo } from '../audio/stems';
 import { toBase36x2, toMeasure } from '../dtx/base36';
 import { drumChannel } from '../dtx/model';
+import { droppedFilesFlat, hasDroppedDir, readDrop } from '../fs/dropped';
 import { toggleLoop, useAssist } from '../store/assist';
 import { bgmSource, tempoOf } from '../store/derived';
 import { backToChart, goToStart, playFrom, setCursorBeat, setMix, toast, togglePause, togglePlay, useEditor } from '../store/editor';
@@ -98,7 +99,9 @@ function StemsWide() {
     e.preventDefault();
     e.stopPropagation();
     setDrag(false);
-    void importStems([...e.dataTransfer.files]);
+    // フォルダごと落としても、中の音を読み込む（ステム分離ソフトが作ったフォルダなど）
+    if (hasDroppedDir(e.dataTransfer)) void readDrop(e.dataTransfer).then(droppedFilesFlat).then((files) => importStems(files));
+    else void importStems([...e.dataTransfer.files]);
   };
 
   return (

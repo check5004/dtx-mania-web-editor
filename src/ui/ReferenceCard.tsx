@@ -13,64 +13,87 @@ import { useYtSpot, YtElsewhere } from './YtView';
 import { alignBlocker, cancelAutoAlign, keepStartOffset, setAutoOnLoad, startAutoAlign, undoAutoAlign, useYtAlign } from './ytAlign';
 import { canCaptureTab } from '../audio/tabCapture';
 
+/**
+ * 参照映像が無いとき：1 行（URL の欄と「読み込む」）だけ。YouTube を使わない曲で、右のパネルの場所を取らない。
+ * URL の欄を触ったら、説明と「自動で合わせる」を下に出す（出したら、読み込むかパネルを替えるまで出したまま）
+ */
+function EmptyReference() {
+  const [url, setUrl] = useState('');
+  const [open, setOpen] = useState(false);
+  const autoOnLoad = useYtAlign((a) => a.autoOnLoad);
+  const phone = useDevice((s) => s.phone);
+  const tablet = useDevice((s) => s.tablet);
+  // 欄の中の文が見出しの代わり。iPad の横のパネルは狭く字が大きいので、短い言い方にする（パネルの見出しが「原曲と参照映像」。
+  // 入りきらなければ … で切る）
+  const label = tr('参照映像（YouTube）のURL', 'Reference video (YouTube) URL');
+  const hint = tablet ? tr('YouTube の URL', 'YouTube URL') : label;
+  const about = tr(
+    '演奏動画などを譜面の再生に合わせて動かします。音は原曲ファイルを鳴らし、YouTubeは消音します（切り替えもできます）。',
+    'Plays a video (a drum cover, for example) in sync with the chart. You hear the original audio file and YouTube is muted (you can switch).',
+  );
+  return (
+    <div className="card yt-empty">
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!youtubeId(url)) return;
+          setYoutube({ url: url.trim(), offset: 0 });
+          // 原曲があれば、そのまま自動で合わせる（共有の確認は、押した直後でないと出せない）
+          if (autoOnLoad && !phone && !alignBlocker()) void startAutoAlign();
+        }}
+      >
+        <input
+          className="field"
+          style={{ height: 28 }}
+          placeholder={hint}
+          aria-label={label}
+          title={open ? undefined : about}
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onFocus={() => setOpen(true)}
+        />
+        <button className="btn small" type="submit" disabled={!youtubeId(url)}>
+          {tr('読み込む', 'Load')}
+        </button>
+      </form>
+      {open && (
+        <>
+          <p className="lbl" style={{ margin: '8px 0 0', lineHeight: 1.6 }}>
+            {about}
+          </p>
+          {canCaptureTab() && !phone && (
+            <>
+              <label className="row lbl" style={{ marginTop: 8, gap: 6, cursor: 'pointer' }}>
+                <input type="checkbox" checked={autoOnLoad} onChange={(e) => setAutoOnLoad(e.target.checked)} />
+                {tr('読み込んだら原曲とのずれを自動で合わせる', 'Sync with the original automatically after loading')}
+              </label>
+              {autoOnLoad && (
+                <p className="lbl" style={{ margin: '4px 0 0 20px', lineHeight: 1.6, color: 'var(--dim)' }}>
+                  {tr(
+                    'YouTubeの音を何か所か聞いて、MVの前置きや効果音を避けて曲の所どうしを比べます。ブラウザが「このタブを共有」の確認を出すので「共有」を押してください。',
+                    'Listens to the YouTube audio in a few places and compares them with the song, skipping MV intros and sound effects. Your browser will ask to "Share this tab"; click "Share".',
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ReferenceCard() {
   const yt = useSidecar((s) => s.youtube);
   const st = useYt();
   const srcName = useAssist((s) => s.src?.name);
-  const [url, setUrl] = useState('');
-  const autoOnLoad = useYtAlign((a) => a.autoOnLoad);
   const tablet = useDevice((s) => s.tablet);
-  const phone = useDevice((s) => s.phone);
   // 動画はこのカードの外（パネルのいちばん上・譜面の横・譜面の上・別の窓）に出す（YtView）
   const spot = useYtSpot();
   const id = yt ? youtubeId(yt.url) : null;
 
-  if (!yt) {
-    return (
-      <div className="card">
-        <div className="section-title" style={{ marginBottom: 8 }}>
-          {tr('参照映像（YouTube）', 'Reference video (YouTube)')}
-        </div>
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!youtubeId(url)) return;
-            setYoutube({ url: url.trim(), offset: 0 });
-            // 原曲があれば、そのまま自動で合わせる（共有の確認は、押した直後でないと出せない）
-            if (autoOnLoad && !phone && !alignBlocker()) void startAutoAlign();
-          }}
-        >
-          <input className="field" style={{ height: 28 }} placeholder={tr('YouTubeのURL', 'YouTube URL')} value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button className="btn small" type="submit" disabled={!youtubeId(url)}>
-            {tr('読み込む', 'Load')}
-          </button>
-        </form>
-        <p className="lbl" style={{ margin: '8px 0 0', lineHeight: 1.6 }}>
-          {tr(
-            '演奏動画などを譜面の再生に合わせて動かします。音は原曲ファイルを鳴らし、YouTubeは消音します（切り替えもできます）。',
-            'Plays a video (a drum cover, for example) in sync with the chart. You hear the original audio file and YouTube is muted (you can switch).',
-          )}
-        </p>
-        {canCaptureTab() && !phone && (
-          <>
-            <label className="row lbl" style={{ marginTop: 8, gap: 6, cursor: 'pointer' }}>
-              <input type="checkbox" checked={autoOnLoad} onChange={(e) => setAutoOnLoad(e.target.checked)} />
-              {tr('読み込んだら原曲とのずれを自動で合わせる', 'Sync with the original automatically after loading')}
-            </label>
-            {autoOnLoad && (
-              <p className="lbl" style={{ margin: '4px 0 0 20px', lineHeight: 1.6, color: 'var(--dim)' }}>
-                {tr(
-                  'YouTubeの音を何か所か聞いて、MVの前置きや効果音を避けて曲の所どうしを比べます。ブラウザが「このタブを共有」の確認を出すので「共有」を押してください。',
-                  'Listens to the YouTube audio in a few places and compares them with the song, skipping MV intros and sound effects. Your browser will ask to "Share this tab"; click "Share".',
-                )}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    );
-  }
+  if (!yt) return <EmptyReference />;
 
   return (
     <div className="card" style={{ padding: 10 }}>

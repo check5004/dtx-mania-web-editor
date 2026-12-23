@@ -38,6 +38,9 @@ function close(v: unknown) {
   resolve?.(v);
 }
 
+/** いま窓が出ているか（出ている窓を押しのけないように確かめる） */
+export const dialogIsOpen = () => useDialog.getState().spec !== null;
+
 export const confirmDialog = (o: { title: string; body: string; ok: string; cancel?: string; danger?: boolean }) =>
   open<boolean>({ kind: 'confirm', ...o }).then((v) => v === true);
 

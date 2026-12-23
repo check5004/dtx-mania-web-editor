@@ -1794,7 +1794,8 @@ input[type='range'] {
   color: var(--text2);
 }
 
-.rm-drive {
+.rm-drive,
+.dlg-check {
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -1806,18 +1807,21 @@ input[type='range'] {
   cursor: pointer;
 }
 
-.rm-drive.on {
+.rm-drive.on,
+.dlg-check.on {
   border-color: rgba(76, 194, 255, 0.45);
   background: rgba(76, 194, 255, 0.06);
 }
 
-.rm-drive input {
+.rm-drive input,
+.dlg-check input {
   margin: 3px 0 0;
   accent-color: var(--accent);
   flex: none;
 }
 
-.rm-drive b {
+.rm-drive b,
+.dlg-check b {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -1826,7 +1830,8 @@ input[type='range'] {
   color: var(--text);
 }
 
-.rm-drive .lbl {
+.rm-drive .lbl,
+.dlg-check .lbl {
   display: block;
   margin-top: 3px;
   font-size: 11.5px;
@@ -1853,6 +1858,102 @@ input[type='range'] {
   color: var(--mute);
 }
 
+/* 初めて PC のフォルダに保存したときの「DTXMania で遊ぶには」（src/ui/PlayGuideDialog.tsx） */
+.guide-steps {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  color: var(--text2);
+  line-height: 1.65;
+}
+
+.guide-steps li + li {
+  margin-top: 7px;
+}
+
+.modal p.guide-note {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line2);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+/* PC のフォルダの曲を ZIP に書き出す前の画面（src/ui/ZipExportDialog.tsx）。入れる物を選ぶ */
+.modal.zip-export {
+  width: min(540px, 100%);
+}
+
+.zip-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.zip-rows .dlg-check {
+  margin-top: 0;
+}
+
+.zip-row.fixed {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line2);
+}
+
+.zip-row.fixed b {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.zip-row.fixed .lbl {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.zip-check {
+  flex: none;
+  width: 13px;
+  margin-top: 3px;
+  color: var(--mute);
+}
+
+.modal p.zip-hint {
+  margin: 8px 2px 0;
+  font-size: 11.5px;
+}
+
+.zip-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line2);
+  font-size: 12.5px;
+}
+
+.zip-total .mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text2);
+}
+
+.zip-total b {
+  flex: none;
+  font-weight: 600;
+}
+
+/* 空の参照映像のカード：欄の中の文（見出しの代わり）が入りきらないときは … で切る */
+.yt-empty .field {
+  text-overflow: ellipsis;
+}
 .btn.rm-go {
   background: #d63b43;
   border-color: #d63b43;
@@ -11172,6 +11273,14 @@ html body:has(.cut-back) .toasts {
   font-weight: 600;
 }
 
+/* できなかった物をやり直す所へのボタン（曲情報・ステムとミックス） */
+.setup-ready-redo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
 .setup-ready-tempo {
   display: flex;
   align-items: center;
@@ -11716,6 +11825,17 @@ html.phone-land .modal.setup-sheet.phone {
 
 .setup-ready.tablet .setup-ready-tempo .btn {
   height: 44px;
+}
+
+.setup-ready.tablet .setup-ready-redo .btn {
+  height: 40px;
+  padding: 0 14px;
+}
+
+.setup-ready.phone .setup-ready-redo .link-btn {
+  min-height: 36px;
+  padding: 2px 8px;
+  font-size: 13px;
 }
 
 .setup-ready.phone {

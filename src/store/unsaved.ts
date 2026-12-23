@@ -39,6 +39,21 @@ export function hasUnsaved(s: EditorState = useEditor.getState()): boolean {
   return isDirty(s) || useSidecar.getState().dirty;
 }
 
+let leaveOk = false;
+
+/**
+ * 読み込み直しても変更が残る（自動保存の控えに入れ、開き直したあとでその続きに戻る）とき：ブラウザの
+ * 「このページを離れますか？」を出さない（新しい版への読み込み直し。src/store/pwa.ts）。false で元に戻す
+ */
+export function allowLeave(on: boolean) {
+  leaveOk = on;
+}
+
+/** 閉じる・読み込み直す前に、ブラウザに確かめてもらうか（保存していない変更がある） */
+export function shouldWarnLeave(): boolean {
+  return !leaveOk && hasUnsaved();
+}
+
 /** 画面で使う（譜面・履歴・作業ファイルが変わると描き直す） */
 export function useUnsaved(): Unsaved | null {
   const doc = useEditor((s) => s.doc);

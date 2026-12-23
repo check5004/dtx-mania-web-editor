@@ -4,7 +4,7 @@
 import { tr } from '../i18n';
 import { isDiskFolder } from '../fs/folder';
 import { useDevice } from '../store/device';
-import { openTempo, useEditor } from '../store/editor';
+import { openPage, openTempo, useEditor } from '../store/editor';
 import { localPlace } from '../store/localSongs';
 import { dismissSetup, measureLabel, stepLabel, tempoSummary, useSetup } from '../app/setup';
 import { simpleHead } from '../app/setupTempo';
@@ -30,6 +30,10 @@ export function SetupReady() {
   const done = steps.filter((s) => s.state === 'done');
   const failed = steps.filter((s) => s.state === 'fail');
   const tempo = steps.find((s) => s.id === 'tempo');
+  // できなかった物をやり直す所：曲名・画像と試聴（サビ）は曲情報、ステムはステムとミックス（テンポは下の「テンポ合わせ」）
+  const redoInfo = failed.some((s) => s.id === 'info' || s.id === 'preview');
+  const redoStems = failed.some((s) => s.id === 'separate' || s.id === 'stems');
+  const redoBtn = phone ? 'link-btn' : 'btn small ghost';
   const head = tempoSummary();
   const from = measureLabel(tempo?.state === 'done' && head ? head.m : 1);
   return (
@@ -75,7 +79,19 @@ export function SetupReady() {
               </span>
             </div>
           ))}
-          <span className="lbl">{tr('できなかった物は、あとでエディタからやり直せます', 'You can redo these from the editor later')}</span>
+          <div className="setup-ready-redo">
+            <span className="lbl">{tr('できなかった物は、あとでエディタからやり直せます', 'You can redo these from the editor later')}</span>
+            {redoInfo && (
+              <button className={redoBtn} onClick={() => openPage('songinfo')}>
+                {tr('曲情報を開く', 'Open Song info')}
+              </button>
+            )}
+            {redoStems && (
+              <button className={redoBtn} onClick={() => openPage('stems')}>
+                {tr('ステムとミックスを開く', 'Open Stems and mix')}
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className="setup-ready-tempo">

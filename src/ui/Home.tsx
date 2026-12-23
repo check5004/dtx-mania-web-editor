@@ -1,6 +1,7 @@
 import { tr, pl, locale, isJa } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { listRecentSongs, newEmptySong, openFolderPicker, openPickedFiles, openRecent, removeRecentSong } from '../app/fileActions';
+import { listRecentSongs, newEmptySong, openDropped, openFolderPicker, openPickedFiles, openRecent, removeRecentSong } from '../app/fileActions';
+import { hasFiles, readDrop } from '../fs/dropped';
 import { supportsDirectWrite } from '../fs/folder';
 import type { RecentSong } from '../fs/recent';
 import { useDevice } from '../store/device';
@@ -125,7 +126,8 @@ function HomeDesktop() {
   /** 最近の曲を読み終えたか（読むまでは「はじめての人」とみなさない） */
   const [loaded, setLoaded] = useState(false);
   const [allRecent, setAllRecent] = useState(false);
-  const [over, setOver] = useState(false);
+  // ファイル・フォルダを重ねているカード（どこに落としても開くが、落とせることを見せる）
+  const [over, setOver] = useState<'file' | 'folder' | null>(null);
   const hasDoc = useEditor((s) => s.doc.header.length > 0 || s.doc.chips.length > 0);
   const direct = supportsDirectWrite();
   const local = useLocalSongs((s) => s.ready);
@@ -166,8 +168,16 @@ function HomeDesktop() {
     </section>
   );
 
+  // ホームのどこに落としても開く：フォルダは曲フォルダとして、ファイルは原曲・DTX・ZIP として
+  const onDrop = (e: React.DragEvent) => {
+    if (!hasFiles(e.dataTransfer)) return;
+    e.preventDefault();
+    setOver(null);
+    void readDrop(e.dataTransfer).then((d) => openDropped(d, openPickedFiles));
+  };
+
   return (
-    <div className="home">
+    <div className="home" onDragOver={(e) => hasFiles(e.dataTransfer) && e.preventDefault()} onDrop={onDrop}>
       <header className="topbar">
         <span className="logo">
           <LogoMark />
@@ -218,17 +228,12 @@ function HomeDesktop() {
 
         <div className="home-cards">
           <div
-            className={`home-card drop ${over ? 'over' : ''}`}
+            className={`home-card drop ${over === 'file' ? 'over' : ''}`}
             onDragOver={(e) => {
               e.preventDefault();
-              setOver(true);
+              setOver('file');
             }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              void openPickedFiles([...e.dataTransfer.files]);
-            }}
+            onDragLeave={() => setOver(null)}
           >
             <span className="pill" style={{ alignSelf: 'flex-start', background: '#10202b', color: 'var(--accent)' }}>
               {tr('おすすめ', 'Recommended')}
@@ -257,10 +262,17 @@ function HomeDesktop() {
               }}
             />
           </div>
-          <div className="home-card">
+          <div
+            className={`home-card ${over === 'folder' ? 'drop over' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver('folder');
+            }}
+            onDragLeave={() => setOver(null)}
+          >
             <h3>{tr('曲フォルダを開く', 'Open a song folder')}</h3>
             <p>
-              {tr('既存のDTXと音をまとめて読み込みます。', 'Loads an existing DTX together with its sounds. ')}
+              {tr('既存のDTXと音をまとめて読み込みます（フォルダをここに落としても開けます）。', 'Loads an existing DTX together with its sounds (you can also drop the folder here). ')}
               {direct
                 ? tr('保存するとそのフォルダに上書きされます。', 'Saving overwrites the files in that folder. ')
                 : local

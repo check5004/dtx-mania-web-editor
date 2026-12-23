@@ -14,10 +14,12 @@ import { serializeDtx } from '../dtx/serialize';
 import {
   AUDIO_EXT,
   audioFiles,
+  downloadBlob,
   downloadBytes,
   dtxFiles,
   ensureWritable,
   findFile,
+  folderFromEntries,
   folderFromFileList,
   folderFromFiles,
   folderFromHandle,
@@ -52,7 +54,7 @@ import { songDir, writeSongFile } from '../fs/opfs';
 import { deleteRecent, draftFor, getRecent, listRecent, listRecentSongs, putRecent, recentIdFor, trimRecent, type RecentEntry, type RecentSong } from '../fs/recent';
 import { bumpLocal, localPlace, refreshLocalSongs, setCopying, useLocalSongs } from '../store/localSongs';
 import { useDevice } from '../store/device';
-import { createDoc, dismissToast, isDirty, openDocument, prepareSounds, switchDocument, toast, undoIfLast, useEditor, withSongEnd, type DocMeta, type EditorState, type NewSongInfo } from '../store/editor';
+import { createDoc, dismissToast, isDirty, openDocument, prepareSounds, switchDocument, toast, undoIfLast, updateToast, useEditor, withSongEnd, type DocMeta, type EditorState, type NewSongInfo } from '../store/editor';
 import { glowReflected } from '../store/glow';
 import { prepareForNx } from '../store/nxNames';
 import { planBgmSwap, rememberFullMix } from '../store/fullMix';
@@ -72,6 +74,13 @@ import { saveAsDialog } from '../ui/AddDifficulty';
 import { listInSetDef } from './addDifficulty';
 import type { Slot } from '../gen/targets';
 import { readZip, songFoldersOf } from '../fs/zip';
+import { droppedDirCount, type Dropped } from '../fs/dropped';
+import { openElsewhere } from './otherWindows';
+import { zipToBlob, ZipTooBigError, type ZipSource } from '../fs/zipStream';
+import { planZip, zipFilesOf, zipSizeOf, type ZipChoice } from './zipPlan';
+import { askZipExport } from '../ui/ZipExportDialog';
+import { tellPlayGuide } from '../ui/PlayGuideDialog';
+import { bytesText } from '../nxlib/view';
 import { sortByDifficulty } from '../gen/diffTabs';
 import { LINK_FILE, syncedPath, writeDriveSkip } from '../drive/sync';
 import { nxSongPlace, type NxSaveSpot } from '../nxlib/save';
@@ -110,7 +119,7 @@ export async function confirmDiscard(opts: { gesture?: boolean } = {}): Promise<
   });
   if (c === 'alt') return true;
   if (c !== 'ok') return false;
-  await save();
+  await save({ chained: true });
   if (get().screen === 'editor' && hasUnsaved(get())) return false;
   if (!opts.gesture || inGesture()) return true;
   return confirmDialog({ title: tr('保存しました', 'Saved'), body: tr('続けて開きます。', 'Now continue to open it.'), ok: tr('続ける', 'Continue') });
@@ -178,6 +187,30 @@ async function sourceSidecarFor(folder: SongFolder, doc: DtxDoc): Promise<Sideca
   return from ? (await readSidecarFor(folder, from)).data : null;
 }
 
+/** ほかの窓・タブで開いているかを、もう確かめた曲フォルダ（開く流れの中で 2 回聞かない） */
+const checkedElsewhere = new WeakSet<SongFolder>();
+
+/**
+ * 同じ曲を、このブラウザのほかの窓・タブ（ホーム画面のアプリも）で開いていたら、それでも開くかを聞く（src/app/otherWindows.ts）。
+ * 両方の窓で直すと、あとから保存した方がもう片方の変更を上書きするため。開いてよければ true
+ */
+async function confirmOpenElsewhere(folder: SongFolder): Promise<boolean> {
+  if (checkedElsewhere.has(folder) || get().folder === folder) return true;
+  if (await openElsewhere(folder)) {
+    const ok = await confirmDialog({
+      title: tr('この曲は、ほかの窓（タブ）でも開いています', 'This song is open in another window or tab too'),
+      body: tr(
+        `「${folder.name}」を、このブラウザのほかの窓・タブでも開いています。\n\nどちらの窓でも直すと、あとから保存した方が、先に保存した変更を上書きします（保存していない続きの自動保存も、あとの方で置き換わります）。ほかの窓を閉じてから開くと安全です。`,
+        `"${folder.name}" is also open in another window or tab of this browser.\n\nIf you edit it in more than one window, whichever saves later overwrites the changes saved earlier (the autosave of unsaved changes is replaced the same way). It is safer to close the other window first.`,
+      ),
+      ok: tr('それでも開く', 'Open anyway'),
+    });
+    if (!ok) return false;
+  }
+  checkedElsewhere.add(folder);
+  return true;
+}
+
 /**
  * DTX を開く。switching を渡すと同じ曲の別の難易度への切り替え：再生を止めず、▶・表示の位置・ループ・聴く設定はそのまま。
  * switching.stale() が true になったら（もっと新しい切り替えが始まった）途中でやめる
@@ -190,6 +223,8 @@ async function openDtxFile(
   recentSidecar?: string | RecentSidecar,
   switching?: { stale: () => boolean },
 ) {
+  // 同じ曲をほかの窓・タブで開いていたら、開く前に聞く（難易度の切り替えは、もう開いている曲なので聞かない）
+  if (!switching && !(await confirmOpenElsewhere(folder))) return;
   const bytes = new Uint8Array(await (await file.getFile()).arrayBuffer());
   const decoded = decodeDtx(bytes);
   let parsed = parseDtx(decoded.text);
@@ -504,6 +539,8 @@ export async function openFolder(folder: SongFolder, restore?: Map<string, { tex
     if (sub) await openFolder(sub, restore);
     return;
   }
+  // 同じ曲をほかの窓・タブで開いていたら、難易度を選ぶ・新しい譜面を作る前に聞く
+  if (!(await confirmOpenElsewhere(folder))) return;
   const labels = await readSetDefLabels(folder);
   if (list.length === 0) {
     // DTX が無い：音（原曲・動画・分けてあるステム）があれば、おまかせで準備する（src/app/setup.ts）。
@@ -678,6 +715,61 @@ export async function openFolderFromInput(list: FileList | null) {
   if (!folder) return;
   if ((await checkLocalDuplicate(folder)) !== 'go') return;
   await openFolder(folder);
+}
+
+/**
+ * 落とした物を開く（ホーム・エディタ）。フォルダなら曲フォルダとして開く：Chrome と Edge では落としたフォルダそのものを
+ * 開くので、保存はそのフォルダに上書きする（書く許可は、初めて保存するときにブラウザが聞く）。ほかのブラウザでは中身を読み、
+ * 「フォルダを選ぶ」と同じに扱う（曲フォルダごと本体に入れる）。ファイルだけなら filesOnly に渡す
+ */
+export async function openDropped(d: Dropped, filesOnly: (files: File[]) => void | Promise<void>) {
+  const n = droppedDirCount(d);
+  if (n === 0) {
+    if (d.files.length) await filesOnly(d.files);
+    return;
+  }
+  if (!(await confirmDiscard())) return;
+  // 開けたかは、開いている曲フォルダが替わったかで見る（難易度を選ぶ窓でやめた・ほかの窓で開いていてやめた ときは替わらない）
+  const before = get().folder;
+  let opened = '';
+  let partial = false;
+  try {
+    if (d.dirs.length) {
+      // 曲を集めたフォルダ（DTXFiles など）を落としたら、中を全部は読まずに、開く曲を選んでもらう（フォルダを選んだときと同じ）
+      let dir: FileSystemDirectoryHandle | null = d.dirs[0];
+      for (let depth = 0; dir && depth < 4; depth++) {
+        const look = await lookAtFolder(dir);
+        if (look.charts.length || look.setDef || !isLibraryLook(look)) break;
+        dir = await chooseSongDir(dir);
+      }
+      if (!dir) return;
+      opened = dir.name;
+      await openFolder(await folderFromHandle(dir));
+    } else {
+      const tree = d.trees[0];
+      let folder: SongFolder | null = folderFromEntries(tree.name, tree.files);
+      if (dtxFiles(folder).length === 0 && otherSongsIn(folder).length) folder = await chooseSongIn(folder);
+      if (!folder) return;
+      if ((await checkLocalDuplicate(folder)) !== 'go') return;
+      opened = folder.name;
+      partial = tree.partial;
+      await openFolder(folder);
+    }
+  } catch (e) {
+    toast(tr(`フォルダを開けませんでした: ${(e as Error).message}`, `Couldn't open the folder: ${(e as Error).message}`), 'error');
+    return;
+  }
+  if (get().folder === before) return;
+  if (partial) toast(tr('ファイルが多いので、途中までを読み込みました', 'There are many files, so only part of the folder was loaded'), 'warn', 7000);
+  if (n > 1 || d.files.length) {
+    toast(
+      n > 1
+        ? tr(`フォルダは 1 つずつ開きます。「${opened}」を開きました`, `Folders open one at a time. Opened "${opened}"`)
+        : tr(`フォルダの「${opened}」を開きました（一緒に落としたファイルは使っていません）`, `Opened the folder "${opened}" (the files dropped with it were not used)`),
+      'info',
+      6000,
+    );
+  }
 }
 
 let switchSeq = 0;
@@ -1213,8 +1305,8 @@ function warnLibraryFolder(folder: SongFolder) {
   );
 }
 
-/** 譜面が使うファイル（曲フォルダの中のパス。正規化）。直下の譜面と、開いている譜面・ステムから */
-async function songRefs(folder: SongFolder): Promise<Set<string>> {
+/** 譜面が鳴らす・映すファイル（曲フォルダの中のパス。正規化）。直下の譜面と、開いている譜面から */
+async function chartRefsIn(folder: SongFolder): Promise<Set<string>> {
   const refs = new Set<string>();
   for (const f of dtxFiles(folder)) {
     try {
@@ -1225,6 +1317,12 @@ async function songRefs(folder: SongFolder): Promise<Set<string>> {
     }
   }
   for (const r of chartRefs(serializeDtx(get().doc))) refs.add(r);
+  return refs;
+}
+
+/** 譜面が使うファイル（曲フォルダの中のパス。正規化）。直下の譜面と、開いている譜面・ステムから */
+async function songRefs(folder: SongFolder): Promise<Set<string>> {
+  const refs = await chartRefsIn(folder);
   for (const t of sidecarData().stems) refs.add(normPath(t.file));
   return refs;
 }
@@ -1472,13 +1570,32 @@ export function setBeforeSave(fn: ((opts: { toFolder?: boolean }) => void) | nul
   beforeSave = fn;
 }
 
-export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
+/**
+ * chained：ほかの流れの途中の保存（保存してからほかの曲を開く・おまかせで準備のあと）。続きの画面の邪魔をしないよう、
+ * 初めての保存の案内（DTXMania で遊ぶには）は出さない
+ */
+export async function save(opts: { as?: boolean; toFolder?: boolean; chained?: boolean } = {}) {
   if (get().screen !== 'editor') return;
   beforeSave?.(opts);
   // ほかの曲も入ったフォルダ（DTXFiles など）には直接書かない：この曲だけのフォルダを作って移してから保存する
   // （ファイル名を NX で読める名前に変えるのも、移した先で）
   const from = get().folder;
   if (isDiskFolder(from) && otherSongsIn(from).length && !(await moveToOwnSongFolder())) return;
+  // 落として開いたフォルダは、まだ読む許可だけ：書く許可は、押した操作の中で先に聞く（下の準備に時間がかかると、
+  // 操作の中でなくなってブラウザが聞いてくれない）。選んで開いたフォルダは許可済みなので、何も出ない
+  if (isDiskFolder(from) && !otherSongsIn(from).length) {
+    let ok = false;
+    try {
+      ok = await ensureWritable(from);
+    } catch {
+      ok = false;
+    }
+    if (get().folder !== from) return;
+    if (!ok) {
+      toast(tr('フォルダへの書き込みが許可されませんでした', 'Writing to the folder was not allowed'), 'error');
+      return;
+    }
+  }
   // 試聴（#PREVIEW）が空なら原曲を入れ、譜面に書くファイル名を NX で読める名前にしてから
   // （Shift_JIS で「?」になって、試聴・原曲を NX が読めなくならないように）
   await prepareForNx();
@@ -1543,6 +1660,8 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
       if (opts.as) await afterSaveAs(fileName, asSlot);
       toast(`${tr('保存しました: ', 'Saved: ')}${folder.name}/${fileName}${asSlot ? tr(`（${asSlot} として set.def に載せました）`, ` (listed in set.def as ${asSlot})`) : ''}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 4000);
       void afterSaveFx(folder, fileName, doc, fxPrev, useSidecar.getState().fx);
+      // 初めて PC のフォルダに保存したときだけ、DTXMania で遊ぶまでの手順を出す
+      if (!opts.chained) void tellPlayGuide({ folder: folder.name, inLibrary: false });
       return;
     }
     if (supportsDirectWrite()) {
@@ -1676,6 +1795,7 @@ export async function save(opts: { as?: boolean; toFolder?: boolean } = {}) {
         toast(`${tr('保存しました: ', 'Saved: ')}${place.parent ? `${place.parent}/` : ''}${folder.name}/${fileName}${made}${kitNote(kit)}${creditNote(kit)}`, 'ok', kit.some((k) => k.library) ? 9000 : 6000);
       }
       void afterSaveFx(folder, fileName, doc, fxPrev, fxNow);
+      if (!opts.chained) void tellPlayGuide({ folder: folder.name, inLibrary: 'label' in place });
       return;
     }
     // フォルダに直接書けないブラウザ（iPad・Safari・Firefox）：本体（このブラウザの保存領域）に保存する
@@ -1712,7 +1832,7 @@ export async function saveAfterSetup(): Promise<boolean> {
   const folder = s.folder;
   if (!folder || s.screen !== 'editor') return false;
   if (isDiskFolder(folder) && !folder.local) {
-    await save();
+    await save({ chained: true });
     return !isDirty(get());
   }
   if (!(await checkLocal()) || !(await promoteToLocal(folder))) return false;
@@ -1736,6 +1856,106 @@ async function saveLocalQuiet(): Promise<boolean> {
 export async function exportSongZip() {
   const r = await buildExport('folder');
   if (r) await deliverExport(r.file, 'download');
+}
+
+/** 前に ZIP に入れると選んだ物（PC のフォルダの曲の「ZIP に書き出す」） */
+const ZIP_CHOICE_KEY = 'dtxe.zipChoice.v1';
+
+function lastZipChoice(): ZipChoice {
+  try {
+    const o = JSON.parse(localStorage.getItem(ZIP_CHOICE_KEY) ?? 'null') as Partial<ZipChoice> | null;
+    return { stems: o?.stems !== false, work: o?.work !== false };
+  } catch {
+    return { stems: true, work: true };
+  }
+}
+
+/** メモリにある中身を、曲フォルダのファイルの形にする */
+function memoryFile(path: string, bytes: Uint8Array): FolderFile {
+  const name = path.split('/').pop()!;
+  return { path, name, size: bytes.length, getFile: async () => new File([bytes as Uint8Array<ArrayBuffer>], name) };
+}
+
+let zipBusy = false;
+
+/**
+ * PC のフォルダの曲を 1 つの ZIP にまとめてダウンロードする（ファイル › ZIP に書き出す…）。ステムと作業ファイルを入れるかを選べる。
+ * フォルダには何も書かない（保存の前の手入れ＝ファイル名を直す・試聴を入れる もしない）。開いている譜面と作業ファイルは、
+ * 保存していない変更があれば今の中身を入れる（保存済みにはしない）
+ */
+export async function exportFolderZip() {
+  const s = get();
+  const folder = s.folder;
+  if (!isDiskFolder(folder) || s.screen !== 'editor' || zipBusy) return;
+  zipBusy = true;
+  let note = 0;
+  try {
+    const doc = s.doc;
+    const fileName = s.meta.fileName;
+    // ZIP に入れる曲フォルダ：フォルダのファイルに、メモリにだけある物（保存していない譜面・作業ファイル・キットの音）を重ねる
+    const view: SongFolder = { name: folder.name, files: new Map(folder.files) };
+    if (isDirty(s) || !findFile(folder, fileName)) {
+      const { bytes, lost } = encodeForSave(doc);
+      if (lost.length > 0) {
+        const ok = await confirmDialog({
+          title: tr('Shift_JISで表せない文字があります', "Some characters can't be written in Shift_JIS"),
+          body: tr(
+            `${lost.join(' ')}\n\nDTXMania は譜面をShift_JISで読むため、これらの文字は「?」になります。曲情報で別の文字に置き換えるのがおすすめです。このまま書き出しますか？`,
+            `${lost.join(' ')}\n\nDTXMania reads charts as Shift_JIS, so these characters become "?". It is best to replace them in Song info. Export anyway?`,
+          ),
+          ok: tr('このまま書き出す', 'Export anyway'),
+        });
+        if (!ok) return;
+      }
+      view.files.set(normPath(fileName), memoryFile(fileName, bytes));
+    }
+    const sideName = sidecarName(fileName);
+    if (useSidecar.getState().dirty || !findFile(folder, sideName)) {
+      const side = sidecarBytes(folder, fileName);
+      if (side) view.files.set(normPath(sideName), memoryFile(sideName, side));
+    }
+    for (const k of await kitFilesNeeded(doc, folder)) view.files.set(normPath(k.path), memoryFile(k.path, k.bytes));
+    const plan = planZip(view, await chartRefsIn(folder), new Set(sidecarData().stems.map((t) => normPath(t.file))));
+    const name = `${(doc.fields['TITLE'] || folder.name || 'song').replace(/[\\/:*?"<>|]/g, '_')}.zip`;
+    const choice = await askZipExport({ name, folder: folder.name, plan, unsaved: hasUnsaved(s), last: lastZipChoice() });
+    if (!choice) return;
+    try {
+      localStorage.setItem(ZIP_CHOICE_KEY, JSON.stringify(choice));
+    } catch {
+      // 覚えられなくても書き出す
+    }
+    const files = zipFilesOf(plan, choice);
+    const size = zipSizeOf(plan, choice);
+    const making = (pct: number) => tr(`ZIP を作っています… ${pct}%（${bytesText(size.bytes)}）`, `Making the ZIP… ${pct}% (${bytesText(size.bytes)})`);
+    note = toast(making(0), 'info', 3600000);
+    let shown = 0;
+    const sources: ZipSource[] = files.map((f) => ({ path: f.path, size: f.size, data: () => f.getFile() }));
+    const blob = await zipToBlob(sources, (done, total) => {
+      const pct = total ? Math.min(99, Math.floor((done / total) * 100)) : 99;
+      if (pct !== shown) updateToast(note, { text: making((shown = pct)) });
+    });
+    downloadBlob(name, blob);
+    const left = [...(!choice.stems && plan.stems.files.length ? [tr('ステム', 'stems')] : []), ...(!choice.work && plan.work.files.length ? [tr('作業ファイル', 'work files')] : [])];
+    dismissToast(note);
+    note = 0;
+    toast(
+      tr(`${name} を書き出しました（${size.files.toLocaleString()} 個・${bytesText(blob.size)}）`, `Exported ${name} (${size.files.toLocaleString()} ${pl(size.files, 'file')}, ${bytesText(blob.size)})`) +
+        (left.length ? tr(`\n${left.join('と')}は入れていません`, `\nLeft out: ${left.join(' and ')}`) : ''),
+      'ok',
+      7000,
+    );
+  } catch (e) {
+    toast(
+      e instanceof ZipTooBigError
+        ? tr('大きすぎて 1 つの ZIP にできませんでした。パソコンの機能でフォルダを圧縮してください', "Too big for one ZIP. Compress the folder with your computer's own tools")
+        : tr(`ZIP を作れませんでした: ${(e as Error).message}`, `Couldn't make the ZIP: ${(e as Error).message}`),
+      'error',
+      8000,
+    );
+  } finally {
+    if (note) dismissToast(note);
+    zipBusy = false;
+  }
 }
 
 function downloadSong(fileName: string, bytes: Uint8Array, kit: { path: string; bytes: Uint8Array; origin: string; library: boolean }[], folder: SongFolder | null, side: Uint8Array | null = null) {
@@ -1905,6 +2125,7 @@ async function openEntryInFolder(folder: SongFolder, e: RecentEntry) {
     await openDtxFile(folder, f, undefined, e.saved ? undefined : e.text, recentSidecarOf(e));
     return;
   }
+  if (!(await confirmOpenElsewhere(folder))) return;
   const parsed = parseDtx(e.text);
   openDocument(parsed.doc, { ...newMeta(e.fileName, folder), recentId: e.id, warnings: parsed.warnings, hasRandom: parsed.hasRandom }, folder, { dirty: true });
   await loadSidecarFor(folder, e.fileName, recentSidecarOf(e));

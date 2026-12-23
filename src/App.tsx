@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { tr } from './i18n';
 import { useLang } from './i18n/useLang';
 import { startAutosave } from './app/fileActions';
+import { initOtherWindows } from './app/otherWindows';
+import { resumeAfterReload } from './app/resume';
+import { APP_VERSION } from './store/pwa';
 import { dismissToast, useEditor, type Toast } from './store/editor';
 import { useDevice } from './store/device';
 import './store/stems';
@@ -28,6 +31,7 @@ import { KeyGateHost } from './ui/aiGuide/KeyGate';
 import { HelpHost, NewsCard } from './ui/help/HelpHost';
 import { initHelp } from './store/help';
 import { initAppHistory } from './app/appHistory';
+import { hasFiles } from './fs/dropped';
 
 /**
  * 知らせ 1 つ。スマホでは譜面を隠さないように 2 行までに縮め（文を押すと全文・もう一度で縮める）、
@@ -95,8 +99,30 @@ export function App() {
   useEffect(() => initGuideline(), []);
   useEffect(() => initPcSync(), []);
   useEffect(() => initHelp(), []);
-  // ブラウザの「戻る」「進む」で、アプリの中の前の画面へ
+  // ブラウザの「戻る」「進む」で、アプリの中の前の画面へ（下の resumeAfterReload で曲を開き直す前に。ホームへ戻れるように）
   useEffect(() => initAppHistory(), []);
+  // 開いている曲の印を持つ（同じ曲をほかの窓・タブで開いたら知らせるため）
+  useEffect(() => initOtherWindows(), []);
+  // 新しい版に読み込み直したあと：開いていた曲・難易度・位置に戻る
+  useEffect(() => void resumeAfterReload(APP_VERSION), []);
+  // ファイルを受け取らない所（一覧・窓の外など）に落としても、ブラウザがそのファイルを開いてアプリから離れないようにする
+  // （受け取る所は自分で preventDefault している。ここは最後に見る）
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if (e.defaultPrevented || !hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    };
+    const drop = (e: DragEvent) => {
+      if (!e.defaultPrevented && hasFiles(e.dataTransfer)) e.preventDefault();
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
   return (
     <>
       {screen === 'home' ? <Home /> : screen === 'songs' ? <SongsPage /> : <Editor />}

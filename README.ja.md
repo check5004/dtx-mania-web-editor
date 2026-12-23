@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dtxeditor.tates.app/"><img src="docs/readme/open.ja.svg" alt="ブラウザで開く（無料）" width="300"></a>
+  <a href="https://dtxeditor.tates.app/?lang=ja"><img src="docs/readme/open.ja.svg" alt="ブラウザで開く（無料）" width="300"></a>
 </p>
 
 <p align="center">
@@ -63,7 +63,7 @@ DTX（Shift_JIS）と set.def・使った音を曲フォルダへ。DTXMania に
 
 <p align="center"><img src="docs/readme/steps.ja.svg" alt="1. ブラウザで開く 2. 曲を入れる 3. 書いて保存"></p>
 
-1. **[ブラウザで開く](https://dtxeditor.tates.app/)**　初めて開いたときは英語の画面です。ホームの右上の「日本語」で切り替えます（メニューの「表示」や設定の「言語」からも）。
+1. **[ブラウザで開く](https://dtxeditor.tates.app/?lang=ja)**　このリンクからは日本語の画面で開き、次からも日本語です。アドレスを直接開いたときは、初めは英語の画面です。ホームの右上の「日本語」で切り替えます（メニューの「表示」や設定の「言語」からも）。
 2. **曲を入れる**　原曲の音声ファイル（WAV・OGG・MP3。MP4 などの動画なら音を取り出します）をホームにドロップして「おまかせで準備する」を押すと、曲名・テンポと曲の頭・試聴（サビ）・ドラム抜きの BGM・原曲の打点までそろえて、打ち込める譜面が開きます。Moises などで分けたステム（キック・スネア・ボーカル 2 などの細かい分け方も）をまとめて落とせば、ステム分解を飛ばして 30 秒ほどで準備できます。今ある曲は「曲フォルダを開く」で、DTX と音をまとめて読み込みます。
 3. **書いて保存**　<kbd>Ctrl</kbd>+<kbd>S</kbd> で曲フォルダに保存します。DTXMania の曲のフォルダ（DTXFiles など）に置けば、そのまま遊べます。
 

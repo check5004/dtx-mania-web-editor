@@ -22,12 +22,21 @@ export interface News {
 export function whatsNew(): News[] {
   return [
     {
-      v: '0.73.0',
+      v: '0.74.0',
       date: '2026-12-24',
       items: [
         { text: tr('デモ曲ですぐに試せる', 'Try it right away with a demo song'), sub: tr('4 つの難易度・ステム入りの曲をホームから開けます', 'Open a song with 4 difficulties and stems from the home screen'), go: 'demo' },
         { text: tr('難易度を「＋」で足せる', 'Add a difficulty with “+”'), sub: tr('空・写し・AI から。DTXMania の選曲にも出ます', 'Start empty, from a copy or with AI. DTXMania lists it too') },
         { text: tr('ブラウザの「戻る」で前の画面へ', 'The browser’s Back button works'), sub: tr('設定などのページから譜面へ、曲から一覧へ', 'From settings back to the chart, from a song back to its list') },
+      ],
+    },
+    {
+      v: '0.73.0',
+      date: '2026-12-23',
+      items: [
+        { text: tr('曲フォルダを落として開ける', 'Drop a song folder to open it'), sub: tr('ホームでもエディタでも、どこに落としても', 'Anywhere on the home screen or in the editor') },
+        { text: tr('曲を ZIP に書き出せる', 'Export a song as a ZIP'), sub: tr('PC の曲フォルダの曲。ファイル › ZIP に書き出す…', 'For songs in a folder on your PC. File › Export as ZIP…') },
+        { text: tr('更新しても、開いていた所に戻る', 'Updates bring you back where you were'), sub: tr('曲・難易度・位置と、保存していない続きも', 'Same song, difficulty and position, with your unsaved changes') },
       ],
     },
     {

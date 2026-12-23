@@ -7,9 +7,12 @@ import { create } from 'zustand';
 import { tr } from '../i18n';
 import { isStandalone, onDisplayModeChange } from '../pwa/display';
 import { isNewerBuild } from '../pwa/swCore';
-import { isDirty, toast, useEditor } from './editor';
+import { toast, useEditor } from './editor';
+import { allowLeave, hasUnsaved } from './unsaved';
 import { confirmDialog } from '../ui/dialogs';
 import { autosaveNow } from '../app/fileActions';
+import { dropResumeNote, leaveResumeNote } from '../app/resume';
+import { isDiskFolder } from '../fs/folder';
 
 /** package.json の版（ビルドで埋め込む） */
 export const APP_VERSION: string = typeof __DTXE_VERSION__ !== 'undefined' ? __DTXE_VERSION__ : 'dev';
@@ -275,23 +278,42 @@ export function closeInstallHint() {
   }
 }
 
-/** 読み込み直して新しい版にする。曲を開いているときは確かめ、変更を自動保存に残してから */
+/**
+ * 読み込み直して新しい版にする。曲を開いているときは確かめ、変更を自動保存に残してから。
+ * エディタで開いていた曲は、読み込み直したあとで同じ難易度・同じ位置に戻る（src/app/resume.ts）
+ */
 export async function applyUpdate() {
   const s = useEditor.getState();
   const songOpen = s.doc.header.length > 0 || s.doc.chips.length > 0;
   if (songOpen) {
     const direct = !!s.folder?.dir;
+    // エディタで開いている：読み込み直したあと、この曲に戻る（ホームに戻っているときは、閉じたまま）
+    const back = s.screen === 'editor';
+    const unsaved = hasUnsaved(s);
     const ok = await confirmDialog({
       title: tr('読み込み直して新しい版にしますか？', 'Reload to use the new version?'),
       body: [
-        isDirty(s)
-          ? tr(
-              '開いている曲はいったん閉じます。保存していない変更も自動保存に残すので、ホームの「最近の曲」から続きを開けます。',
-              'The open song will be closed. Unsaved changes are kept in the autosave, so you can continue from Recent songs on the home screen.',
-            )
-          : tr('開いている曲はいったん閉じます。ホームの「最近の曲」から開き直せます。', 'The open song will be closed. You can reopen it from Recent songs on the home screen.'),
+        back
+          ? unsaved
+            ? tr(
+                '読み込み直したあと、開いている曲の同じ難易度・同じ位置に戻ります。保存していない変更は自動保存に残し、その続きから開きます。',
+                'After the reload you are taken back to the open song, at the same difficulty and position. Unsaved changes are kept in the autosave and opened from there.',
+              )
+            : tr('読み込み直したあと、開いている曲の同じ難易度・同じ位置に戻ります。', 'After the reload you are taken back to the open song, at the same difficulty and position.')
+          : unsaved
+            ? tr(
+                '開いている曲はいったん閉じます。保存していない変更も自動保存に残すので、ホームの「最近の曲」から続きを開けます。',
+                'The open song will be closed. Unsaved changes are kept in the autosave, so you can continue from Recent songs on the home screen.',
+              )
+            : tr('開いている曲はいったん閉じます。ホームの「最近の曲」から開き直せます。', 'The open song will be closed. You can reopen it from Recent songs on the home screen.'),
+        back && isDiskFolder(s.folder)
+          ? tr('PC の曲フォルダの曲は、戻るときにブラウザがフォルダの許可を聞くことがあります。', 'For a song in a folder on your PC, the browser may ask for permission to the folder when you go back.')
+          : '',
         direct ? '' : tr('ZIP・ファイルから開いた曲は、音を鳴らすには曲を開き直してください。', 'For songs opened from a ZIP or files, open the song again to hear its sounds.'),
-        tr('進めている処理（ステム分解・採譜・AI など）は止まります。', 'Anything still running (stem separation, transcription, AI) will stop.'),
+        tr(
+          '元に戻す・やり直すの履歴は消え、進めている処理（ステム分解・採譜・AI など）は止まります。',
+          'The undo and redo history is cleared, and anything still running (stem separation, transcription, AI) stops.',
+        ),
       ]
         .filter(Boolean)
         .join('\n'),
@@ -299,10 +321,17 @@ export async function applyUpdate() {
     });
     if (!ok) return;
     try {
-      await autosaveNow();
+      await autosaveNow(true);
+      // 控えに今の譜面が入っていれば、ブラウザの「このページを離れますか？」は出さない（開き直して続きに戻るので）
+      if (back && (await leaveResumeNote())) allowLeave(true);
     } catch {
       // 自動保存に失敗しても、確かめたうえで読み込み直す
     }
   }
   window.location.reload();
+  // 読み込み直さなかった（ブラウザの確認でとどまった）ら、書き置きは消して元に戻す
+  window.setTimeout(() => {
+    dropResumeNote();
+    allowLeave(false);
+  }, 1500);
 }
