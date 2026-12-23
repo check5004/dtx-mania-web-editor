@@ -15,7 +15,7 @@ import type { FrameFeatures } from '../audio/features';
 import * as wk from '../audio/workerClient';
 import { toBase36x2, toMeasure } from '../dtx/base36';
 import type { Frac } from '../dtx/fraction';
-import { SD_RIM, type DtxDoc } from '../dtx/model';
+import { drumChannel, SD_RIM, type DtxDoc } from '../dtx/model';
 import type { TempoMap } from '../dtx/timing';
 import { hasAiKey, noKeyTitle, runAi } from './ai';
 import { openKeyGate } from './aiGuide';
@@ -24,7 +24,7 @@ import { drumsAudible, readyDrums, useDrums } from './drums';
 import { drumHits, type DrumHit } from '../transcribe/peaks';
 import type { DrumActivations } from '../transcribe/model';
 import { bgmSource, tempoOf } from './derived';
-import { edit, prepareSounds, toast, useEditor, wavForChannel, wavForVoice } from './editor';
+import { edit, prepareSounds, setCursorBeat, songEndMeasure, toast, useEditor, wavForChannel, wavForVoice } from './editor';
 import { levelOfField } from './guideline';
 import { usePhrase } from './phrase';
 import { humanMeasure, markAuto } from './provenance';
@@ -566,6 +566,66 @@ export function summon() {
   set({ at: m, summoned: true, dismissed: false, aiError: null });
   refresh();
   revealCurrent({ from: m, len: 1 });
+}
+
+/** 「試してみる」で空ける小節の数 */
+const TRY_LEN = 4;
+
+/** 全部打ってある曲で、空けても当たりやすい 4 小節（今の譜面と予測がいちばん合う所。同じなら前の方）を探す */
+function bestTrial(doc: DtxDoc, last: number): number | null {
+  const contents = measureContents(doc);
+  let best: { m: number; fit: number } | null = null;
+  // 写す元が前にあるように、8 小節打ってある所から
+  for (let m = Math.min(...contents.keys()) + 8; m + TRY_LEN <= last; m++) {
+    const real = Array.from({ length: TRY_LEN }, (_, i) => contents.get(m + i));
+    if (real.some((r) => !r)) continue;
+    const cand = copyCandidates(doc, m, TRY_LEN, 1)[0];
+    if (!cand || cand.measures.length < TRY_LEN) continue;
+    let same = 0;
+    let all = 0;
+    real.forEach((r, i) => {
+      const keys = new Set(cand.measures[i].map((n) => noteKey(n.ch, n.f)));
+      for (const k of keys) if (r!.keys.has(k)) same++;
+      all += Math.max(keys.size, r!.keys.size);
+    });
+    const fit = all ? same / all : 0;
+    if (!best || fit > best.fit + 1e-6) best = { m, fit };
+  }
+  return best?.m ?? null;
+}
+
+/**
+ * はじめの案内の「試してみる」：続きの点線を、その場で出してみせる。
+ * 曲の途中に空きがあれば、そこに。全部打ってある曲（デモ曲など）では、当たりやすい 4 小節を空けてから出す
+ * （空けるのも 1 回の操作なので、元に戻すと戻る）。出せたら小節の範囲を返す
+ */
+export function tryCompletion(): { from: number; to: number; cleared: boolean } | null {
+  if (!get().enabled) setCompleteSettings({ enabled: true });
+  const show = (at: number): Ghost | null => {
+    cancelAi();
+    set({ at, summoned: true, dismissed: false, aiError: null });
+    refresh();
+    revealCurrent({ from: at, len: TRY_LEN });
+    return visibleGhost();
+  };
+  const doc = useEditor.getState().doc;
+  const contents = measureContents(doc);
+  if (contents.size < 2) return null;
+  const end = songEndMeasure(doc);
+  let gap = Math.min(...contents.keys()) + 1;
+  while (contents.has(gap)) gap++;
+  if (gap < end) {
+    const g = show(gap);
+    if (g) return { from: g.from, to: g.from + g.measures.length - 1, cleared: false };
+  }
+  const from = bestTrial(doc, Math.max(...contents.keys()));
+  if (from === null) return null;
+  edit(tr('はじめの案内：4 小節を空ける', 'First steps: clear 4 measures'), (d) => {
+    d.chips = d.chips.filter((c) => !(drumChannel(c.ch) && c.m >= from && c.m < from + TRY_LEN));
+  });
+  setCursorBeat(tempoOf(useEditor.getState().doc).beatOf(from, { n: 0, d: 1 }));
+  const g = show(from);
+  return g ? { from: g.from, to: g.from + g.measures.length - 1, cleared: true } : null;
 }
 
 /** 点線を消す（次にチップを足すまで出さない）。消したら true */

@@ -26,8 +26,8 @@ export function whatsNew(): News[] {
       date: '2026-12-24',
       items: [
         { text: tr('デモ曲ですぐに試せる', 'Try it right away with a demo song'), sub: tr('4 つの難易度・ステム入りの曲をホームから開けます', 'Open a song with 4 difficulties and stems from the home screen'), go: 'demo' },
-        { text: tr('難易度を「＋」で足せる', 'Add a difficulty with “+”'), sub: tr('空・写し・AI から作り、DTXMania の難易度の一覧にも載せます', 'Start empty, from a copy or with AI; it is listed for DTXMania too') },
-        { text: tr('ブラウザの「戻る」で前の画面へ', 'The browser’s Back button works'), sub: tr('設定・ステムなどのページから譜面へ、一覧から開いた曲は一覧へ', 'From settings and stems back to the chart, and from a song back to its list') },
+        { text: tr('難易度を「＋」で足せる', 'Add a difficulty with “+”'), sub: tr('空・写し・AI から。DTXMania の選曲にも出ます', 'Start empty, from a copy or with AI. DTXMania lists it too') },
+        { text: tr('ブラウザの「戻る」で前の画面へ', 'The browser’s Back button works'), sub: tr('設定などのページから譜面へ、曲から一覧へ', 'From settings back to the chart, from a song back to its list') },
       ],
     },
     {

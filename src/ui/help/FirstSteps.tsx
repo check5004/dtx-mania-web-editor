@@ -2,12 +2,13 @@
 // - 使う人がやると自分で ✓ が付く（別の順でやってもよい）。× で閉じたら出さない。ヘルプ ›「はじめの案内」でいつでも出し直せる
 // - PC は右のパネルのいちばん上（譜面を隠さない）。iPad・iPhone は譜面の上の端の帯に、いまの手順だけを 1 行で
 // - いまの手順のボタン（▶・保存）は輪で光らせる（body の data-step。help.css）
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { tr } from '../../i18n';
 import { useDevice } from '../../store/device';
-import { useEditor } from '../../store/editor';
+import { toast, useEditor } from '../../store/editor';
+import { toMeasure } from '../../dtx/base36';
 import { closeSteps, doneStep, STEP_IDS, useSteps, openHelp, type StepId } from '../../store/help';
-import { useComplete } from '../../store/complete';
+import { tryCompletion, useComplete, visibleGhost } from '../../store/complete';
 import { useSetupReady } from '../SetupReady';
 import { Icon } from '../icons';
 import { Caps } from './HelpHost';
@@ -37,7 +38,29 @@ interface StepText {
   line: string;
 }
 
-function stepText(id: StepId, touch: boolean): StepText {
+/** 続きの点線が出ているか（「続きを入れる」の説明を替える） */
+function useGhostShown(): boolean {
+  useComplete();
+  useEditor((s) => s.doc);
+  useEditor((s) => s.playing);
+  return !!visibleGhost();
+}
+
+/** 「試してみる」：続きの点線を出す。全部打ってある曲（デモ曲など）では、4 小節を空けて出す */
+function tryMore(touch: boolean, setCleared: (v: boolean) => void = () => {}) {
+  const r = tryCompletion();
+  if (!r) {
+    toast(tr('続きの候補を出せる所がありませんでした。空いた小節にチップを置くと出ます', 'No spot to suggest anything. Place chips in an empty measure to see it'), 'info');
+    return;
+  }
+  // 指の端末は、帯の 1 行で伝える（知らせを重ねない）
+  if (touch) setCleared(r.cleared);
+  if (!r.cleared || touch) return;
+  const [a, b] = [toMeasure(r.from), toMeasure(r.to)];
+  toast(tr(`小節 ${a}〜${b} を空けて、続きを点線で出しました。Ctrl+Z で元に戻せます`, `Cleared measures ${a}–${b} and drew what comes next. Ctrl+Z brings them back`), 'info', 7000);
+}
+
+function stepText(id: StepId, touch: boolean, ghost = false): StepText {
   switch (id) {
     case 'listen':
       return {
@@ -58,13 +81,18 @@ function stepText(id: StepId, touch: boolean): StepText {
     case 'more':
       return {
         title: tr('続きを入れる', 'Let it continue'),
-        how: (
+        how: ghost ? (
+          <>
+            {tr('点線が続きの候補です。', 'The dotted notes are the suggestion. ')}
+            <Caps combo="Tab" /> {tr('でまとめて入れます', 'accepts them')}
+          </>
+        ) : (
           <>
             {tr('打つと、続きの候補が点線で出ます。', 'As you enter notes, dotted ones suggest what comes next. ')}
             <Caps combo="Tab" /> {tr('でまとめて入れます', 'accepts them')}
           </>
         ),
-        line: tr('点線の続きが出たら「入れる」を押す', 'When dotted notes appear, press Accept'),
+        line: ghost ? tr('点線が続きの候補。「入れる」を押す', 'Dotted notes are the suggestion. Press Insert') : tr('打つと、続きの候補が点線で出ます', 'Dotted notes suggest what comes next'),
       };
     case 'save':
       return {
@@ -103,6 +131,7 @@ export function FirstStepsCard() {
   const on = useSteps((s) => s.on);
   const done = useSteps((s) => s.done);
   const cur = useCurrent();
+  const ghost = useGhostShown();
   useStepWatch(on);
   useSpot(on ? cur : null);
   if (!on) return null;
@@ -138,7 +167,7 @@ export function FirstStepsCard() {
       ) : (
         <ol>
           {STEP_IDS.map((id, i) => {
-            const t = stepText(id, false);
+            const t = stepText(id, false, ghost);
             const ok = !!done[id];
             return (
               <li key={id} className={`${ok ? 'ok' : ''} ${cur === id ? 'cur' : ''}`}>
@@ -146,6 +175,11 @@ export function FirstStepsCard() {
                 <span className="fs-t">
                   <b>{t.title}</b>
                   {cur === id && <span>{t.how}</span>}
+                  {cur === id && id === 'more' && !ghost && (
+                    <button className="btn small fs-try" onClick={() => tryMore(false)} title={tr('続きの候補をその場で出します（全部打ってある曲では、4 小節を空けて出します）', 'Shows a suggestion right here (in a finished song it clears 4 measures first)')}>
+                      {Icon.play(11)} {tr('この曲で試す', 'Try it in this song')}
+                    </button>
+                  )}
                 </span>
               </li>
             );
@@ -161,10 +195,11 @@ export function FirstStepsBand() {
   const on = useSteps((s) => s.on);
   const done = useSteps((s) => s.done);
   const phone = useDevice((s) => s.phone);
+  const [cleared, setCleared] = useState(false);
   const cur = useCurrent();
   // 「準備ができました」の帯と、点線の候補の帯とは重ねない
   const setup = useSetupReady();
-  const ghost = useComplete((s) => s.at !== null);
+  const ghost = useGhostShown();
   const show = on && !setup;
   useStepWatch(on);
   useSpot(show ? cur : null);
@@ -179,7 +214,12 @@ export function FirstStepsBand() {
           </i>
         ))}
       </span>
-      <span className="fs-line">{cur ? stepText(cur, true).line : tr('ひととおりできました。続きはヘルプから', "That's the basics. More in Help")}</span>
+      <span className="fs-line">{cur === 'more' && ghost && cleared ? tr('4 小節を空けて点線を出しました。「入れる」で入ります', 'Cleared 4 measures and drew dotted notes. Press Insert') : cur ? stepText(cur, true, ghost).line : tr('ひととおりできました。続きはヘルプから', "That's the basics. More in Help")}</span>
+      {cur === 'more' && !ghost && (
+        <button className="t-btn fs-try" onClick={() => tryMore(true, setCleared)}>
+          {tr('試す', 'Try it')}
+        </button>
+      )}
       <button className="t-ib" onClick={closeSteps} aria-label={tr('閉じる', 'Close')}>
         {Icon.close(phone ? 16 : 18)}
       </button>

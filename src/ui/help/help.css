@@ -871,6 +871,23 @@ html.phone-land .hp-win.phone .hp-touch {
   margin: 0 0 10px;
 }
 
+.fs-t .fs-try {
+  align-self: flex-start;
+  margin-top: 5px;
+}
+
+.fs-band .fs-try {
+  flex: none;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 17px;
+  border-color: #2f6f93;
+  background: rgba(76, 194, 255, 0.14);
+  color: var(--accent);
+  font-size: 14px;
+}
+
 /* いまの手順のボタンを輪で光らせる（▶・保存） */
 @keyframes fs-ring {
   0% {
@@ -913,6 +930,12 @@ body[data-step='save'] :is(.topbar > .btn.primary, .t-save, .p-save) {
   background: #101c26;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   color: var(--text);
+}
+
+/* iPad：点線の候補の札が上に出る間は、下に移す */
+.fs-band.ghost:not(.phone) {
+  top: auto;
+  bottom: 28px;
 }
 
 .fs-dots {

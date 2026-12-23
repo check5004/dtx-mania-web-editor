@@ -321,6 +321,9 @@ async function doPromote(folder: SongFolder): Promise<boolean> {
   }
 }
 
+/** 本体に入れたことを知らせない曲（デモ曲。試しているところに長い知らせを重ねない。自分の曲のときに出す） */
+const quietKeep = new WeakSet<SongFolder>();
+
 /** 本体に入れ終わったあと：自動保存をこの曲に付け替え、消えないように頼み、初めてなら知らせる */
 async function afterPromote(folder: SongFolder, id: string) {
   const old = replaceAfter.get(folder);
@@ -355,6 +358,7 @@ async function afterPromote(folder: SongFolder, id: string) {
   }
   bumpLocal();
   void refreshLocalSongs();
+  if (quietKeep.has(folder)) return;
   const persisted = await requestPersist();
   let told = false;
   try {
@@ -557,6 +561,7 @@ export async function openNamedSong(name: string, chart: string, load: () => Pro
   const got = await load();
   if (!got) return false;
   for (const [k, f] of got.files) folder.files.set(k, f);
+  quietKeep.add(folder);
   const f = findFile(folder, chart) ?? dtxFiles(folder)[0];
   if (!f) return false;
   await openDtxFile(folder, f);
