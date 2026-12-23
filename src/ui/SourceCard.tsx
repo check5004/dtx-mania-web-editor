@@ -5,6 +5,7 @@ import { importBgmFile, pickBgmFile } from '../app/fileActions';
 import { engine } from '../audio/engine';
 import { isVideoName } from '../audio/videoAudio';
 import { toMeasure } from '../dtx/base36';
+import { hasDroppedDir } from '../fs/dropped';
 import { findFile } from '../fs/folder';
 import { useAssist } from '../store/assist';
 import { bgmSource, wavPath } from '../store/derived';
@@ -52,9 +53,11 @@ export function SourceCard() {
     },
     onDragLeave: () => setOver(false),
     onDrop: (e: React.DragEvent) => {
+      setOver(false);
+      // フォルダは原曲にできない：外（エディタ）に任せて、曲フォルダとして開く
+      if (hasDroppedDir(e.dataTransfer)) return;
       e.preventDefault();
       e.stopPropagation();
-      setOver(false);
       // 動画は音を取り出して原曲にする
       const f = [...e.dataTransfer.files].find((x) => /\.(ogg|wav|mp3|m4a|flac|opus)$/i.test(x.name) || isVideoName(x.name));
       if (f) void importBgmFile(f);

@@ -8,7 +8,7 @@ import { tr } from '../i18n';
 import { normalizeAnchors } from '../assist/tempoPlan';
 import { planStemFiles } from '../audio/stemNames';
 import { extractVideoAudio, isVideoName } from '../audio/videoAudio';
-import { AUDIO_EXT, audioFiles, folderFromFiles, isDiskFolder, putFile, removeFile, type SongFolder } from '../fs/folder';
+import { AUDIO_EXT, audioFiles, ensureWritable, folderFromFiles, isDiskFolder, putFile, removeFile, type SongFolder } from '../fs/folder';
 import { nxSafeBase, nxSafeName } from '../fs/nxName';
 import { readAudioTags } from '../fs/tags';
 import { useAssist } from '../store/assist';
@@ -384,6 +384,13 @@ export async function runSetup(src: SetupSource, o: SetupOptions): Promise<boole
   holdDrums(true);
   void keepAwake(true);
   try {
+    // PC の曲フォルダ（落として開いたフォルダは、まだ読む許可だけ）：書く許可を、「おまかせで準備する」を押した操作の中で先に聞く。
+    // 準備が終わってからの保存は操作の中でないので、ブラウザが聞いてくれない。断られても準備は進める（保存は、あとで押したときに）。
+    // 選んで開いたフォルダは許可済みなので、何も出ない
+    if (src.folder && isDiskFolder(src.folder)) {
+      await ensureWritable(src.folder).catch(() => false);
+      check(id);
+    }
     // 1. 動画の音を取り出す
     let audio = src.kind === 'video' ? null : src.original;
     let movie = src.movie;

@@ -132,6 +132,13 @@ export function folderFromFileList(list: FileList | File[]): SongFolder {
   return { name: root || tr('選んだファイル', 'Selected files'), files };
 }
 
+/** 落としたフォルダの中身（フォルダからの相対パスとファイル）から作る（読み込み専用。src/fs/dropped.ts） */
+export function folderFromEntries(name: string, list: readonly { path: string; file: File }[]): SongFolder {
+  const files = new Map<string, FolderFile>();
+  for (const { path, file } of list) files.set(normPath(path), { path, name: file.name, size: file.size, getFile: async () => file });
+  return { name, files };
+}
+
 /** 単体のファイル（DTX や音声）から作る仮のフォルダ */
 export function folderFromFiles(list: File[], name = tr('新しい曲', 'New song')): SongFolder {
   const files = new Map<string, FolderFile>();
@@ -313,14 +320,19 @@ export function pendingFiles(folder: SongFolder | null): FolderFile[] {
 }
 
 export function downloadBytes(name: string, bytes: Uint8Array, type = 'application/octet-stream') {
-  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }));
+  downloadBlob(name, new Blob([bytes as Uint8Array<ArrayBuffer>], { type }), 10000);
+}
+
+/** Blob をダウンロードする（大きな ZIP など。始まるまで少しかかることがあるので、URL は長めに残す） */
+export function downloadBlob(name: string, blob: Blob, keepMs = 60000) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  setTimeout(() => URL.revokeObjectURL(url), keepMs);
 }
 
 // ---- set.def ------------------------------------------------------------------

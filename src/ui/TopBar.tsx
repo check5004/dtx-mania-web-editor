@@ -1,6 +1,6 @@
 import { tr, pl, getLang, setLang, LANG_NAMES } from '../i18n';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { changeSongFolder, downloadDtx, exportSongZip, newEmptySong, openFolderPicker, pickBgmFile, save, switchDifficulty } from '../app/fileActions';
+import { changeSongFolder, downloadDtx, exportFolderZip, exportSongZip, newEmptySong, openFolderPicker, pickBgmFile, save, switchDifficulty } from '../app/fileActions';
 import { isDiskFolder, isLocalFolder, supportsDirectWrite } from '../fs/folder';
 import { localPlace, useLocalSongs } from '../store/localSongs';
 import { cleanDriveJunk, connectDrive, openFromDrive, pushNow } from '../app/driveActions';
@@ -150,6 +150,8 @@ export function useEditorMenus(folderInput: React.RefObject<HTMLInputElement | n
         ...(isDiskFolder(s().folder) && supportsDirectWrite()
           ? [{ label: tr(`保存先のフォルダを変える…（いま「${s().folder?.name}」）`, `Change the save folder… (now "${s().folder?.name}")`), run: () => void changeSongFolder() }]
           : []),
+        // PC の曲フォルダ：人に渡す・iPad へ持っていく・控えを取るための ZIP（ステムと作業ファイルを入れるかを選べる）
+        ...(!tablet && isDiskFolder(s().folder) ? [{ label: tr('ZIP に書き出す…', 'Export as ZIP…'), run: () => void exportFolderZip() }] : []),
         { label: tr('DTXファイルだけダウンロード', 'Download DTX file only'), run: () => void downloadDtx() },
         '-',
         // Google Drive（操作の中でログインの小窓を開くので、run の中で直に呼ぶ）

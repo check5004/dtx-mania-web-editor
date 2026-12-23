@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { tr } from './i18n';
 import { useLang } from './i18n/useLang';
 import { startAutosave } from './app/fileActions';
+import { initOtherWindows } from './app/otherWindows';
+import { resumeAfterReload } from './app/resume';
+import { APP_VERSION } from './store/pwa';
 import { dismissToast, useEditor, type Toast } from './store/editor';
 import { useDevice } from './store/device';
 import './store/stems';
@@ -25,6 +28,7 @@ import { UpdateNotice } from './ui/pwa/UpdateNotice';
 import { VideoExtractHost } from './ui/VideoExtract';
 import { AiGuideHost } from './ui/aiGuide/AiGuide';
 import { KeyGateHost } from './ui/aiGuide/KeyGate';
+import { hasFiles } from './fs/dropped';
 
 /**
  * 知らせ 1 つ。スマホでは譜面を隠さないように 2 行までに縮め（文を押すと全文・もう一度で縮める）、
@@ -90,6 +94,28 @@ export function App() {
   // 難易度ガイドライン：DTXMania の曲の一覧を読み終えたら、裏で変わった譜面だけ物差しに足す
   useEffect(() => initGuideline(), []);
   useEffect(() => initPcSync(), []);
+  // 開いている曲の印を持つ（同じ曲をほかの窓・タブで開いたら知らせるため）
+  useEffect(() => initOtherWindows(), []);
+  // 新しい版に読み込み直したあと：開いていた曲・難易度・位置に戻る
+  useEffect(() => void resumeAfterReload(APP_VERSION), []);
+  // ファイルを受け取らない所（一覧・窓の外など）に落としても、ブラウザがそのファイルを開いてアプリから離れないようにする
+  // （受け取る所は自分で preventDefault している。ここは最後に見る）
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if (e.defaultPrevented || !hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    };
+    const drop = (e: DragEvent) => {
+      if (!e.defaultPrevented && hasFiles(e.dataTransfer)) e.preventDefault();
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
   return (
     <>
       {screen === 'home' ? <Home /> : screen === 'songs' ? <SongsPage /> : <Editor />}

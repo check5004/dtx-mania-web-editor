@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 import { useEffect, useRef, useState } from 'react';
-import { dropAudioInEditor, openDroppedFiles, openFolderFromInput, openFolderPicker, save } from '../app/fileActions';
+import { dropAudioInEditor, openDropped, openDroppedFiles, openFolderFromInput, openFolderPicker, save } from '../app/fileActions';
+import { hasDroppedDir, readDrop } from '../fs/dropped';
 import { frac } from '../dtx/fraction';
 import { gridStep, snapToGrid, stepGrid } from '../edit/ops';
 import { autoEnableMidi } from '../input/midi';
@@ -71,7 +72,7 @@ import { SetupReady } from './SetupReady';
 import { PhoneEditor } from './phone/PhoneEditor';
 import { LandscapeOnly } from './phone/LandscapeOnly';
 import { tabletSave } from './tablet/shared';
-import { hasUnsaved } from '../store/unsaved';
+import { shouldWarnLeave } from '../store/unsaved';
 import { setYtBig, useYtView } from '../store/ytView';
 import { useDeskYt, useYtShown, YtBig, YtDock, YtHost } from './YtView';
 import { YtDockTune } from './ReferenceCard';
@@ -405,7 +406,7 @@ export function Editor() {
     window.addEventListener('keydown', h);
     // 保存の ● と同じく、作業ファイルだけの変更も数える
     const beforeUnload = (e: BeforeUnloadEvent) => {
-      if (hasUnsaved()) e.preventDefault();
+      if (shouldWarnLeave()) e.preventDefault();
     };
     window.addEventListener('beforeunload', beforeUnload);
     void autoEnableMidi();
@@ -421,11 +422,15 @@ export function Editor() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        const files = [...e.dataTransfer.files];
-        if (files.length === 0) return;
         // DTX なら開く。音声だけなら、今の譜面の原曲・ステムにするか新しい譜面にするかを選ぶ
-        if (files.some((f) => /\.dtx$/i.test(f.name))) void openDroppedFiles(files);
-        else void dropAudioInEditor(files);
+        const dropFiles = (files: File[]) => {
+          if (files.length === 0) return;
+          if (files.some((f) => /\.dtx$/i.test(f.name))) void openDroppedFiles(files);
+          else void dropAudioInEditor(files);
+        };
+        // フォルダを落としたら、その曲フォルダを開く（保存していない変更があれば先に聞く）
+        if (hasDroppedDir(e.dataTransfer)) void readDrop(e.dataTransfer).then((d) => openDropped(d, dropFiles));
+        else dropFiles([...e.dataTransfer.files]);
       }}
     >
       {page === 'tempo' && phone && portrait ? (
